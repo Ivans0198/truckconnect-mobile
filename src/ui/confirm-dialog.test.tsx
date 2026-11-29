@@ -67,3 +67,15 @@ describe("ConfirmDialog", () => {
     expect(screen.queryByText("Log out?")).toBeNull();
   });
 });
+
+describe("ConfirmDialog accessibility", () => {
+  it("exposes a dialog named by its title", async () => {
+    await renderDialog();
+
+    const dialog = screen.getByTestId("confirm-dialog");
+
+    expect(dialog.props.role).toBe("dialog");
+    expect(dialog.props["aria-labelledby"]).toBe("confirm-dialog-title");
+    expect(dialog.props.accessibilityViewIsModal).toBe(true);
+  });
+});

@@ -152,6 +152,80 @@ for (const vp of viewports) {
       ).toEqual([]);
     });
 
+    test("log out dialog never renders aria-modal without a role", async ({
+      page,
+    }) => {
+      await mockDriverLogin(page);
+      await signInAsDriver(page);
+      await page.getByRole("tab", { name: /Profile/ }).click();
+      await page.getByRole("heading", { name: "Profile" }).waitFor();
+
+      // react-native-web's Modal paints its container with aria-modal one
+      // render before it gets role="dialog", and again while it fades out.
+      // Axe can land on either frame, so watch every mutation instead of
+      // sampling once.
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        (window as unknown as { __orphanModals: string[] }).__orphanModals =
+          seen;
+        const check = () => {
+          document
+            .querySelectorAll('[aria-modal="true"]:not([role])')
+            .forEach((node) => seen.push(node.outerHTML.slice(0, 120)));
+        };
+        new MutationObserver(check).observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+        });
+      });
+
+      for (let round = 0; round < 2; round += 1) {
+        await page.getByRole("button", { name: "Log out" }).click();
+        await expect(page.getByText("Log out?")).toBeVisible();
+        await page.getByRole("button", { name: "Cancel" }).click();
+        await expect(page.getByText("Log out?")).toHaveCount(0);
+      }
+
+      const orphans = await page.evaluate(
+        () =>
+          (window as unknown as { __orphanModals: string[] }).__orphanModals,
+      );
+      expect(orphans).toEqual([]);
+    });
+
+    test("log out dialog keeps focus inside, closes on Escape and returns focus", async ({
+      page,
+    }) => {
+      await mockDriverLogin(page);
+      await signInAsDriver(page);
+      await page.getByRole("tab", { name: /Profile/ }).click();
+      const opener = page.getByRole("button", { name: "Log out" });
+      await opener.click();
+      await expect(page.getByText("Log out?")).toBeVisible();
+
+      const dialog = page.getByTestId("confirm-dialog");
+      await expect(dialog).toHaveAttribute("aria-modal", "true");
+      await expect(dialog).toHaveAttribute("role", "dialog");
+      for (let press = 0; press < 5; press += 1) {
+        await page.keyboard.press("Tab");
+        const inside = await dialog.evaluate((node) =>
+          node.contains(document.activeElement),
+        );
+        expect(inside, `focus left the dialog after Tab #${press + 1}`).toBe(
+          true,
+        );
+      }
+      await page.keyboard.press("Shift+Tab");
+      expect(
+        await dialog.evaluate((n) => n.contains(document.activeElement)),
+      ).toBe(true);
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByText("Log out?")).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+
     test("log out dialog has no horizontal scroll", async ({ page }) => {
       await mockDriverLogin(page);
       await signInAsDriver(page);
