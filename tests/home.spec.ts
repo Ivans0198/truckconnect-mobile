@@ -16,6 +16,8 @@ const HOUR_MS = 3_600_000;
 // 9:00 AM en Melbourne del día fijo.
 const NINE_AM = Date.parse("2026-11-26T22:00:00.000Z");
 const MIN_TARGET = 60;
+// La query reintenta antes de rendirse: el error tarda en aparecer.
+const QUERY_RETRIES_MS = 30_000;
 
 function order(
   id: string,
@@ -182,7 +184,9 @@ for (const vp of viewports) {
       );
       await signInAsDriver(page);
 
-      await expect(page.getByText(/Could not load your orders/)).toBeVisible();
+      await expect(page.getByText(/Could not load your orders/)).toBeVisible({
+        timeout: QUERY_RETRIES_MS,
+      });
       await expect(
         page.getByRole("button", { name: "Try again" }),
       ).toBeVisible();

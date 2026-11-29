@@ -163,6 +163,7 @@ function Skeleton(): React.JSX.Element {
   return (
     <View
       testID="home-skeleton"
+      accessibilityRole="progressbar"
       accessibilityLabel="Loading your orders"
       style={styles.body}
     >
