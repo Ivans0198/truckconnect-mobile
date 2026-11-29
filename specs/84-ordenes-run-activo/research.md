@@ -280,12 +280,15 @@ pending)` toma la orden de Query y le aplica el último cambio pendiente
 
 ## R17. Maestro
 
-- **Decision**: dos flujos nuevos.
-  - `.maestro/orders-run.yaml`: Start Day, abrir una orden, aceptar, la
-    explicación y el diálogo de permiso de ubicación, la franja "TruckConnect
-    tracking" y avanzar hasta "Complete delivery".
-  - `.maestro/offline-queue.yaml`: `setAirplaneMode: enabled`, avanzar un paso,
-    ver "Pending sync", `setAirplaneMode: disabled` y ver desaparecer el aviso.
+- **Decision**: tres flujos nuevos, uno por historia nativa.
+  - `.maestro/order-accept.yaml` (US2): abrir una orden, "Accept & Start", la
+    explicación previa y el diálogo de permiso de ubicación, y llegar a la
+    orden activa.
+  - `.maestro/offline-queue.yaml` (US4): `setAirplaneMode: enabled`, avanzar
+    un paso, ver "Pending sync", `setAirplaneMode: disabled` y ver desaparecer
+    el aviso.
+  - `.maestro/orders-run.yaml` (US5): Start Day, aceptar, la franja
+    "TruckConnect tracking" y avanzar hasta "Complete delivery".
 
   Su primera aserción es un texto propio de la pantalla. El PR de US2, US4 y
   US5 pide que una persona corra `pnpm e2e:android`.

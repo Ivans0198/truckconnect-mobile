@@ -52,11 +52,12 @@ conductor `driver@truckconnect.test`.
 
 ```bash
 pnpm android          # instala el dev build nuevo
-pnpm e2e:android      # corre .maestro/, incluidos orders-run y offline-queue
+pnpm e2e:android      # corre .maestro/, incluidos order-accept, offline-queue y orders-run
 ```
 
 | Flujo                         | Qué comprueba                                                                                                                                              |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.maestro/order-accept.yaml`  | Detalle, "Accept & Start", explicación y diálogo de ubicación, llega a la orden activa                                                                     |
 | `.maestro/orders-run.yaml`    | Start Day, detalle, "Accept & Start", explicación y diálogo de ubicación, notificación y franja "TruckConnect tracking", avanzar hasta "Complete delivery" |
 | `.maestro/offline-queue.yaml` | Modo avión, avanzar un paso, "Pending sync", quitar modo avión, el aviso desaparece                                                                        |
 
