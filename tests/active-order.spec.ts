@@ -72,6 +72,33 @@ const eta = {
   lastUpdateAt: "2026-11-27T01:34:00.000Z",
 };
 
+function statusEvent(
+  id: string,
+  fromStatus: string,
+  toStatus: string,
+  createdAt: string,
+) {
+  return {
+    id,
+    eventType: "STATUS_CHANGED",
+    fromStatus,
+    toStatus,
+    actorId: driverAccount.id,
+    actorRole: "DRIVER",
+    notes: null,
+    createdAt,
+  };
+}
+
+// One raw OrderEvent per step done by IN_TRANSIT, createdAt in UTC.
+const inTransitEvents = [
+  statusEvent("e1", "ASSIGNED", "ACCEPTED", "2026-11-26T21:42:00.000Z"),
+  statusEvent("e2", "ACCEPTED", "EN_ROUTE_PICKUP", "2026-11-26T22:05:00.000Z"),
+  statusEvent("e3", "EN_ROUTE_PICKUP", "AT_PICKUP", "2026-11-26T22:40:00.000Z"),
+  statusEvent("e4", "AT_PICKUP", "LOADING", "2026-11-26T22:50:00.000Z"),
+  statusEvent("e5", "LOADING", "IN_TRANSIT", "2026-11-26T23:20:00.000Z"),
+];
+
 function page1(items: unknown[]) {
   return { items, total: items.length, page: 1, limit: 100, totalPages: 1 };
 }
@@ -161,11 +188,16 @@ for (const vp of viewports) {
     });
 
     test("progress and fatigue below the fold", async ({ page }) => {
-      await serveOrder(page, activeOrder("IN_TRANSIT"), true);
+      await serveOrder(
+        page,
+        activeOrder("IN_TRANSIT", { events: inTransitEvents }),
+        true,
+      );
       await openActive(page, "o1");
 
       await page.getByText("Fatigue status").scrollIntoViewIfNeeded();
       await expect(page.getByText("Today's progress")).toBeVisible();
+      await expect(page.getByLabel("Left for pickup, done at 9:05 AM")).toBeVisible();
       await expect(page.getByText("Fatigue status")).toBeVisible();
       await expectFullPageScreenshot(
         page,
