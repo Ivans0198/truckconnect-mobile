@@ -6,6 +6,7 @@ import { useSessionStore } from "@/auth/session-store";
 import { withQueryClient } from "@/test/render";
 
 import TabsLayout from "../../app/(tabs)/_layout";
+import HomeLayout from "../../app/(tabs)/(home)/_layout";
 
 jest.mock("react-native-safe-area-context", () => {
   const actual = jest.requireActual(
@@ -23,7 +24,8 @@ const tabScreen = (name: string) =>
 
 const routes = {
   "(tabs)/_layout": withQueryClient(TabsLayout),
-  "(tabs)/index": tabScreen("Home"),
+  "(tabs)/(home)/_layout": HomeLayout,
+  "(tabs)/(home)/index": tabScreen("Home"),
   "(tabs)/fatigue": tabScreen("Fatigue"),
   "(tabs)/docs": tabScreen("Docs"),
   "(tabs)/profile": tabScreen("Profile"),

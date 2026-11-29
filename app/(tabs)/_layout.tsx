@@ -23,7 +23,7 @@ export default function TabsLayout(): React.JSX.Element {
         sceneStyle: { paddingTop: insets.top, backgroundColor: colors.surface },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
+      <Tabs.Screen name="(home)" options={{ title: "Home" }} />
       <Tabs.Screen name="fatigue" options={{ title: "Fatigue" }} />
       <Tabs.Screen
         name="docs"

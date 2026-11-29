@@ -4,7 +4,7 @@ import { NotificationBell } from "@/notifications/notification-bell";
 import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";
 
 // Aparte de la ruta para que las historias de E5 le sumen cosas sin tocar
-// app/(tabs)/index.tsx (que decide E2).
+// app/(tabs)/(home)/index.tsx (que decide E2).
 export function HomeHeader(): React.JSX.Element {
   return (
     <View style={styles.header}>

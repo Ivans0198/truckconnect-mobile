@@ -9,7 +9,12 @@ import NotFound from "../../app/+not-found";
 import SignIn from "../../app/(auth)/sign-in";
 import NewDocument from "../../app/documents/new";
 import Notifications from "../../app/notifications";
+import ActiveOrder from "../../app/(tabs)/(home)/active/[id]";
+import OrderDetail from "../../app/orders/[id]/index";
+import OrderPod from "../../app/orders/[id]/pod";
+import OrderReject from "../../app/orders/[id]/reject";
 import TabsLayout from "../../app/(tabs)/_layout";
+import HomeLayout from "../../app/(tabs)/(home)/_layout";
 
 jest.mock("@expo-google-fonts/inter", () => ({
   useFonts: () => [true, null],
@@ -31,10 +36,15 @@ const routes = {
   "(auth)/_layout": AuthLayout,
   "(auth)/sign-in": SignIn,
   "(tabs)/_layout": TabsLayout,
-  "(tabs)/index": title("Home"),
+  "(tabs)/(home)/_layout": HomeLayout,
+  "(tabs)/(home)/index": title("Home"),
   "(tabs)/fatigue": title("Fatigue"),
   "(tabs)/docs": title("Docs"),
   "(tabs)/profile": title("Profile"),
+  "(tabs)/(home)/active/[id]": ActiveOrder,
+  "orders/[id]/index": OrderDetail,
+  "orders/[id]/reject": OrderReject,
+  "orders/[id]/pod": OrderPod,
   "documents/new": NewDocument,
   notifications: Notifications,
 };
@@ -70,6 +80,33 @@ describe("protected routes", () => {
     expect(await screen.findByText("Home screen")).toBeOnTheScreen();
     expect(screen.getAllByRole("tab")).toHaveLength(4);
   });
+
+  it.each([
+    ["/active/o1", "Active order"],
+    ["/orders/o1", "Order detail"],
+    ["/orders/o1/reject", "Reject order"],
+    ["/orders/o1/pod", "Proof of delivery"],
+  ])("shows %s with a session", async (url, heading) => {
+    signedIn();
+
+    await renderRouter(routes, { initialUrl: url });
+
+    expect(await screen.findByText(heading)).toBeOnTheScreen();
+  });
+
+  it.each(["/active/o1", "/orders/o1", "/orders/o1/reject", "/orders/o1/pod"])(
+    "shows the login and no order screen at %s without a session",
+    async (url) => {
+      signedOut();
+
+      await renderRouter(routes, { initialUrl: url });
+
+      expect(await screen.findByText("Welcome back")).toBeOnTheScreen();
+      expect(
+        screen.queryByRole("header", { name: /order|delivery/i }),
+      ).toBeNull();
+    },
+  );
 
   it("does not reach /sign-in with a session", async () => {
     signedIn();
