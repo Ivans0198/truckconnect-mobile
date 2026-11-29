@@ -88,7 +88,7 @@ function Field({
   value: string;
 }): React.JSX.Element {
   return (
-    <View style={styles.field}>
+    <View>
       <Text style={styles.fieldLabel}>{label}</Text>
       <Text style={styles.fieldValue}>{value}</Text>
     </View>
@@ -177,13 +177,11 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   grid: {
-    flexDirection: "row",
-    gap: spacing.lg,
+    gap: spacing.sm,
     paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  field: { flex: 1 },
   fieldLabel: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,

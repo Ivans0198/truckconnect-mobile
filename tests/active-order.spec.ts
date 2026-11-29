@@ -160,6 +160,34 @@ for (const vp of viewports) {
       await expectTargetsAtLeast60(page);
     });
 
+    test("progress and fatigue below the fold", async ({ page }) => {
+      await serveOrder(page, activeOrder("IN_TRANSIT"), true);
+      await openActive(page, "o1");
+
+      await page.getByText("Fatigue status").scrollIntoViewIfNeeded();
+      await expect(page.getByText("Today's progress")).toBeVisible();
+      await expect(page.getByText("Fatigue status")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-bottom-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("keeps the time window on one line", async ({ page }) => {
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await openActive(page, "o1");
+
+      const windowValue = page
+        .getByText("Window", { exact: true })
+        .locator("xpath=following-sibling::*[1]");
+      await expect(windowValue).toBeVisible();
+      const box = await windowValue.boundingBox();
+      expect(box).not.toBeNull();
+      // Una sola línea: el alto no pasa de una línea de texto.
+      expect(box?.height ?? 0).toBeLessThan(28);
+    });
+
     test("at delivery with Complete delivery", async ({ page }) => {
       await serveOrder(page, activeOrder("AT_DELIVERY"), false);
       await openActive(page, "o1");
