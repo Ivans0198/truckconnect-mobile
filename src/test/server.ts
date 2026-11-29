@@ -9,6 +9,7 @@ import {
   fatigueStatusFixture,
   weekSummaryFixture,
 } from "./fatigue-fixtures";
+import { ordersPage } from "./order-fixtures";
 import { emptyNotificationsPage } from "./notification-fixtures";
 import { driverStatsFixture, vehiclesFixture } from "./profile-fixtures";
 
@@ -66,9 +67,21 @@ export const complianceHandlers = [
   ),
 ];
 
+// Respuestas felices de E2: sin órdenes, el detalle en 404 y el ETA en null.
+// Las pantallas que ahora piden órdenes siguen pasando; cada test las pisa con
+// server.use() cuando necesita datos.
+export const orderHandlers = [
+  http.get(apiUrl("/orders"), () => HttpResponse.json(ordersPage([]))),
+  http.get(apiUrl("/orders/:id"), () =>
+    HttpResponse.json({ message: "Order not found" }, { status: 404 }),
+  ),
+  http.get(apiUrl("/tracking/order/:id/eta"), () => HttpResponse.json(null)),
+];
+
 export const server = setupServer(
   healthOk,
   ...authHandlers,
   ...fatigueHandlers,
   ...complianceHandlers,
+  ...orderHandlers,
 );
