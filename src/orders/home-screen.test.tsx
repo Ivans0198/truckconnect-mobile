@@ -25,6 +25,7 @@ import { fontSize } from "@/theme/tokens";
 import { HomeScreen } from "./home-screen";
 import type { Order } from "./types";
 
+const mockFocusCallbacks: (() => void)[] = [];
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 jest.mock("expo-router", () => {
@@ -36,6 +37,7 @@ jest.mock("expo-router", () => {
     },
     useIsFocused: () => true,
     useFocusEffect: (callback: () => void) => {
+      mockFocusCallbacks.push(callback);
       useEffect(() => {
         callback();
       }, [callback]);
@@ -103,6 +105,7 @@ function serveStartDay(): { calls: () => number } {
 }
 
 beforeEach(() => {
+  mockFocusCallbacks.length = 0;
   mockPush.mockClear();
   mockNavigate.mockClear();
   jest.useFakeTimers({
@@ -407,6 +410,34 @@ describe("HomeScreen: loading, errors and refresh", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByTestId("order-card-o1")).toBeOnTheScreen();
+  });
+
+  it("refreshes the orders and the day state when the tab gets focus again", async () => {
+    let orderCalls = 0;
+    let statusCalls = 0;
+    server.use(
+      http.get(apiUrl("/orders"), () => {
+        orderCalls += 1;
+        return HttpResponse.json(ordersPage(threeOrders));
+      }),
+      http.get(apiUrl("/fatigue/status"), () => {
+        statusCalls += 1;
+        return HttpResponse.json(fatigueStatusFixture);
+      }),
+    );
+    await renderWithQuery(<HomeScreen />);
+    await screen.findByTestId("order-card-o1");
+    // La primera vez que la pestaña toma el foco no repite lo que ya cargó.
+    expect(orderCalls).toBe(2);
+    expect(statusCalls).toBe(1);
+
+    const refocus = mockFocusCallbacks[mockFocusCallbacks.length - 1];
+    await act(async () => {
+      refocus?.();
+    });
+
+    await waitFor(() => expect(orderCalls).toBe(4));
+    expect(statusCalls).toBe(2);
   });
 
   it("refreshes the orders and the day state when pulling the list", async () => {
