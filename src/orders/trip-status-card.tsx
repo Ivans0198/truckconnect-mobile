@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   destination: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
-    color: palette.blue100,
+    color: colors.onPrimary,
   },
   facts: {
     flexDirection: "row",
@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
   fact: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
-    color: palette.blue100,
+    color: colors.onPrimary,
   },
 });
