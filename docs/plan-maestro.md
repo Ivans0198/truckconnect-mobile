@@ -125,3 +125,10 @@ E2.
    `/start-break`, `/end-break`, `/end-day` no tienen body): el servidor usa la
    hora en que recibe el pedido. Por eso E4 no encola estas acciones sin red.
    Encolarlas exige que el back acepte la hora del evento.
+6. **`POST /orders/{id}/status` no lleva hora** (`UpdateOrderStatusDto`:
+   status y location): el servidor registra el paso cuando recibe el pedido.
+   E2 sí encola los cambios de estado, así que uno hecho sin red queda en el
+   historial de la orden con la hora en que se sincronizó, no con la del toque.
+   La app muestra la hora del toque solo mientras el cambio está pendiente
+   (spec de E2, 2026-11-29). El back debería aceptar la hora del evento, como
+   en el hueco 5. Afecta a E2 y a E3 (el POD encolado).

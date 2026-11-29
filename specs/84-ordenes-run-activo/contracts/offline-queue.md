@@ -16,7 +16,10 @@ usePendingCount(driverId: string): number;
 useQueueNotices(): { notices: QueueNotice[]; dismiss(orderId: string): void };
 
 // Derivado: la orden con el último cambio pendiente aplicado.
-applyPendingChanges(order: Order, pending: QueuedAction[]): Order & { hasPendingSync: boolean };
+applyPendingChanges(order: Order, pending: QueuedAction[]): Order & {
+  hasPendingSync: boolean;
+  pendingSteps: { status: TripStatus; tappedAt: string }[]; // hora del toque, para "Today's progress"
+};
 
 // Drenado. Lo llaman los disparadores; también exportado para tests.
 drainQueue(deps: { driverId: string; senders: Senders; isOnline(): boolean }): Promise<void>;
@@ -49,6 +52,14 @@ type Senders = { [K in QueuedPayload["kind"]]: (action: Extract<QueuedAction, { 
    pestañas. Un archivo ilegible no se borra: se renombra a
    `offline-queue.corrupt-<fecha>.json` y la app arranca con la cola vacía y lo
    registra en consola (nunca en silencio).
+
+## La hora del cambio
+
+`createdAt` es la hora del toque en el teléfono. Sirve para ordenar la cola y
+para mostrar el paso en "Today's progress" mientras está pendiente (FR-023a).
+`POST /orders/{id}/status` no la acepta: el back registra la hora en que
+recibe el pedido. Cuando el back acepte la hora del evento (hueco 6 del plan
+maestro), el sender la manda y no cambia nada más.
 
 ## Lo que E3 y E6 agregan
 

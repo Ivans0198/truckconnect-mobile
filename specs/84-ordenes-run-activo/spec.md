@@ -165,6 +165,7 @@ cambios en orden al back simulado y queda vacía.
 6. **Given** hay cambios pendientes, **When** el conductor abre Home, **Then** la orden muestra el estado local (el último paso que hizo) y la marca "Pending sync".
 7. **Given** la orden tiene cambios pendientes, **When** llega a AT_DELIVERY sin red, **Then** puede ir al POD igual; el POD sin red lo resuelve E3.
 8. **Given** el conductor cierra sesión con cambios pendientes, **When** confirma el logout, **Then** la app le avisa antes que hay cambios sin sincronizar y cuántos.
+9. **Given** el conductor tocó "Arrived at Pickup" a las 9:15 AM sin red, **When** ve "Today's progress" mientras el cambio está pendiente, **Then** el paso muestra 9:15 AM (la hora del toque en el teléfono, en Melbourne) con la marca "Pending sync"; **When** el cambio se sincroniza, **Then** el paso muestra la hora que registró el back, que es la de llegada del pedido y no la del toque.
 
 ---
 
@@ -263,6 +264,7 @@ una persona.
 - **FR-021**: La cola MUST mandar los cambios en el orden en que se hicieron, de a uno, y reintentar con espera creciente los errores temporales (sin red, sin respuesta, 429, 5xx).
 - **FR-022**: Un rechazo definitivo del back (4xx que no sea 401 ni 429) MUST sacar de la cola ese cambio y los siguientes de la misma orden y avisar al conductor; si el estado real ya es el pedido o uno posterior, MUST darse por bueno sin aviso.
 - **FR-023**: La app MUST mostrar el estado local de la orden (con los cambios pendientes aplicados) y la marca "Pending sync" con la cantidad de cambios pendientes mientras la cola no esté vacía.
+- **FR-023a**: Mientras un cambio de estado está pendiente, "Today's progress" MUST mostrar para ese paso la hora local del toque, marcada como pendiente. Al sincronizarse, MUST mostrar la hora del evento que devuelve el back.
 - **FR-024**: La cola MUST estar ligada al conductor que hizo los cambios: no se manda con la sesión de otro conductor, y el logout avisa si hay cambios pendientes.
 - **FR-025**: La cola MUST quedar lista para que E3 y E6 encolen sus propias acciones (POD, incidentes) sin una segunda cola.
 
@@ -311,6 +313,7 @@ una persona.
 - **"View all" del mockup `10` queda fuera.** No hay pantalla de historial de órdenes en el alcance de E2; la lista de Home ya muestra todas las de hoy.
 - **El menú "⋮" del detalle y el botón de carrito de la orden activa quedan fuera**: el mockup no dice qué hacen y no hay endpoint que los respalde.
 - **La sección de fatiga de la orden activa reutiliza los datos y el semáforo de E4**; no agrega cálculos nuevos.
+- **Un cambio encolado queda con la hora de llegada, no con la del toque.** `POST /orders/{id}/status` no acepta la hora del evento: el back registra el paso cuando recibe el pedido. Un cambio hecho sin red a las 9:15 AM y sincronizado a las 9:40 AM queda en el historial de la orden (y en lo que ven la oficina y el cliente) a las 9:40 AM. La app muestra la hora del toque solo mientras el cambio está pendiente (US4, escenario 9). Es el hueco 6 de `docs/plan-maestro.md`: corregirlo exige que el back acepte la hora del evento.
 - **Las acciones de fatiga no se encolan** (hueco 5 del plan maestro): "Start Day" sin red muestra el error y no queda pendiente.
 - **Se reutiliza lo que dejó E5**: la regla de aceptar, `HomeHeader`, `ComplianceBanner` y el diálogo de confirmación.
 - **Historial de recorrido incompleto, a propósito.** Con el contrato actual, el back guarda solo las posiciones que llegan en vivo. Un recorrido completo con horas reales exige que el back acepte lotes con hora de captura; esa spec es otra.

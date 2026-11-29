@@ -30,7 +30,9 @@ Además, sin cambios, lo que E4 y E5 ya leen para la regla de aceptar
   AT_PICKUP, LOADING, IN_TRANSIT y AT_DELIVERY.
 - `POST /orders/{id}/status` recibe `{ status, location? }`. `location` es un
   `LocationDto` (`lat`, `lng` obligatorios; `accuracy`, `speed`, `heading`,
-  `batteryLevel` opcionales). No lleva hora.
+  `batteryLevel` opcionales). No lleva hora: un cambio que sale de la cola
+  queda en el back con la hora de llegada, no con la del toque (hueco 6 del
+  plan maestro, FR-023a).
 - `POST /tracking/location` recibe un `CreateLocationDto`, sin `orderId` ni
   hora de captura: el back asocia la posición al conductor y le pone la hora de
   llegada (hueco 1 del plan maestro, aclaración 1).

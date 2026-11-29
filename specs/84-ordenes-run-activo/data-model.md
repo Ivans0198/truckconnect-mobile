@@ -160,7 +160,11 @@ type QueueNotice = { orderId: string; orderNumber: string; message: string }; //
 - Invariante: los elementos de una orden se mandan en orden de `createdAt`; un
   elemento no se manda si hay uno anterior de la misma orden en la cola.
 - `applyPendingChanges(order, queue)`: devuelve la orden con `status` del último
-  `order-status` pendiente de esa orden, y `hasPendingSync`.
+  `order-status` pendiente de esa orden, `hasPendingSync` y `pendingSteps`
+  (`{ status, tappedAt }[]`, con `tappedAt` = `createdAt` del elemento).
+  "Today's progress" muestra `tappedAt` en esos pasos mientras estén pendientes
+  (FR-023a). El back no recibe `createdAt`: al sincronizar, la hora del paso es
+  la del evento que devuelve el back (hueco 6 del plan maestro).
 - `pendingCountFor(driverId, queue)`: para "Pending sync" y el logout.
 - `classifyResult(response | networkError)`: ver R6.
 - Persistencia: un archivo JSON (`offline-queue.json`) en el directorio de

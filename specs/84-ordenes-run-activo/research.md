@@ -126,6 +126,12 @@ como handlers planos (`src/mocks/`).
   del servidor. El estado que se muestra se deriva: `applyPendingChanges(order,
 pending)` toma la orden de Query y le aplica el último cambio pendiente
   (FR-023). La regla "server state no se copia a un store" se cumple.
+- **La hora del paso**: el contrato no acepta la hora del evento en
+  `POST /orders/{id}/status`. Mientras el cambio está pendiente,
+  `applyPendingChanges` expone `createdAt` como hora del toque y "Today's
+  progress" la muestra con la marca de pendiente (FR-023a). Después de
+  sincronizar se ve la hora del back, que es la de llegada. Mandar la hora en
+  un campo inventado se descartó: el contrato manda (hueco 6 del plan maestro).
 - **Alternatives considered**: `@react-native-async-storage/async-storage`:
   sería otra dependencia nativa para lo mismo que ya hace `expo-file-system`.
   `expo-sqlite`: demasiado para una lista corta. Las mutaciones pausadas de
