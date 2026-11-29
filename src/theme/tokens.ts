@@ -20,6 +20,7 @@ export const palette = {
   emerald50: "#ECFDF5",
   emerald100: "#D1FAE5",
   emerald500: "#10B981",
+  emerald600: "#059669",
   emerald700: "#047857",
   amber50: "#FFFBEB",
   amber100: "#FEF3C7",
@@ -35,7 +36,9 @@ export const palette = {
   sky800: "#075985",
   sky700: "#0369A1",
   sky600: "#0284C7",
+  violet50: "#F5F3FF",
   violet600: "#7C3AED",
+  violet700: "#6D28D9",
 } as const;
 
 export const colors = {

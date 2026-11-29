@@ -44,6 +44,8 @@ jest.mock("expo-router", () => {
 });
 
 const HOUR_MS = 3_600_000;
+// Lo bastante largo para ver el estado de espera.
+const START_DELAY_MS = 200;
 const START = Date.parse(orderFixture.pickupWindowStart);
 
 function order(id: string, hours: number, overrides: Partial<Order>): Order {
@@ -91,8 +93,9 @@ function serveDay(state: "off_duty" | "working"): void {
 function serveStartDay(): { calls: () => number } {
   let calls = 0;
   server.use(
-    http.post(apiUrl("/fatigue/start-day"), () => {
+    http.post(apiUrl("/fatigue/start-day"), async () => {
       calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, START_DELAY_MS));
       return HttpResponse.json({ ...fatigueStatusFixture, state: "working" });
     }),
   );
@@ -137,7 +140,7 @@ describe("HomeScreen: the day card", () => {
     await renderWithQuery(<HomeScreen />);
     await screen.findByText("Ready to start");
 
-    fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
 
     expect(
       await screen.findByRole("button", { name: "Saving..." }),
@@ -163,7 +166,7 @@ describe("HomeScreen: the day card", () => {
     await renderWithQuery(<HomeScreen />);
     await screen.findByText("Ready to start");
 
-    fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
 
     expect(
       await screen.findByText(/Could not start your day/),
@@ -171,7 +174,7 @@ describe("HomeScreen: the day card", () => {
     expect(screen.getByText("Ready to start")).toBeOnTheScreen();
 
     const startDay = serveStartDay();
-    fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() =>
       expect(screen.queryByText("Ready to start")).not.toBeOnTheScreen(),
     );
@@ -187,7 +190,7 @@ describe("HomeScreen: the day card", () => {
     await renderWithQuery(<HomeScreen />);
     await screen.findByText("Ready to start");
 
-    fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
 
     expect(
       await screen.findByText(/Could not start your day/),
@@ -215,7 +218,7 @@ describe("HomeScreen: the day card", () => {
     expect(within(card).getByText(atPickupOrder.orderNumber)).toBeOnTheScreen();
     expect(within(card).getByText("At pickup")).toBeOnTheScreen();
 
-    fireEvent.press(
+    await fireEvent.press(
       within(card).getByRole("button", { name: "Open active order" }),
     );
 
@@ -230,7 +233,9 @@ describe("HomeScreen: the day card", () => {
     const card = await screen.findByTestId("day-card");
     expect(within(card).getByText("TC-o1")).toBeOnTheScreen();
 
-    fireEvent.press(within(card).getByRole("button", { name: "View order" }));
+    await fireEvent.press(
+      within(card).getByRole("button", { name: "View order" }),
+    );
 
     expect(mockPush).toHaveBeenCalledWith("/orders/o1");
   });
@@ -245,7 +250,7 @@ describe("HomeScreen: the day card", () => {
     expect(screen.getByText("Ready to start")).toBeOnTheScreen();
     expect(screen.getByText("No orders for today yet.")).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Start Day" }));
 
     await waitFor(() => expect(startDay.calls()).toBe(1));
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -334,10 +339,10 @@ describe("HomeScreen: today's orders", () => {
     serveOrders([threeOrders[0] as Order, atPickupOrder]);
     await renderWithQuery(<HomeScreen />);
 
-    fireEvent.press(await screen.findByTestId("order-card-o1"));
+    await fireEvent.press(await screen.findByTestId("order-card-o1"));
     expect(mockPush).toHaveBeenLastCalledWith("/orders/o1");
 
-    fireEvent.press(screen.getByTestId(`order-card-${atPickupOrder.id}`));
+    await fireEvent.press(screen.getByTestId(`order-card-${atPickupOrder.id}`));
     expect(mockPush).toHaveBeenLastCalledWith(`/active/${atPickupOrder.id}`);
   });
 
@@ -399,7 +404,7 @@ describe("HomeScreen: loading, errors and refresh", () => {
     ).toBeOnTheScreen();
 
     serveOrders(threeOrders);
-    fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByTestId("order-card-o1")).toBeOnTheScreen();
   });
