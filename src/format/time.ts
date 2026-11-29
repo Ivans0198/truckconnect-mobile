@@ -210,3 +210,62 @@ export function formatNotificationTime(instant: string, now: Date): string {
   if (days === -1) return "Yesterday";
   return formatDayMonth(dayMonthFormat, sent);
 }
+
+const meridiemFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: MELBOURNE_TIME_ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+const longDateFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: MELBOURNE_TIME_ZONE,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+// Parte la hora de Melbourne en "9:00" y "AM".
+function clockAndMeridiem(instant: string): {
+  clock: string;
+  meridiem: string;
+} {
+  const parts = meridiemFormat.formatToParts(new Date(instant));
+  const part = (type: string): string => {
+    const value = parts.find((candidate) => candidate.type === type)?.value;
+    if (value === undefined) throw new Error(`Intl returned no ${type}`);
+    return value;
+  };
+  return {
+    clock: `${part("hour")}:${part("minute")}`,
+    meridiem: part("dayPeriod").toUpperCase(),
+  };
+}
+
+// "9:00–10:00 AM"; con AM y PM distintos, "11:30 AM–1:00 PM".
+export function formatTimeWindow(start: string, end: string): string {
+  const from = clockAndMeridiem(start);
+  const to = clockAndMeridiem(end);
+  if (from.meridiem === to.meridiem) {
+    return `${from.clock}–${to.clock} ${to.meridiem}`;
+  }
+  return `${from.clock} ${from.meridiem}–${to.clock} ${to.meridiem}`;
+}
+
+// "18 min", "1h 5m".
+export function formatCountdown(minutes: number): string {
+  const total = Math.round(minutes);
+  if (total < MINUTES_PER_HOUR) return `${total} min`;
+  return `${Math.floor(total / MINUTES_PER_HOUR)}h ${total % MINUTES_PER_HOUR}m`;
+}
+
+// "Monday, 16 May", el día de calendario de Melbourne en `now`.
+export function formatMelbourneLongDate(now: Date): string {
+  const parts = longDateFormat.formatToParts(now);
+  const part = (type: string): string => {
+    const value = parts.find((candidate) => candidate.type === type)?.value;
+    if (value === undefined) throw new Error(`Intl returned no ${type}`);
+    return value;
+  };
+  return `${part("weekday")}, ${part("day")} ${part("month")}`;
+}

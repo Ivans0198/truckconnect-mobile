@@ -1,11 +1,14 @@
 import {
   formatBreakLength,
+  formatCountdown,
   formatHoursMinutes,
   formatMelbourneDate,
+  formatMelbourneLongDate,
   formatMelbourneTime,
   formatNotificationTime,
   formatTenure,
   formatTimeLeft,
+  formatTimeWindow,
   formatWeekday,
   melbourneCalendarDate,
   melbourneDaysUntil,
@@ -238,6 +241,80 @@ describe("formatNotificationTime", () => {
   it("shows day and month for older ones", () => {
     expect(formatNotificationTime("2026-11-12T03:00:00.000Z", now)).toBe(
       "12 Nov",
+    );
+  });
+});
+
+describe("formatTimeWindow", () => {
+  it("writes the meridiem once when both times fall in the morning", () => {
+    expect(
+      formatTimeWindow("2026-05-15T23:00:00.000Z", "2026-05-16T00:00:00.000Z"),
+    ).toBe("9:00–10:00 AM");
+  });
+
+  it("writes both meridiems when they differ", () => {
+    expect(
+      formatTimeWindow("2026-05-16T01:30:00.000Z", "2026-05-16T03:00:00.000Z"),
+    ).toBe("11:30 AM–1:00 PM");
+  });
+
+  it("writes the meridiem once when both times fall in the afternoon", () => {
+    expect(
+      formatTimeWindow("2026-05-16T03:00:00.000Z", "2026-05-16T05:30:00.000Z"),
+    ).toBe("1:00–3:30 PM");
+  });
+});
+
+describe("formatCountdown", () => {
+  it.each([
+    [18, "18 min"],
+    [65, "1h 5m"],
+    [120, "2h 0m"],
+    [0, "0 min"],
+  ])("formats %i minutes as %s", (minutes, text) => {
+    expect(formatCountdown(minutes)).toBe(text);
+  });
+});
+
+describe("formatMelbourneLongDate", () => {
+  it("writes the weekday, day and month", () => {
+    expect(formatMelbourneLongDate(new Date("2026-05-16T00:00:00.000Z"))).toBe(
+      "Saturday, 16 May",
+    );
+  });
+
+  it("uses the Melbourne day, not the UTC one", () => {
+    expect(formatMelbourneLongDate(new Date("2026-05-15T14:30:00.000Z"))).toBe(
+      "Saturday, 16 May",
+    );
+  });
+
+  it("holds the day around the spring forward (UTC+10 to UTC+11)", () => {
+    // 2026-10-04 02:00 AEST jumps to 03:00 AEDT.
+    expect(formatMelbourneLongDate(new Date("2026-10-03T15:59:00.000Z"))).toBe(
+      "Sunday, 4 October",
+    );
+    expect(formatMelbourneLongDate(new Date("2026-10-03T16:00:00.000Z"))).toBe(
+      "Sunday, 4 October",
+    );
+    expect(formatMelbourneLongDate(new Date("2026-10-04T12:59:00.000Z"))).toBe(
+      "Sunday, 4 October",
+    );
+    expect(formatMelbourneLongDate(new Date("2026-10-04T13:00:00.000Z"))).toBe(
+      "Monday, 5 October",
+    );
+  });
+
+  it("holds the day around the autumn fall back (UTC+11 to UTC+10)", () => {
+    // 2026-04-05 03:00 AEDT falls back to 02:00 AEST.
+    expect(formatMelbourneLongDate(new Date("2026-04-04T15:59:00.000Z"))).toBe(
+      "Sunday, 5 April",
+    );
+    expect(formatMelbourneLongDate(new Date("2026-04-05T13:59:00.000Z"))).toBe(
+      "Sunday, 5 April",
+    );
+    expect(formatMelbourneLongDate(new Date("2026-04-05T14:00:00.000Z"))).toBe(
+      "Monday, 6 April",
     );
   });
 });

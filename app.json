@@ -27,6 +27,15 @@
         {
           "cameraPermission": "TruckConnect uses the camera to photograph your compliance documents."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TruckConnect shares your location with dispatch while you're on an order.",
+          "locationAlwaysAndWhenInUsePermission": "TruckConnect keeps sharing your location while you drive an order, even with the app in the background.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
       ]
     ],
     "experiments": {

@@ -227,6 +227,22 @@ export async function mockEmptyLists(page: Page): Promise<void> {
   await page.route("**/notifications**", (route) =>
     route.fulfill(fulfillJson(EMPTY_PAGE)),
   );
+  await mockEmptyOrders(page);
+}
+
+// Respuestas por defecto de E2: sin órdenes y sin ETA. Una ruta más específica
+// (`/orders/:id`) responde 404; un test con datos registra la suya después.
+export async function mockEmptyOrders(page: Page): Promise<void> {
+  await page.route("**/orders**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (/\/orders\/[^/]+/.test(pathname)) {
+      return route.fulfill(fulfillJson({ message: "Order not found" }, 404));
+    }
+    return route.fulfill(fulfillJson(EMPTY_PAGE));
+  });
+  await page.route("**/tracking/**", (route) =>
+    route.fulfill(fulfillJson(null)),
+  );
 }
 
 // WCAG 2 A y AA, las mismas etiquetas que ya usa ui.spec.ts.
