@@ -268,13 +268,13 @@ describe("HomeScreen: the day card", () => {
       await screen.findByText("No orders assigned right now."),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Start Day" })).toBeNull();
-    expect(screen.getByText("No orders for today yet.")).toBeOnTheScreen();
+    expect(screen.queryByText("No orders for today yet.")).toBeNull();
   });
 });
 
 describe("HomeScreen: empty list", () => {
   it("offers Refresh, which asks for the orders again", async () => {
-    serveDay("working");
+    serveDay("off_duty");
     let calls = 0;
     server.use(
       http.get(apiUrl("/orders"), () => {
@@ -425,6 +425,7 @@ describe("HomeScreen: loading, errors and refresh", () => {
     expect(
       await screen.findByText(/Could not load your orders/),
     ).toBeOnTheScreen();
+    expect(screen.getByText("Your day")).toBeOnTheScreen();
 
     serveOrders(threeOrders);
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));

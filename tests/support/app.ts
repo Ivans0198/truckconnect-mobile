@@ -245,6 +245,45 @@ export async function mockEmptyOrders(page: Page): Promise<void> {
   );
 }
 
+// Fatiga cruda del contrato con el día ya empezado y sin avisos. Con las
+// órdenes vacías por defecto, Home termina de cargar y la captura no es un
+// esqueleto.
+export async function mockWorkingFatigue(page: Page): Promise<void> {
+  await page.route("**/fatigue/**", (route) => {
+    const url = route.request().url();
+    if (url.includes("/fatigue/status")) {
+      return route.fulfill(
+        fulfillJson({
+          state: "working",
+          driverId: driverAccount.id,
+          hoursWorked: 5.5,
+          breakMinutes: 45,
+          dayStartedAt: new Date(
+            FIXED_NOW.getTime() - 5.5 * 3_600_000,
+          ).toISOString(),
+          lastBreakEndAt: null,
+          nextBreakDueAt: new Date(
+            FIXED_NOW.getTime() + 132 * 60_000,
+          ).toISOString(),
+          hoursRemaining: 6.5,
+        }),
+      );
+    }
+    if (url.includes("/fatigue/week-summary")) {
+      return route.fulfill(
+        fulfillJson({ totalHoursWorked: 38, remainingHours: 34, byDay: [] }),
+      );
+    }
+    return route.fulfill(fulfillJson([]));
+  });
+}
+
+// Espera a que la lista de órdenes de Home deje el esqueleto.
+export async function waitForHomeLoaded(page: Page): Promise<void> {
+  await page.getByTestId("day-card").waitFor();
+  await page.getByTestId("home-skeleton").waitFor({ state: "detached" });
+}
+
 // WCAG 2 A y AA, las mismas etiquetas que ya usa ui.spec.ts.
 export async function expectNoAxeViolations(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })

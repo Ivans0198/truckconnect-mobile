@@ -44,7 +44,9 @@ import {
   expectFullPageScreenshot,
   mockDriverLogin,
   mockEmptyLists,
+  mockWorkingFatigue,
   signInAsDriver,
+  waitForHomeLoaded,
   viewports,
   waitForAnimationsToFinish,
 } from "./support/app";
@@ -106,11 +108,13 @@ for (const vp of viewports) {
 
     test("signs in and lands on Home with the tab bar", async ({ page }) => {
       await mockDriverLogin(page);
+      await mockWorkingFatigue(page);
 
       await signInAsDriver(page);
 
       await expect(page.getByText("Welcome back")).toHaveCount(0);
       await page.getByRole("heading", { name: "Home" }).waitFor();
+      await waitForHomeLoaded(page);
       await expectFullPageScreenshot(page, `home-${vp.name}.png`);
     });
 

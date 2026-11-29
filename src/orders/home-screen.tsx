@@ -85,6 +85,9 @@ export function HomeScreen(): React.JSX.Element {
   const openEntry = ({ order, badge }: TodayOrder): void =>
     badge === "in-progress" ? openActive(order.id) : openOrder(order.id);
 
+  const dayCard = list && fatigueState ? dayCardFor(fatigueState, list) : null;
+  // Con el día empezado y sin órdenes, la tarjeta ya dice que no hay órdenes.
+  const cardSaysEmpty = dayCard?.kind === "done";
   const isShowingError = hasError && !(list && fatigueState);
   const header = (
     <View style={styles.header}>
@@ -93,19 +96,15 @@ export function HomeScreen(): React.JSX.Element {
         <ComplianceBanner />
       </View>
       <View style={styles.body}>
-        {isShowingError ? null : (
-          <View style={styles.dateBlock}>
-            <Text style={styles.date}>
-              {formatMelbourneLongDate(new Date())}
-            </Text>
-            <Text accessibilityRole="header" style={styles.heading}>
-              Your day
-            </Text>
-          </View>
-        )}
-        {list && fatigueState ? (
+        <View style={styles.dateBlock}>
+          <Text style={styles.date}>{formatMelbourneLongDate(new Date())}</Text>
+          <Text accessibilityRole="header" style={styles.heading}>
+            Your day
+          </Text>
+        </View>
+        {dayCard && list ? (
           <DayCard
-            card={dayCardFor(fatigueState, list)}
+            card={dayCard}
             hasOrders={list.length > 0}
             onOpenOrder={openOrder}
             onOpenActive={openActive}
@@ -138,7 +137,9 @@ export function HomeScreen(): React.JSX.Element {
     <Skeleton />
   ) : (
     <View style={[styles.body, styles.listTop]}>
-      <Text style={styles.emptyText}>No orders for today yet.</Text>
+      {cardSaysEmpty ? null : (
+        <Text style={styles.emptyText}>No orders for today yet.</Text>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Refresh"

@@ -7,7 +7,9 @@ import {
   fulfillJson,
   mockDriverLogin,
   mockEmptyLists,
+  mockWorkingFatigue,
   signInAsDriver,
+  waitForHomeLoaded,
   viewports,
 } from "./support/app";
 
@@ -82,11 +84,13 @@ for (const vp of viewports) {
 
     test("shows the bell dot on Home", async ({ page }) => {
       await serveNotifications(page, items);
+      await mockWorkingFatigue(page);
       await signInAsDriver(page);
 
       await expect(
         page.getByRole("button", { name: "Notifications, 2 unread" }),
       ).toBeVisible();
+      await waitForHomeLoaded(page);
       await expectFullPageScreenshot(page, `home-bell-${vp.name}.png`);
       await expectNoAxeViolations(page);
     });
