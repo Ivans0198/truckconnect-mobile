@@ -152,6 +152,48 @@ for (const vp of viewports) {
       ).toEqual([]);
     });
 
+    test("log out dialog never renders aria-modal without a role", async ({
+      page,
+    }) => {
+      await mockDriverLogin(page);
+      await signInAsDriver(page);
+      await page.getByRole("tab", { name: /Profile/ }).click();
+      await page.getByRole("heading", { name: "Profile" }).waitFor();
+
+      // react-native-web's Modal paints its container with aria-modal one
+      // render before it gets role="dialog", and again while it fades out.
+      // Axe can land on either frame, so watch every mutation instead of
+      // sampling once.
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        (window as unknown as { __orphanModals: string[] }).__orphanModals =
+          seen;
+        const check = () => {
+          document
+            .querySelectorAll('[aria-modal="true"]:not([role])')
+            .forEach((node) => seen.push(node.outerHTML.slice(0, 120)));
+        };
+        new MutationObserver(check).observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+        });
+      });
+
+      for (let round = 0; round < 2; round += 1) {
+        await page.getByRole("button", { name: "Log out" }).click();
+        await expect(page.getByText("Log out?")).toBeVisible();
+        await page.getByRole("button", { name: "Cancel" }).click();
+        await expect(page.getByText("Log out?")).toHaveCount(0);
+      }
+
+      const orphans = await page.evaluate(
+        () =>
+          (window as unknown as { __orphanModals: string[] }).__orphanModals,
+      );
+      expect(orphans).toEqual([]);
+    });
+
     test("log out dialog has no horizontal scroll", async ({ page }) => {
       await mockDriverLogin(page);
       await signInAsDriver(page);
