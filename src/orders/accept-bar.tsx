@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -115,23 +115,40 @@ export function AcceptBar({ order }: { order: Order }): React.JSX.Element {
   const accept = useAccept(order);
   const [isExplaining, setIsExplaining] = useState(false);
 
+  // Mientras se esperan los permisos el botón aún no está "pending": sin esta
+  // guarda un segundo toque lanzaría otro acceptAndStart.
+  const isStarting = useRef(false);
+
   const start = async (): Promise<void> => {
-    // La explicación va antes del aviso del sistema, solo la primera vez. Sin
-    // red no hay nada que aceptar: se deja que el aviso de "sin red" salga.
-    const permission = onlineManager.isOnline()
-      ? await getLocationPermission()
-      : "granted";
-    if (permission === "undetermined") {
-      setIsExplaining(true);
-      return;
+    if (isStarting.current) return;
+    isStarting.current = true;
+    try {
+      // La explicación va antes del aviso del sistema, solo la primera vez. Sin
+      // red no hay nada que aceptar: se deja que el aviso de "sin red" salga.
+      // Si el permiso no se puede leer, la orden se acepta igual (FR-030).
+      const permission = onlineManager.isOnline()
+        ? await getLocationPermission().catch(() => "granted" as const)
+        : "granted";
+      if (permission === "undetermined") {
+        setIsExplaining(true);
+        return;
+      }
+      await accept.mutateAsync().catch(() => undefined);
+    } finally {
+      isStarting.current = false;
     }
-    accept.mutate();
   };
 
   const continueFromExplanation = async (): Promise<void> => {
-    await requestLocationPermissions();
-    setIsExplaining(false);
-    accept.mutate();
+    if (isStarting.current) return;
+    isStarting.current = true;
+    try {
+      await requestLocationPermissions().catch(() => undefined);
+      setIsExplaining(false);
+      await accept.mutateAsync().catch(() => undefined);
+    } finally {
+      isStarting.current = false;
+    }
   };
 
   const failure =

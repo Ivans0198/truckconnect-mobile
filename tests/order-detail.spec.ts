@@ -137,6 +137,8 @@ for (const vp of viewports) {
 
       await expect(page.getByText("Pickup in 25 min")).toBeVisible();
       await expect(page.getByText("42.8 km")).toBeVisible();
+      await expect(page.getByText("0412 555 901")).toBeVisible();
+      await expect(page.getByText("Contact: Mark")).toBeVisible();
       await expect(page.getByText("$336.00")).toBeVisible();
       await expect(
         page.getByRole("button", { name: /Accept & Start/ }),
@@ -147,6 +149,25 @@ for (const vp of viewports) {
       );
       await expectNoAxeViolations(page);
       await expectTargetsAtLeast60(page);
+    });
+
+    test("cargo, tail-lift, reference and earnings below the fold", async ({
+      page,
+    }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await openDetail(page);
+
+      await page.getByText("Your earnings").scrollIntoViewIfNeeded();
+      await expect(page.getByText("Cargo")).toBeVisible();
+      await expect(page.getByText("Tail-lift required")).toBeVisible();
+      await expect(page.getByText("Ref: PC-89734")).toBeVisible();
+      await expect(page.getByText("$336.00")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-bottom-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
     });
 
     test("blocked with its reasons", async ({ page }) => {

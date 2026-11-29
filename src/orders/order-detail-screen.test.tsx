@@ -154,13 +154,13 @@ describe("OrderDetailScreen: the sections", () => {
     expect(await screen.findByText("Pickup · 9:00–10:00 AM")).toBeOnTheScreen();
     expect(screen.getByText("12 Dohertys Rd")).toBeOnTheScreen();
     expect(screen.getByText("Laverton North 3026")).toBeOnTheScreen();
-    expect(screen.getByText("Sam Warehouse")).toBeOnTheScreen();
-    expect(screen.getByText("+61390000001")).toBeOnTheScreen();
+    expect(screen.getByText("Contact: Sam Warehouse")).toBeOnTheScreen();
+    expect(screen.getByText("+61 3 9000 0001")).toBeOnTheScreen();
     expect(screen.getByText("Dock 4, ask for Sam.")).toBeOnTheScreen();
     expect(screen.getByText("Delivery · 10:30–11:30 AM")).toBeOnTheScreen();
     expect(screen.getByText("88 Swanston St")).toBeOnTheScreen();
     expect(screen.getByText("Melbourne 3000")).toBeOnTheScreen();
-    expect(screen.getByText("Pat Receiving")).toBeOnTheScreen();
+    expect(screen.getByText("Contact: Pat Receiving")).toBeOnTheScreen();
     expect(screen.getByText("Rear loading bay.")).toBeOnTheScreen();
   });
 
@@ -411,6 +411,44 @@ describe("OrderDetailScreen: the location permission", () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled();
     expect(Location.requestBackgroundPermissionsAsync).toHaveBeenCalled();
+    expect(world.calls).toEqual(["accept", "status:EN_ROUTE_PICKUP"]);
+  });
+
+  it("accepts once when the button is pressed twice while the permission is read", async () => {
+    setLocationPermission("granted");
+    let release: () => void = () => undefined;
+    jest.mocked(Location.getForegroundPermissionsAsync).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () =>
+            resolve({
+              status: "granted",
+            } as Location.LocationPermissionResponse);
+        }),
+    );
+    const world = serveAcceptWorld({ day: "working", order: assignedOrder });
+    await renderWithQuery(<OrderDetailScreen orderId={assignedOrder.id} />);
+    await waitFor(() => expect(acceptButton()).toBeEnabled());
+
+    await fireEvent.press(acceptButton());
+    await fireEvent.press(acceptButton());
+    release();
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(world.calls.filter((call) => call === "accept")).toHaveLength(1);
+  });
+
+  it("accepts anyway when the permission cannot be read", async () => {
+    jest
+      .mocked(Location.getForegroundPermissionsAsync)
+      .mockRejectedValueOnce(new Error("no location services"));
+    const world = serveAcceptWorld({ day: "working", order: assignedOrder });
+    await renderWithQuery(<OrderDetailScreen orderId={assignedOrder.id} />);
+    await waitFor(() => expect(acceptButton()).toBeEnabled());
+
+    await fireEvent.press(acceptButton());
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     expect(world.calls).toEqual(["accept", "status:EN_ROUTE_PICKUP"]);
   });
 

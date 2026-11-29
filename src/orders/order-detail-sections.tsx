@@ -121,19 +121,24 @@ export function StopsCard({ order }: { order: Order }): React.JSX.Element {
             stop="pickup"
             showWindow={false}
             showTailLift={false}
-          />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              void openNavigation({
-                lat: order.pickupLat,
-                lng: order.pickupLng,
-              })
+            action={
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  void openNavigation({
+                    lat: order.pickupLat,
+                    lng: order.pickupLng,
+                  })
+                }
+                style={({ pressed }) => [
+                  styles.link,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.linkText}>Navigate →</Text>
+              </Pressable>
             }
-            style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-          >
-            <Text style={styles.linkText}>Navigate →</Text>
-          </Pressable>
+          />
         </View>
         <View style={styles.stop}>
           <Text style={[styles.stopTitle, styles.deliveryTitle]}>

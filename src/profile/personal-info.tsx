@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import type { Account } from "@/auth/types";
+import { formatAuPhone } from "@/format/phone";
 import {
   colors,
   fontFamily,
@@ -12,7 +13,7 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
-import { emergencyContactOf, formatAuPhone } from "./profile-format";
+import { emergencyContactOf } from "./profile-format";
 
 // Heroicons del mockup 14.
 const EMAIL_ICON =
