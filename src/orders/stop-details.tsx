@@ -13,7 +13,15 @@ import {
 import { callContact } from "./open-links";
 import type { Order } from "./types";
 
-type StopDetailsProps = { order: Order; stop: "pickup" | "delivery" };
+type StopName = "pickup" | "delivery";
+type StopDetailsProps = {
+  order: Order;
+  stop: StopName;
+  // El detalle de una orden asignada pone la ventana en el título de la
+  // parada y la marca de tail-lift una sola vez, en la carga.
+  showWindow?: boolean;
+  showTailLift?: boolean;
+};
 
 type Stop = {
   window: string | null;
@@ -24,7 +32,7 @@ type Stop = {
   instructions: string | null;
 };
 
-function stopOf(order: Order, stop: "pickup" | "delivery"): Stop {
+function stopOf(order: Order, stop: StopName): Stop {
   if (stop === "pickup") {
     return {
       window: formatTimeWindow(order.pickupWindowStart, order.pickupWindowEnd),
@@ -49,17 +57,23 @@ function stopOf(order: Order, stop: "pickup" | "delivery"): Stop {
   };
 }
 
+export function stopWindowOf(order: Order, stop: StopName): string | null {
+  return stopOf(order, stop).window;
+}
+
 // Una parada de la orden: ventana, dirección, contacto e instrucciones. Cada
 // fila opcional que viene en null simplemente no se dibuja.
 export function StopDetails({
   order,
   stop,
+  showWindow = true,
+  showTailLift = true,
 }: StopDetailsProps): React.JSX.Element {
   const details = stopOf(order, stop);
   const contactLabel = details.contactName ?? details.contactPhone;
   return (
     <View style={styles.container}>
-      {details.window !== null && (
+      {showWindow && details.window !== null && (
         <Text style={styles.window}>{details.window}</Text>
       )}
       <Text style={styles.address}>{details.address}</Text>
@@ -80,7 +94,7 @@ export function StopDetails({
       {details.instructions !== null && (
         <Text style={styles.note}>{details.instructions}</Text>
       )}
-      {order.requiresTailLift && (
+      {showTailLift && order.requiresTailLift && (
         <Text style={styles.tailLift}>Tail-lift required</Text>
       )}
     </View>

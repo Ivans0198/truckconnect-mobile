@@ -15,18 +15,21 @@ import {
 import type { OrderActionError } from "./action-error";
 import { ORDERS_KEY } from "./queries";
 
-async function postReject(orderId: string, reason: string): Promise<void> {
-  if (!onlineManager.isOnline()) throw new OrderActionFailed(offlineFailure());
-  let result: Awaited<ReturnType<typeof api.POST<"/orders/{id}/reject">>>;
+// Sin respuesta del servidor el rechazo no se registró: se lee como falta de red.
+async function sendReject(orderId: string, reason: string) {
   try {
-    result = await api.POST("/orders/{id}/reject", {
+    return await api.POST("/orders/{id}/reject", {
       params: { path: { id: orderId } },
       body: { reason },
     });
   } catch {
-    // Sin respuesta del servidor: el rechazo no se registró.
     throw new OrderActionFailed(offlineFailure());
   }
+}
+
+async function postReject(orderId: string, reason: string): Promise<void> {
+  if (!onlineManager.isOnline()) throw new OrderActionFailed(offlineFailure());
+  const result = await sendReject(orderId, reason);
   if (result.response.ok) return;
   throw new OrderActionFailed(
     classifyResponseFailure(result.response.status, result.error),

@@ -1,6 +1,8 @@
-import { TitleScreen } from "@/navigation/title-screen";
+import { useLocalSearchParams } from "expo-router";
 
-// Pantalla provisoria: la historia que la llena la reemplaza.
-export default function OrderDetailPlaceholder(): React.JSX.Element {
-  return <TitleScreen title="Order detail" />;
+import { OrderDetailScreen } from "@/orders/order-detail-screen";
+
+export default function OrderDetailRoute(): React.JSX.Element {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <OrderDetailScreen orderId={id} />;
 }

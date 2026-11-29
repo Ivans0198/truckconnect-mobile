@@ -21,7 +21,7 @@ jest.mock("expo-router", () => ({
 
 type Recorded = { bodies: unknown[] };
 
-function serveReject(status = 200, body: unknown = assignedOrder): Recorded {
+function serveReject(status = 200, body: object = assignedOrder): Recorded {
   const recorded: Recorded = { bodies: [] };
   server.use(
     http.post(apiUrl("/orders/:id/reject"), async ({ request }) => {

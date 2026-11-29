@@ -38,6 +38,9 @@ export const palette = {
   sky700: "#0369A1",
   sky600: "#0284C7",
   violet50: "#F5F3FF",
+  violet200: "#DDD6FE",
+  violet500: "#8B5CF6",
+  violet900: "#4C1D95",
   violet600: "#7C3AED",
   violet700: "#6D28D9",
 } as const;

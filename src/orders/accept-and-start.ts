@@ -2,8 +2,10 @@ import { onlineManager } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
 import type { components } from "@/api/schema";
-import type { AcceptanceBlockReason } from "@/fatigue/order-acceptance";
-import type { OrderAcceptance } from "@/fatigue/order-acceptance";
+import type {
+  AcceptanceBlockReason,
+  OrderAcceptance,
+} from "@/fatigue/order-acceptance";
 import type { FatigueState } from "@/fatigue/types";
 
 import {
@@ -67,21 +69,26 @@ async function runStep(
 
 type State = { day: FatigueState; status: OrderStatus };
 
-// Lee el estado real antes de decidir qué pasos faltan. Un fetch que lanza es
-// falta de red; un no-2xx se cuenta como el rechazo que es.
-async function readState(
-  orderId: string,
-): Promise<{ state: State } | { outcome: AcceptOutcome }> {
-  let fatigue: Awaited<ReturnType<typeof api.GET<"/fatigue/status">>>;
-  let order: Awaited<ReturnType<typeof api.GET<"/orders/{id}">>>;
+// Un fetch que lanza es falta de red: null.
+async function fetchBoth(orderId: string) {
   try {
-    [fatigue, order] = await Promise.all([
+    return await Promise.all([
       api.GET("/fatigue/status"),
       api.GET("/orders/{id}", { params: { path: { id: orderId } } }),
     ]);
   } catch {
-    return { outcome: outcomeOf("accept", offlineFailure()) };
+    return null;
   }
+}
+
+// Lee el estado real antes de decidir qué pasos faltan. Un no-2xx se cuenta
+// como el rechazo que es.
+async function readState(
+  orderId: string,
+): Promise<{ state: State } | { outcome: AcceptOutcome }> {
+  const both = await fetchBoth(orderId);
+  if (both === null) return { outcome: outcomeOf("accept", offlineFailure()) };
+  const [fatigue, order] = both;
   if (!fatigue.data) {
     return {
       outcome: outcomeOf(

@@ -191,7 +191,7 @@ describe("OrderDetailScreen: the sections", () => {
   });
 
   it("opens the maps app with the pickup as the destination", async () => {
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await renderDetail();
 
     await fireEvent.press(
@@ -204,7 +204,7 @@ describe("OrderDetailScreen: the sections", () => {
   });
 
   it("opens the dialer with the number of a contact", async () => {
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await renderDetail();
 
     await fireEvent.press(
@@ -388,6 +388,13 @@ describe("OrderDetailScreen: when it cannot be accepted", () => {
 describe("OrderDetailScreen: the location permission", () => {
   it("explains it first when the permission is undecided, then asks and goes on", async () => {
     setLocationPermission("undetermined", "undetermined");
+    // Lo que haría el sistema: el conductor dice que sí a las dos.
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockImplementationOnce(async () => {
+        setLocationPermission("granted");
+        return Location.getForegroundPermissionsAsync();
+      });
     const world = serveAcceptWorld({ day: "working", order: assignedOrder });
     await renderWithQuery(<OrderDetailScreen orderId={assignedOrder.id} />);
     await waitFor(() => expect(acceptButton()).toBeEnabled());
@@ -409,12 +416,12 @@ describe("OrderDetailScreen: the location permission", () => {
 
   it("accepts anyway when the driver denies the permission", async () => {
     setLocationPermission("undetermined", "undetermined");
-    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValueOnce({
-      status: Location.PermissionStatus.DENIED,
-      granted: false,
-      canAskAgain: false,
-      expires: "never",
-    });
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockImplementationOnce(async () => {
+        setLocationPermission("denied");
+        return Location.getForegroundPermissionsAsync();
+      });
     const world = serveAcceptWorld({ day: "working", order: assignedOrder });
     await renderWithQuery(<OrderDetailScreen orderId={assignedOrder.id} />);
     await waitFor(() => expect(acceptButton()).toBeEnabled());
