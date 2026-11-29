@@ -2,6 +2,7 @@ import { DEFAULT_API_URL } from "@/api/config";
 
 import { createDevAuthRoutes } from "./dev-auth-handlers";
 import { createDevComplianceRoutes } from "./dev-compliance-handlers";
+import { createDevFatigueRoutes } from "./dev-fatigue-handlers";
 import { createDevOrdersRoutes } from "./dev-orders-handlers";
 import { createMockedFetch } from "./mocked-fetch";
 
@@ -12,6 +13,7 @@ export function startDevMocks(): void {
     routes: [
       ...createDevAuthRoutes(DEFAULT_API_URL),
       ...createDevComplianceRoutes(DEFAULT_API_URL, () => new Date()),
+      ...createDevFatigueRoutes(DEFAULT_API_URL, () => new Date()),
       ...createDevOrdersRoutes(DEFAULT_API_URL, () => new Date()),
     ],
     realFetch: globalThis.fetch,
