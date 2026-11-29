@@ -7,6 +7,8 @@ import {
   requestLocationPermissions,
 } from "./permissions";
 
+beforeEach(() => jest.clearAllMocks());
+
 describe("getLocationPermission", () => {
   it.each(["undetermined", "granted", "denied"] as const)(
     "reports %s from the foreground permission",
@@ -20,7 +22,7 @@ describe("getLocationPermission", () => {
 
 describe("requestLocationPermissions", () => {
   it("asks for the foreground permission and then the background one", async () => {
-    setLocationPermission("undetermined");
+    setLocationPermission("granted");
 
     await requestLocationPermissions();
 

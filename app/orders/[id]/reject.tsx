@@ -1,6 +1,8 @@
-import { TitleScreen } from "@/navigation/title-screen";
+import { useLocalSearchParams } from "expo-router";
 
-// Pantalla provisoria: la historia que la llena la reemplaza.
-export default function RejectOrderPlaceholder(): React.JSX.Element {
-  return <TitleScreen title="Reject order" />;
+import { RejectOrderForm } from "@/orders/reject-order-form";
+
+export default function RejectOrderRoute(): React.JSX.Element {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <RejectOrderForm orderId={id} />;
 }

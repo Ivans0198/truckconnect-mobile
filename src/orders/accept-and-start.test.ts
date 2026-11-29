@@ -177,9 +177,9 @@ describe("acceptAvailabilityOf", () => {
   });
 
   it("is checking while the other orders have not loaded", () => {
-    expect(acceptAvailabilityOf({ ...ready, otherInProgress: undefined })).toEqual(
-      { kind: "checking" },
-    );
+    expect(
+      acceptAvailabilityOf({ ...ready, otherInProgress: undefined }),
+    ).toEqual({ kind: "checking" });
   });
 
   it("is check-failed when the data did not load and a load failed", () => {

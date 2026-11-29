@@ -32,6 +32,7 @@ export const palette = {
   red500: "#EF4444",
   red600: "#DC2626",
   red700: "#B91C1C",
+  sky500: "#0EA5E9",
   sky900: "#0C4A6E",
   sky800: "#075985",
   sky700: "#0369A1",

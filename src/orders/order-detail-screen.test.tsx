@@ -73,6 +73,7 @@ const acceptButton = () =>
   screen.getByRole("button", { name: /Accept & Start/ });
 
 beforeEach(() => {
+  jest.clearAllMocks();
   mockReplace.mockClear();
   mockPush.mockClear();
   mockBack.mockClear();
@@ -156,9 +157,7 @@ describe("OrderDetailScreen: the sections", () => {
     expect(screen.getByText("Sam Warehouse")).toBeOnTheScreen();
     expect(screen.getByText("+61390000001")).toBeOnTheScreen();
     expect(screen.getByText("Dock 4, ask for Sam.")).toBeOnTheScreen();
-    expect(
-      screen.getByText("Delivery · 10:30–11:30 AM"),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("Delivery · 10:30–11:30 AM")).toBeOnTheScreen();
     expect(screen.getByText("88 Swanston St")).toBeOnTheScreen();
     expect(screen.getByText("Melbourne 3000")).toBeOnTheScreen();
     expect(screen.getByText("Pat Receiving")).toBeOnTheScreen();
@@ -410,7 +409,7 @@ describe("OrderDetailScreen: the location permission", () => {
 
   it("accepts anyway when the driver denies the permission", async () => {
     setLocationPermission("undetermined", "undetermined");
-    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({
+    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValueOnce({
       status: Location.PermissionStatus.DENIED,
       granted: false,
       canAskAgain: false,
@@ -451,7 +450,9 @@ describe("OrderDetailScreen: orders that are no longer for this screen", () => {
       await waitFor(() =>
         expect(mockReplace).toHaveBeenCalledWith(`/active/${order.id}`),
       );
-      expect(screen.queryByRole("button", { name: /Accept & Start/ })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: /Accept & Start/ }),
+      ).toBeNull();
     },
   );
 
@@ -467,18 +468,21 @@ describe("OrderDetailScreen: orders that are no longer for this screen", () => {
     expect(mockReplace).toHaveBeenCalledWith("/");
   });
 
-  it.each([403, 404])("says the same when the back answers %d", async (status) => {
-    server.use(
-      http.get(apiUrl("/orders/:id"), () =>
-        HttpResponse.json({ message: "nope" }, { status }),
-      ),
-    );
-    await renderWithQuery(<OrderDetailScreen orderId="order-9" />);
+  it.each([403, 404])(
+    "says the same when the back answers %d",
+    async (status) => {
+      server.use(
+        http.get(apiUrl("/orders/:id"), () =>
+          HttpResponse.json({ message: "nope" }, { status }),
+        ),
+      );
+      await renderWithQuery(<OrderDetailScreen orderId="order-9" />);
 
-    expect(
-      await screen.findByText("This order is no longer assigned to you"),
-    ).toBeOnTheScreen();
-  });
+      expect(
+        await screen.findByText("This order is no longer assigned to you"),
+      ).toBeOnTheScreen();
+    },
+  );
 
   it("shows an error with a retry when the order cannot load", async () => {
     server.use(
@@ -489,7 +493,9 @@ describe("OrderDetailScreen: orders that are no longer for this screen", () => {
     await renderWithQuery(<OrderDetailScreen orderId="order-9" />);
 
     expect(
-      await screen.findByText("Could not load this order. Check your connection."),
+      await screen.findByText(
+        "Could not load this order. Check your connection.",
+      ),
     ).toBeOnTheScreen();
 
     serveOrder({ ...orderFixture, id: "order-9" });

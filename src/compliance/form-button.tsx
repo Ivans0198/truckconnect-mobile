@@ -15,6 +15,7 @@ type FormButtonProps = {
   onPress: () => void;
   variant?: "primary" | "secondary";
   isBusy?: boolean;
+  isDisabled?: boolean;
 };
 
 export function FormButton({
@@ -22,21 +23,23 @@ export function FormButton({
   onPress,
   variant = "secondary",
   isBusy = false,
+  isDisabled = false,
 }: FormButtonProps): React.JSX.Element {
   const isPrimary = variant === "primary";
+  const isInert = isBusy || isDisabled;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ busy: isBusy, disabled: isBusy }}
+      accessibilityState={{ busy: isBusy, disabled: isInert }}
       aria-busy={isBusy}
-      disabled={isBusy}
+      disabled={isInert}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         isPrimary ? styles.primary : styles.secondary,
         pressed && styles.pressed,
-        isBusy && styles.busy,
+        isInert && styles.busy,
       ]}
     >
       <Text style={[styles.text, isPrimary && styles.primaryText]}>

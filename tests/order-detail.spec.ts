@@ -72,17 +72,12 @@ async function serveOrders(
     }
     const isInProgress = url.searchParams.has("status");
     return route.fulfill(
-      fulfillJson(
-        page1(isInProgress ? (options.others ?? []) : [assigned]),
-      ),
+      fulfillJson(page1(isInProgress ? (options.others ?? []) : [assigned])),
     );
   });
 }
 
-async function serveFatigue(
-  page: Page,
-  hoursRemaining: number,
-): Promise<void> {
+async function serveFatigue(page: Page, hoursRemaining: number): Promise<void> {
   await page.route("**/fatigue/**", (route) => {
     const url = route.request().url();
     if (url.includes("/fatigue/status")) {
@@ -146,7 +141,10 @@ for (const vp of viewports) {
       await expect(
         page.getByRole("button", { name: /Accept & Start/ }),
       ).toBeEnabled();
-      await expectFullPageScreenshot(page, `order-detail-available-${vp.name}.png`);
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-available-${vp.name}.png`,
+      );
       await expectNoAxeViolations(page);
       await expectTargetsAtLeast60(page);
     });
@@ -160,7 +158,10 @@ for (const vp of viewports) {
       await expect(
         page.getByRole("button", { name: /Accept & Start/ }),
       ).toBeDisabled();
-      await expectFullPageScreenshot(page, `order-detail-blocked-${vp.name}.png`);
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-blocked-${vp.name}.png`,
+      );
       await expectNoAxeViolations(page);
       await expectTargetsAtLeast60(page);
     });
