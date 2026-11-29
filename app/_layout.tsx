@@ -13,6 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { connectAppFocus } from "@/api/app-focus";
+import { connectNetworkState } from "@/api/network";
 import { queryClient } from "@/api/query-client";
 import { restoreSession } from "@/auth/restore-session";
 import { useSessionStore } from "@/auth/session-store";
@@ -44,6 +45,8 @@ export default function RootLayout(): React.JSX.Element | null {
 
   useEffect(() => connectAppFocus(), []);
 
+  useEffect(() => connectNetworkState(), []);
+
   useEffect(() => {
     if (isReady) void SplashScreen.hideAsync();
   }, [isReady]);
@@ -61,6 +64,12 @@ export default function RootLayout(): React.JSX.Element | null {
             options={{ presentation: "modal" }}
           />
           <Stack.Screen name="notifications" />
+          <Stack.Screen name="orders/[id]/index" />
+          <Stack.Screen
+            name="orders/[id]/reject"
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen name="orders/[id]/pod" />
         </Stack.Protected>
         <Stack.Protected guard={!isSignedIn}>
           <Stack.Screen name="(auth)" />

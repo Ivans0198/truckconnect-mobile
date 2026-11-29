@@ -23,7 +23,7 @@ const DOT_SIZE = 10;
 const ATTENTION_SUFFIX = ", needs attention";
 
 const TAB_ICONS: Readonly<Partial<Record<string, TabIconName>>> = {
-  index: "home",
+  "(home)": "home",
   fatigue: "fatigue",
   docs: "docs",
   profile: "profile",

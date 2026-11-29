@@ -12,6 +12,7 @@ import { COMPLIANCE_NOW, approvedExpiringIn } from "@/test/compliance-fixtures";
 import { colors, fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
 
 import TabsLayout from "../../app/(tabs)/_layout";
+import HomeLayout from "../../app/(tabs)/(home)/_layout";
 
 // La lectura de documentos tiene su propia prueba; aquí solo importa que la
 // barra pinte el punto cuando el resumen pide atención.
@@ -27,7 +28,8 @@ const summaryFor = (documents: ComplianceDocument[]) =>
 const SCREEN = () => null;
 const routes = {
   "(tabs)/_layout": TabsLayout,
-  "(tabs)/index": SCREEN,
+  "(tabs)/(home)/_layout": HomeLayout,
+  "(tabs)/(home)/index": SCREEN,
   "(tabs)/fatigue": SCREEN,
   "(tabs)/docs": SCREEN,
   "(tabs)/profile": SCREEN,
