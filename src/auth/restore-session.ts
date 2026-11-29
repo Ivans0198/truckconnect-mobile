@@ -21,6 +21,9 @@ async function validateAccountInBackground(): Promise<void> {
       queryKey: CURRENT_ACCOUNT_KEY,
       queryFn: fetchCurrentAccount,
       staleTime: 0,
+      // Sin reintentos, como fetchQuery sin default: la validación corre en
+      // segundo plano y no debe esperar los reintentos de las queries.
+      retry: false,
     });
     if (account.role !== "DRIVER" || account.status !== "ACTIVE") {
       await endSession("inactive");

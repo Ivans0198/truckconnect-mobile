@@ -3,6 +3,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
 import { api } from "@/api/client";
+import { NotRetryableError } from "@/api/not-retryable-error";
 import { startOfMelbourneDay } from "@/format/time";
 
 import type { Eta, Order } from "./types";
@@ -66,12 +67,25 @@ export function fetchInProgressOrders(): Promise<Order[]> {
   return fetchOrderList({ status: "in_progress" });
 }
 
+// 403 y 404 dicen lo mismo al conductor: esa orden ya no es suya.
+const UNAVAILABLE_STATUSES: readonly number[] = [403, 404];
+
+export class OrderUnavailableError extends NotRetryableError {
+  constructor(status: number) {
+    super(`GET /orders/{id} failed with ${status}`);
+    this.name = "OrderUnavailableError";
+  }
+}
+
 export async function fetchOrder(id: string): Promise<Order> {
   const { data, response } = await api.GET("/orders/{id}", {
     params: { path: { id } },
   });
-  if (!data) throw new Error(`GET /orders/{id} failed with ${response.status}`);
-  return data;
+  if (data) return data;
+  if (UNAVAILABLE_STATUSES.includes(response.status)) {
+    throw new OrderUnavailableError(response.status);
+  }
+  throw new Error(`GET /orders/{id} failed with ${response.status}`);
 }
 
 // El contrato dice "null if untrackable": el tipo generado no lo refleja, así

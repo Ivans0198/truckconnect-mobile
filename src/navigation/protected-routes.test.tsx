@@ -1,7 +1,10 @@
 import { Text } from "react-native";
 import { renderRouter, screen } from "expo-router/testing-library";
 
+import { queryClient } from "@/api/query-client";
 import { useSessionStore } from "@/auth/session-store";
+import { orderKey } from "@/orders/queries";
+import { assignedOrder } from "@/test/order-fixtures";
 
 import RootLayout from "../../app/_layout";
 import AuthLayout from "../../app/(auth)/_layout";
@@ -83,7 +86,6 @@ describe("protected routes", () => {
 
   it.each([
     ["/active/o1", "Active order"],
-    ["/orders/o1", "Order detail"],
     ["/orders/o1/reject", "Reject order"],
     ["/orders/o1/pod", "Proof of delivery"],
   ])("shows %s with a session", async (url, heading) => {
@@ -92,6 +94,18 @@ describe("protected routes", () => {
     await renderRouter(routes, { initialUrl: url });
 
     expect(await screen.findByText(heading)).toBeOnTheScreen();
+  });
+
+  // renderRouter deja los timers de jest falsos y la respuesta de msw nunca
+  // llega: el detalle se prueba con su orden ya en la caché.
+  it("shows the order detail with a session", async () => {
+    signedIn();
+    queryClient.setQueryData(orderKey("o1"), assignedOrder);
+
+    await renderRouter(routes, { initialUrl: "/orders/o1" });
+
+    expect(await screen.findByText("Assigned order")).toBeOnTheScreen();
+    queryClient.clear();
   });
 
   it.each(["/active/o1", "/orders/o1", "/orders/o1/reject", "/orders/o1/pod"])(

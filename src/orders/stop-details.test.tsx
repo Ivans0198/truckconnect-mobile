@@ -14,8 +14,8 @@ describe("StopDetails", () => {
     expect(screen.getByText("9:00–10:00 AM")).toBeOnTheScreen();
     expect(screen.getByText("12 Dohertys Rd")).toBeOnTheScreen();
     expect(screen.getByText("Laverton North 3026")).toBeOnTheScreen();
-    expect(screen.getByText("Sam Warehouse")).toBeOnTheScreen();
-    expect(screen.getByText("+61390000001")).toBeOnTheScreen();
+    expect(screen.getByText("Contact: Sam Warehouse")).toBeOnTheScreen();
+    expect(screen.getByText("+61 3 9000 0001")).toBeOnTheScreen();
     expect(screen.getByText("Dock 4, ask for Sam.")).toBeOnTheScreen();
     expect(screen.getByText("Tail-lift required")).toBeOnTheScreen();
   });
@@ -26,7 +26,7 @@ describe("StopDetails", () => {
     expect(screen.getByText("12:00–2:00 PM")).toBeOnTheScreen();
     expect(screen.getByText("88 Swanston St")).toBeOnTheScreen();
     expect(screen.getByText("Melbourne 3000")).toBeOnTheScreen();
-    expect(screen.getByText("Pat Receiving")).toBeOnTheScreen();
+    expect(screen.getByText("Contact: Pat Receiving")).toBeOnTheScreen();
     expect(screen.getByText("Rear loading bay.")).toBeOnTheScreen();
     expect(screen.getByText("Tail-lift required")).toBeOnTheScreen();
   });
@@ -46,7 +46,7 @@ describe("StopDetails", () => {
     const order = { ...orderFixture, pickupContactPhone: null };
     await render(<StopDetails order={order} stop="pickup" />);
 
-    expect(screen.getByText("Sam Warehouse")).toBeOnTheScreen();
+    expect(screen.getByText("Contact: Sam Warehouse")).toBeOnTheScreen();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
