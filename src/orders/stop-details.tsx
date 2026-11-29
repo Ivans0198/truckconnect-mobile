@@ -33,7 +33,7 @@ type StopDetailsProps = {
   action?: ReactNode;
 };
 
-type Stop = {
+export type Stop = {
   window: string | null;
   address: string;
   place: string;
@@ -42,7 +42,7 @@ type Stop = {
   instructions: string | null;
 };
 
-function stopOf(order: Order, stop: StopName): Stop {
+export function stopOf(order: Order, stop: StopName): Stop {
   if (stop === "pickup") {
     return {
       window: formatTimeWindow(order.pickupWindowStart, order.pickupWindowEnd),

@@ -4,7 +4,7 @@ import { renderRouter, screen } from "expo-router/testing-library";
 import { queryClient } from "@/api/query-client";
 import { useSessionStore } from "@/auth/session-store";
 import { orderKey } from "@/orders/queries";
-import { assignedOrder } from "@/test/order-fixtures";
+import { assignedOrder, enRoutePickupOrder } from "@/test/order-fixtures";
 
 import RootLayout from "../../app/_layout";
 import AuthLayout from "../../app/(auth)/_layout";
@@ -85,7 +85,6 @@ describe("protected routes", () => {
   });
 
   it.each([
-    ["/active/o1", "Active order"],
     ["/orders/o1/reject", "Reject order"],
     ["/orders/o1/pod", "Proof of delivery"],
   ])("shows %s with a session", async (url, heading) => {
@@ -105,6 +104,16 @@ describe("protected routes", () => {
     await renderRouter(routes, { initialUrl: "/orders/o1" });
 
     expect(await screen.findByText("Assigned order")).toBeOnTheScreen();
+    queryClient.clear();
+  });
+
+  it("shows the active order with a session", async () => {
+    signedIn();
+    queryClient.setQueryData(orderKey("o1"), enRoutePickupOrder);
+
+    await renderRouter(routes, { initialUrl: "/active/o1" });
+
+    expect(await screen.findByText("Active order")).toBeOnTheScreen();
     queryClient.clear();
   });
 

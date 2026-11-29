@@ -24,6 +24,7 @@ export const palette = {
   emerald700: "#047857",
   amber50: "#FFFBEB",
   amber100: "#FEF3C7",
+  amber200: "#FDE68A",
   amber500: "#F59E0B",
   amber700: "#B45309",
   red50: "#FEF2F2",

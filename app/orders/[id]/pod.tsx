@@ -1,6 +1,8 @@
-import { TitleScreen } from "@/navigation/title-screen";
+import { useLocalSearchParams } from "expo-router";
 
-// Pantalla provisoria: la historia que la llena la reemplaza.
-export default function PodPlaceholder(): React.JSX.Element {
-  return <TitleScreen title="Proof of delivery" />;
+import { PodPlaceholder } from "@/orders/pod-placeholder";
+
+export default function PodRoute(): React.JSX.Element {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <PodPlaceholder orderId={id} />;
 }
