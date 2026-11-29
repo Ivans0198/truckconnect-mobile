@@ -194,6 +194,38 @@ for (const vp of viewports) {
       expect(orphans).toEqual([]);
     });
 
+    test("log out dialog keeps focus inside, closes on Escape and returns focus", async ({
+      page,
+    }) => {
+      await mockDriverLogin(page);
+      await signInAsDriver(page);
+      await page.getByRole("tab", { name: /Profile/ }).click();
+      const opener = page.getByRole("button", { name: "Log out" });
+      await opener.click();
+      await expect(page.getByText("Log out?")).toBeVisible();
+
+      const dialog = page.getByTestId("confirm-dialog");
+      await expect(dialog).toHaveAttribute("aria-modal", "true");
+      await expect(dialog).toHaveAttribute("role", "dialog");
+      for (let press = 0; press < 5; press += 1) {
+        await page.keyboard.press("Tab");
+        const inside = await dialog.evaluate((node) =>
+          node.contains(document.activeElement),
+        );
+        expect(inside, `focus left the dialog after Tab #${press + 1}`).toBe(
+          true,
+        );
+      }
+      await page.keyboard.press("Shift+Tab");
+      expect(
+        await dialog.evaluate((n) => n.contains(document.activeElement)),
+      ).toBe(true);
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByText("Log out?")).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+
     test("log out dialog has no horizontal scroll", async ({ page }) => {
       await mockDriverLogin(page);
       await signInAsDriver(page);

@@ -23,6 +23,12 @@ export function ConfirmDialog({
   ...card
 }: ConfirmDialogProps): React.ReactPortal | null {
   const overlayRef = useRef<ComponentRef<typeof View>>(null);
+  // Los llamadores pasan un onCancel nuevo en cada render; si el efecto de
+  // foco dependiera de él, un refetch del padre le quitaría el foco al botón.
+  const onCancelRef = useRef(onCancel);
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
 
   useEffect(() => {
     if (!visible) return;
@@ -36,7 +42,7 @@ export function ConfirmDialog({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onCancel();
+        onCancelRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -60,7 +66,7 @@ export function ConfirmDialog({
       document.removeEventListener("keydown", onKeyDown);
       opener?.focus();
     };
-  }, [visible, onCancel]);
+  }, [visible]);
 
   if (!visible) return null;
   // En el body, como el Modal: así el scrim cubre también la barra de tabs.
