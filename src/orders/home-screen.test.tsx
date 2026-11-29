@@ -272,6 +272,26 @@ describe("HomeScreen: the day card", () => {
   });
 });
 
+describe("HomeScreen: empty list", () => {
+  it("offers Refresh, which asks for the orders again", async () => {
+    serveDay("working");
+    let calls = 0;
+    server.use(
+      http.get(apiUrl("/orders"), () => {
+        calls += 1;
+        return HttpResponse.json(ordersPage([]));
+      }),
+    );
+    await renderWithQuery(<HomeScreen />);
+    await screen.findByText("No orders for today yet.");
+    const before = calls;
+
+    await fireEvent.press(screen.getByRole("button", { name: "Refresh" }));
+
+    await waitFor(() => expect(calls).toBeGreaterThan(before));
+  });
+});
+
 describe("HomeScreen: today's orders", () => {
   it("lists each order with its number, time, stops, pallets and weight", async () => {
     serveDay("off_duty");

@@ -217,6 +217,7 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontFamily: fontFamily.semibold, fontSize: fontSize.body },
   number: {
+    fontVariant: ["tabular-nums"],
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
     color: colors.textMuted,

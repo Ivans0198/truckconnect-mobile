@@ -85,6 +85,7 @@ export function HomeScreen(): React.JSX.Element {
   const openEntry = ({ order, badge }: TodayOrder): void =>
     badge === "in-progress" ? openActive(order.id) : openOrder(order.id);
 
+  const isShowingError = hasError && !(list && fatigueState);
   const header = (
     <View style={styles.header}>
       <HomeHeader />
@@ -92,12 +93,16 @@ export function HomeScreen(): React.JSX.Element {
         <ComplianceBanner />
       </View>
       <View style={styles.body}>
-        <View style={styles.dateBlock}>
-          <Text style={styles.date}>{formatMelbourneLongDate(new Date())}</Text>
-          <Text accessibilityRole="header" style={styles.heading}>
-            Your day
-          </Text>
-        </View>
+        {isShowingError ? null : (
+          <View style={styles.dateBlock}>
+            <Text style={styles.date}>
+              {formatMelbourneLongDate(new Date())}
+            </Text>
+            <Text accessibilityRole="header" style={styles.heading}>
+              Your day
+            </Text>
+          </View>
+        )}
         {list && fatigueState ? (
           <DayCard
             card={dayCardFor(fatigueState, list)}
@@ -113,9 +118,8 @@ export function HomeScreen(): React.JSX.Element {
     </View>
   );
 
-  const showError = hasError && !(list && fatigueState);
-  const empty = showError ? (
-    <View style={styles.body}>
+  const empty = isShowingError ? (
+    <View style={[styles.body, styles.listTop]}>
       <View style={styles.errorBox}>
         <Text accessibilityLiveRegion="polite" style={styles.errorText}>
           {ERROR_MESSAGE}
@@ -133,8 +137,19 @@ export function HomeScreen(): React.JSX.Element {
   ) : list === null || !fatigueState ? (
     <Skeleton />
   ) : (
-    <View style={styles.body}>
+    <View style={[styles.body, styles.listTop]}>
       <Text style={styles.emptyText}>No orders for today yet.</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Refresh"
+        onPress={() => void refetchAll()}
+        style={({ pressed }) => [
+          styles.refresh,
+          pressed && styles.refreshPressed,
+        ]}
+      >
+        <Text style={styles.refreshText}>Refresh</Text>
+      </Pressable>
     </View>
   );
 
@@ -201,6 +216,21 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   item: { paddingTop: spacing.md, paddingHorizontal: spacing.xl },
+  listTop: { paddingTop: spacing.md },
+  refresh: {
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: colors.primary,
+  },
+  refreshPressed: { backgroundColor: semantic.info.background },
+  refreshText: {
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.lead,
+    color: colors.primary,
+  },
   emptyText: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,

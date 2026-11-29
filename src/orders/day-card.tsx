@@ -1,5 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { actionErrorOf, useFatigueAction } from "@/fatigue/mutations";
 import { formatMelbourneTime } from "@/format/time";
@@ -31,6 +32,37 @@ const GRADIENT = [palette.emerald600, palette.emerald700] as const;
 const GRADIENT_START = { x: 0, y: 0 } as const;
 const GRADIENT_END = { x: 1, y: 1 } as const;
 
+// Paths del mockup 10_driver_home.html (Heroicons, viewBox 20).
+const CLOCK_PATH =
+  "M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z";
+const EYE_PATHS = [
+  "M10 12a2 2 0 100-4 2 2 0 000 4z",
+  "M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z",
+];
+
+function Icon({
+  paths,
+  size,
+  color,
+}: {
+  paths: readonly string[];
+  size: number;
+  color: string;
+}): React.JSX.Element {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Svg width={size} height={size} viewBox="0 0 20 20">
+        {paths.map((d) => (
+          <Path key={d} d={d} fill={color} fillRule="evenodd" />
+        ))}
+      </Svg>
+    </View>
+  );
+}
+
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
@@ -56,7 +88,10 @@ export function DayCard({
         end={GRADIENT_END}
         style={styles.card}
       >
-        <Text style={styles.kicker}>Ready to start</Text>
+        <View style={styles.kickerRow}>
+          <Icon paths={[CLOCK_PATH]} size={16} color={colors.onPrimary} />
+          <Text style={styles.kicker}>Ready to start</Text>
+        </View>
         <Text style={styles.title}>
           {card.orderCount === 0
             ? "No orders today"
@@ -81,6 +116,7 @@ export function DayCard({
             (pressed || startDay.isPending) && styles.ctaDim,
           ]}
         >
+          <Icon paths={EYE_PATHS} size={20} color={palette.emerald700} />
           <Text style={styles.ctaText}>
             {startDay.isPending ? PENDING_LABEL : START_LABEL}
           </Text>
@@ -183,6 +219,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     overflow: "hidden",
   },
+  kickerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
   kicker: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
@@ -201,6 +242,8 @@ const styles = StyleSheet.create({
   },
   cta: {
     minHeight: TOUCH_TARGET_MIN,
+    flexDirection: "row",
+    gap: spacing.sm,
     alignItems: "center",
     justifyContent: "center",
     marginTop: spacing.md,
