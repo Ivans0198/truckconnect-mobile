@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { formatMelbourneTime } from "@/format/time";
 import {
@@ -103,7 +104,10 @@ export function TripProgress({
             accessibilityLabel={spokenLabel(step.label, state, time)}
             style={styles.row}
           >
-            <View style={[styles.dot, DOT_STYLE[state]]} />
+            <View style={[styles.dot, DOT_STYLE[state]]}>
+              {state === "done" && <CheckIcon />}
+              {state === "current" && <View style={styles.innerDot} />}
+            </View>
             <View style={styles.texts}>
               <Text style={[styles.label, LABEL_STYLE[state]]}>
                 {step.label}
@@ -117,14 +121,35 @@ export function TripProgress({
   );
 }
 
+// El estado se ve en la forma, no solo en el color: palomita, punto y vacío.
+function CheckIcon(): React.JSX.Element {
+  return (
+    <Svg width={CHECK_SIZE} height={CHECK_SIZE} viewBox="0 0 24 24" fill="none">
+      <Path
+        d={CHECK_PATH}
+        stroke={colors.onPrimary}
+        strokeWidth={CHECK_STROKE}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+const CHECK_PATH = "M5 13l4 4L19 7";
+const CHECK_SIZE = 16;
+const CHECK_STROKE = 3;
+const INNER_DOT_SIZE = 10;
 const DOT_SIZE = 28;
-const DOT_BORDER = 2;
+const DOT_BORDER = 4;
 
 const styles = StyleSheet.create({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   title: {
@@ -139,6 +164,14 @@ const styles = StyleSheet.create({
     height: DOT_SIZE,
     borderRadius: radius.full,
     borderWidth: DOT_BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  innerDot: {
+    width: INNER_DOT_SIZE,
+    height: INNER_DOT_SIZE,
+    borderRadius: radius.full,
+    backgroundColor: colors.onPrimary,
   },
   texts: { flex: 1 },
   label: { fontFamily: fontFamily.medium, fontSize: fontSize.body },
@@ -155,7 +188,11 @@ const DOT_STYLE = StyleSheet.create({
     borderColor: palette.emerald500,
   },
   current: { backgroundColor: palette.blue600, borderColor: palette.blue200 },
-  todo: { backgroundColor: colors.surface, borderColor: colors.border },
+  todo: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 2,
+  },
 });
 
 const LABEL_STYLE = StyleSheet.create({

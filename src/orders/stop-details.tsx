@@ -8,8 +8,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  radius,
-  semantic,
   spacing,
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
@@ -33,13 +31,9 @@ type StopDetailsProps = {
   // Una acción de la parada (Navigate) que comparte fila con el teléfono, para
   // que dos áreas táctiles de 60 px no dejen un hueco entre una y otra.
   action?: ReactNode;
-  // La orden activa tiene su propio botón "Call site contact" y pone las
-  // instrucciones y el tail-lift en una nota destacada (mockup 03).
-  showCall?: boolean;
-  highlightNotes?: boolean;
 };
 
-type Stop = {
+export type Stop = {
   window: string | null;
   address: string;
   place: string;
@@ -48,7 +42,7 @@ type Stop = {
   instructions: string | null;
 };
 
-function stopOf(order: Order, stop: StopName): Stop {
+export function stopOf(order: Order, stop: StopName): Stop {
   if (stop === "pickup") {
     return {
       window: formatTimeWindow(order.pickupWindowStart, order.pickupWindowEnd),
@@ -85,13 +79,9 @@ export function StopDetails({
   showWindow = true,
   showTailLift = true,
   action,
-  showCall = true,
-  highlightNotes = false,
 }: StopDetailsProps): React.JSX.Element {
   const details = stopOf(order, stop);
   const contactLabel = details.contactName ?? details.contactPhone;
-  const hasCall = showCall && details.contactPhone !== null;
-  const hasTailLift = showTailLift && order.requiresTailLift;
   return (
     <View style={styles.container}>
       {showWindow && details.window !== null && (
@@ -102,9 +92,9 @@ export function StopDetails({
       {details.contactName !== null && (
         <Text style={styles.text}>{`Contact: ${details.contactName}`}</Text>
       )}
-      {hasCall || action ? (
+      {details.contactPhone !== null || action ? (
         <View style={styles.actions}>
-          {hasCall && (
+          {details.contactPhone !== null && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Call ${contactLabel}`}
@@ -122,64 +112,24 @@ export function StopDetails({
                 />
               </Svg>
               <Text style={styles.callText}>
-                {formatAuPhone(details.contactPhone as string)}
+                {formatAuPhone(details.contactPhone)}
               </Text>
             </Pressable>
           )}
           {action}
         </View>
       ) : null}
-      {highlightNotes ? (
-        <Notes instructions={details.instructions} hasTailLift={hasTailLift} />
-      ) : (
-        <>
-          {details.instructions !== null && (
-            <Text style={styles.note}>{details.instructions}</Text>
-          )}
-          {hasTailLift && (
-            <Text style={styles.tailLift}>Tail-lift required</Text>
-          )}
-        </>
+      {details.instructions !== null && (
+        <Text style={styles.note}>{details.instructions}</Text>
       )}
-    </View>
-  );
-}
-
-type NotesProps = { instructions: string | null; hasTailLift: boolean };
-
-// Lo que el conductor no puede pasar por alto, en la caja ámbar del mockup 03.
-function Notes({
-  instructions,
-  hasTailLift,
-}: NotesProps): React.JSX.Element | null {
-  if (instructions === null && !hasTailLift) return null;
-  return (
-    <View style={styles.highlight}>
-      {instructions !== null && (
-        <Text style={styles.highlightText}>{instructions}</Text>
-      )}
-      {hasTailLift && (
-        <Text style={[styles.highlightText, styles.highlightStrong]}>
-          Tail-lift required
-        </Text>
+      {showTailLift && order.requiresTailLift && (
+        <Text style={styles.tailLift}>Tail-lift required</Text>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  highlight: {
-    gap: spacing.xs,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: semantic.warning.background,
-  },
-  highlightText: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: semantic.warning.text,
-  },
-  highlightStrong: { fontFamily: fontFamily.bold },
   container: { gap: spacing.sm },
   window: {
     fontFamily: fontFamily.bold,

@@ -1,13 +1,13 @@
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ActiveStopCard } from "./active-stop-card";
 import { describeActionError } from "./action-error";
 import { useAdvanceOrder, type AdvanceResult } from "./advance-order";
 import { tripStepOf, type TripStep } from "./lifecycle";
 import { NextStepButton } from "./next-step-button";
-import { openNavigation, callContact } from "./open-links";
 import { OrderHeader } from "./order-header";
 import {
   LoadError,
@@ -16,7 +16,6 @@ import {
   Unavailable,
 } from "./order-states";
 import { OrderUnavailableError, useOrder, useOrderEta } from "./queries";
-import { StopDetails } from "./stop-details";
 import { TripFatigue } from "./trip-fatigue";
 import { TripProgress } from "./trip-progress";
 import { TripStatusCard } from "./trip-status-card";
@@ -28,7 +27,6 @@ import {
   radius,
   semantic,
   spacing,
-  TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
 // El aviso de una orden cancelada se lee antes de volver a Home.
@@ -144,7 +142,7 @@ function TripScreen({
             isPod ? router.push(`/orders/${order.id}/pod`) : advance.advance()
           }
         />
-        <StopSection order={order} step={step} />
+        <ActiveStopCard order={order} stop={step.stop} />
         <TripProgress
           status={order.status}
           events={order.events ?? []}
@@ -160,98 +158,9 @@ function destinationOf(order: Order, step: TripStep): string {
   return step.stop === "pickup" ? order.pickupAddress : order.deliveryAddress;
 }
 
-// La parada que toca: navegar, sus datos y llamar al contacto.
-function StopSection({
-  order,
-  step,
-}: {
-  order: Order;
-  step: TripStep;
-}): React.JSX.Element {
-  const isPickup = step.stop === "pickup";
-  const target = isPickup
-    ? { lat: order.pickupLat, lng: order.pickupLng }
-    : { lat: order.deliveryLat, lng: order.deliveryLng };
-  const phone = isPickup
-    ? order.pickupContactPhone
-    : order.deliveryContactPhone;
-  return (
-    <>
-      <ActionButton
-        label={isPickup ? "Navigate to pickup" : "Navigate to delivery"}
-        onPress={() => void openNavigation(target)}
-      />
-      <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.kicker}>
-          {isPickup ? "Pick up at" : "Drop off at"}
-        </Text>
-        <StopDetails
-          order={order}
-          stop={step.stop}
-          showCall={false}
-          highlightNotes
-        />
-        {phone ? (
-          <ActionButton
-            label="Call site contact"
-            onPress={() => void callContact(phone)}
-          />
-        ) : null}
-      </View>
-    </>
-  );
-}
-
-function ActionButton({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress: () => void;
-}): React.JSX.Element {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-    >
-      <Text style={styles.actionText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { gap: spacing.md, padding: spacing.xl },
-  card: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-  },
-  kicker: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-    textTransform: "uppercase",
-  },
-  action: {
-    minHeight: TOUCH_TARGET_MIN,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  pressed: { opacity: 0.6 },
-  actionText: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: colors.text,
-  },
   error: {
     padding: spacing.md,
     borderRadius: radius.md,

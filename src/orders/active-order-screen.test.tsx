@@ -261,7 +261,10 @@ describe("ActiveOrderScreen: the stop", () => {
 
     expect(await screen.findByText("88 Swanston St")).toBeOnTheScreen();
     expect(screen.getByText("Melbourne 3000")).toBeOnTheScreen();
-    expect(screen.getByText("Contact: Pat Receiving")).toBeOnTheScreen();
+    expect(screen.getByText("Contact")).toBeOnTheScreen();
+    expect(screen.getByText("Pat Receiving")).toBeOnTheScreen();
+    expect(screen.getByText("Window")).toBeOnTheScreen();
+    expect(screen.getByText("Note:")).toBeOnTheScreen();
     expect(screen.getByText("12:00–2:00 PM")).toBeOnTheScreen();
     expect(screen.getByText("Rear loading bay.")).toBeOnTheScreen();
     expect(screen.getByText("Tail-lift required")).toBeOnTheScreen();
