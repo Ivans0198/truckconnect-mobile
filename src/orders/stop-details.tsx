@@ -5,7 +5,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  radius,
   spacing,
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
@@ -131,9 +130,7 @@ const styles = StyleSheet.create({
   callButton: {
     minHeight: TOUCH_TARGET_MIN,
     justifyContent: "center",
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
+    alignSelf: "flex-start",
   },
   callText: {
     fontFamily: fontFamily.semibold,

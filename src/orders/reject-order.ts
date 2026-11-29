@@ -47,7 +47,9 @@ export function useRejectOrder(
     retry: 0,
     // Sin red hay que decirlo, no dejar el pedido en pausa.
     networkMode: "always",
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
+    },
   });
 }
 
