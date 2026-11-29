@@ -1,0 +1,203 @@
+import { test, expect, type Page } from "@playwright/test";
+
+import {
+  FIXED_NOW,
+  driverAccount,
+  expectFullPageScreenshot,
+  expectNoAxeViolations,
+  fulfillJson,
+  mockDriverLogin,
+  mockEmptyLists,
+  signInAsDriver,
+  viewports,
+} from "./support/app";
+
+const HOUR_MS = 3_600_000;
+// 9:00 AM en Melbourne del día fijo; el pickup del test es 4 horas después,
+// a las 1:00 PM, así que a las 12:35 PM faltan 25 minutos.
+const NINE_AM = Date.parse("2026-11-26T22:00:00.000Z");
+const MIN_TARGET = 60;
+
+const assigned = {
+  id: "o1",
+  orderNumber: "TC-2026-00342",
+  status: "ASSIGNED",
+  driverId: driverAccount.id,
+  pickupAddress: "42 Boundary Rd",
+  pickupSuburb: "Laverton North",
+  pickupPostcode: "3026",
+  pickupLat: -37.8,
+  pickupLng: 144.78,
+  pickupContactName: "Mark",
+  pickupContactPhone: "0412555901",
+  pickupInstructions: null,
+  deliveryAddress: "Woolworths DC Mulgrave",
+  deliverySuburb: "Mulgrave",
+  deliveryPostcode: "3170",
+  deliveryLat: -37.92,
+  deliveryLng: 145.2,
+  deliveryContactName: null,
+  deliveryContactPhone: null,
+  deliveryInstructions: "Reception bay 4",
+  pickupWindowStart: new Date(NINE_AM + 4 * HOUR_MS).toISOString(),
+  pickupWindowEnd: new Date(NINE_AM + 5 * HOUR_MS).toISOString(),
+  deliveryWindowStart: new Date(NINE_AM + 6 * HOUR_MS).toISOString(),
+  deliveryWindowEnd: new Date(NINE_AM + 7 * HOUR_MS).toISOString(),
+  totalPallets: 6,
+  totalSpaces: 6,
+  maxHeightM: 1.4,
+  totalWeightKg: 2400,
+  description: "Packaged retail goods",
+  requiresTailLift: true,
+  externalReference: "PC-89734",
+  driverPayoutCents: 33_600,
+  estimatedDistanceKm: 42.8,
+  events: [],
+};
+
+const inProgress = { ...assigned, id: "o2", status: "AT_PICKUP" };
+
+function page1(items: unknown[]) {
+  return { items, total: items.length, page: 1, limit: 100, totalPages: 1 };
+}
+
+async function serveOrders(
+  page: Page,
+  options: { others?: unknown[] } = {},
+): Promise<void> {
+  await page.route("**/orders**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith(`/orders/${assigned.id}`)) {
+      return route.fulfill(fulfillJson(assigned));
+    }
+    const isInProgress = url.searchParams.has("status");
+    return route.fulfill(
+      fulfillJson(
+        page1(isInProgress ? (options.others ?? []) : [assigned]),
+      ),
+    );
+  });
+}
+
+async function serveFatigue(
+  page: Page,
+  hoursRemaining: number,
+): Promise<void> {
+  await page.route("**/fatigue/**", (route) => {
+    const url = route.request().url();
+    if (url.includes("/fatigue/status")) {
+      return route.fulfill(
+        fulfillJson({
+          state: "working",
+          driverId: driverAccount.id,
+          hoursWorked: 1,
+          breakMinutes: 0,
+          dayStartedAt: null,
+          lastBreakEndAt: null,
+          nextBreakDueAt: null,
+          hoursRemaining,
+        }),
+      );
+    }
+    if (url.includes("/fatigue/week-summary")) {
+      return route.fulfill(
+        fulfillJson({ totalHoursWorked: 0, remainingHours: 72, byDay: [] }),
+      );
+    }
+    return route.fulfill(fulfillJson([]));
+  });
+}
+
+async function openDetail(page: Page): Promise<void> {
+  await signInAsDriver(page);
+  await page.getByTestId(`order-card-${assigned.id}`).click();
+  await expect(page.getByText("Assigned order")).toBeVisible();
+}
+
+async function expectTargetsAtLeast60(page: Page): Promise<void> {
+  const buttons = page.getByRole("button");
+  const count = await buttons.count();
+  for (let index = 0; index < count; index += 1) {
+    const box = await buttons.nth(index).boundingBox();
+    if (box === null) continue;
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET);
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET);
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await mockEmptyLists(page);
+  await mockDriverLogin(page);
+});
+
+for (const vp of viewports) {
+  test.describe(`order detail @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test("available", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await openDetail(page);
+
+      await expect(page.getByText("Pickup in 25 min")).toBeVisible();
+      await expect(page.getByText("42.8 km")).toBeVisible();
+      await expect(page.getByText("$336.00")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Accept & Start/ }),
+      ).toBeEnabled();
+      await expectFullPageScreenshot(page, `order-detail-available-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("blocked with its reasons", async ({ page }) => {
+      await serveFatigue(page, 0);
+      await serveOrders(page);
+      await openDetail(page);
+
+      await expect(page.getByText("Daily limit reached")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Accept & Start/ }),
+      ).toBeDisabled();
+      await expectFullPageScreenshot(page, `order-detail-blocked-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("with another order in progress", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page, { others: [inProgress] });
+      await openDetail(page);
+
+      await expect(
+        page.getByText("Finish your current order first"),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Accept & Start/ }),
+      ).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Reject order" }),
+      ).toBeEnabled();
+      await expectFullPageScreenshot(page, `order-detail-busy-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("reject modal with Other", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await openDetail(page);
+
+      await page.getByRole("button", { name: "Reject order" }).click();
+      await page.getByRole("radio", { name: "Other" }).click();
+      await page.getByLabel("Your reason").fill("Truck is in the workshop");
+
+      await expect(page.getByText("24/500")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Confirm" })).toBeEnabled();
+      await expectFullPageScreenshot(page, `reject-other-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+  });
+}
