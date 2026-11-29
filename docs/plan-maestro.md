@@ -16,15 +16,15 @@ con la primera épica que la usa, no como épica propia.
 
 ## Épicas
 
-| #   | Épica                               | Alcance                                                                                                                                                                                                                                       | Tamaño | Depende de | Spec                                |
-| --- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- | ----------------------------------- |
-| E1  | Sesión y navegación                 | Login (mockup 09), tokens en secure store, refresh automático, guard de rutas, solo rol DRIVER, `GET /auth/me`, tab bar (Home, Fatigue, Docs, Profile), logout                                                                                | M      | (ninguna)  | `specs/3-sesion-navegacion/` (#3)   |
-| E2  | Órdenes y run activo                | Home/Today (10) con Start Day, detalle de orden (11) con accept/reject y navegación externa, orden activa (03) con avance de estado, cola offline, GPS en background, fila "Background location" en Preferences del perfil (E5 la deja fuera) | L      | E1         |                                     |
-| E3  | POD                                 | Foto (15), firma (04), confirmación y upload a R2 (16), POD encolado offline con archivos en disco y estado "pending sync"                                                                                                                    | M      | E2         |                                     |
-| E4  | Fatiga HVNL                         | Pantalla de fatiga (12): ring, stats, break y fin de día, timeline, resumen semanal; bloqueo de "Accept" cuando el conductor excede las horas                                                                                                 | M      | E1         | `specs/26-fatiga-hvnl/` (#26)       |
-| E5  | Compliance, perfil y notificaciones | Documentos (13) con renovación por upload y banner en Home, perfil (14) con stats y preferencias, logout, lista de notificaciones in-app                                                                                                      | M      | E1         | `specs/54-compliance-perfil/` (#54) |
-| E6  | Incidentes                          | Reportar, mis reportes y detalle (sin mockup), evidencia por upload, `reasonOther` condicional, registros redactados por retención                                                                                                            | M      | E1, E2     |                                     |
-| E7  | Endurecimiento                      | Estados loading/empty/error parejos en todas las pantallas, auditoría del consumo contra `openapi.json`, accesibilidad (contraste, targets ≥60px, texto ≥16pt)                                                                                | S      | E2 a E6    |                                     |
+| #   | Épica                               | Alcance                                                                                                                                                                                                                                       | Tamaño | Depende de | Spec                                 |
+| --- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- | ------------------------------------ |
+| E1  | Sesión y navegación                 | Login (mockup 09), tokens en secure store, refresh automático, guard de rutas, solo rol DRIVER, `GET /auth/me`, tab bar (Home, Fatigue, Docs, Profile), logout                                                                                | M      | (ninguna)  | `specs/3-sesion-navegacion/` (#3)    |
+| E2  | Órdenes y run activo                | Home/Today (10) con Start Day, detalle de orden (11) con accept/reject y navegación externa, orden activa (03) con avance de estado, cola offline, GPS en background, fila "Background location" en Preferences del perfil (E5 la deja fuera) | L      | E1         | `specs/84-ordenes-run-activo/` (#84) |
+| E3  | POD                                 | Foto (15), firma (04), confirmación y upload a R2 (16), POD encolado offline con archivos en disco y estado "pending sync"                                                                                                                    | M      | E2         |                                      |
+| E4  | Fatiga HVNL                         | Pantalla de fatiga (12): ring, stats, break y fin de día, timeline, resumen semanal; bloqueo de "Accept" cuando el conductor excede las horas                                                                                                 | M      | E1         | `specs/26-fatiga-hvnl/` (#26)        |
+| E5  | Compliance, perfil y notificaciones | Documentos (13) con renovación por upload y banner en Home, perfil (14) con stats y preferencias, logout, lista de notificaciones in-app                                                                                                      | M      | E1         | `specs/54-compliance-perfil/` (#54)  |
+| E6  | Incidentes                          | Reportar, mis reportes y detalle (sin mockup), evidencia por upload, `reasonOther` condicional, registros redactados por retención                                                                                                            | M      | E1, E2     |                                      |
+| E7  | Endurecimiento                      | Estados loading/empty/error parejos en todas las pantallas, auditoría del consumo contra `openapi.json`, accesibilidad (contraste, targets ≥60px, texto ≥16pt)                                                                                | S      | E2 a E6    |                                      |
 
 **Traspaso de E5 a E2.** E5 ya dejó tres piezas que E2 usa:
 
@@ -104,7 +104,10 @@ E2.
    hora de captura (`CreateLocationDto`: lat, lng, accuracy, speed, heading,
    batteryLevel). La regla 4 pide enviar lotes. Con el contrato actual, un lote
    se manda como POSTs sucesivos y una posición atrasada queda con la hora del
-   servidor. Afecta a E2.
+   servidor. Afecta a E2. Resuelto en la spec de E2 (2026-11-29): la app
+   manda solo la posición más reciente de cada lote y descarta las
+   anteriores. El recorrido completo con horas reales espera a que el back
+   acepte lotes con hora de captura.
 2. **No hay endpoint para registrar el push token.** Sin él el back no puede
    mandar push. E5 hace solo las notificaciones in-app hasta que exista. La épica que
    traiga push también agrega la fila "Push notifications" en Preferences del
@@ -122,3 +125,10 @@ E2.
    `/start-break`, `/end-break`, `/end-day` no tienen body): el servidor usa la
    hora en que recibe el pedido. Por eso E4 no encola estas acciones sin red.
    Encolarlas exige que el back acepte la hora del evento.
+6. **`POST /orders/{id}/status` no lleva hora** (`UpdateOrderStatusDto`:
+   status y location): el servidor registra el paso cuando recibe el pedido.
+   E2 sí encola los cambios de estado, así que uno hecho sin red queda en el
+   historial de la orden con la hora en que se sincronizó, no con la del toque.
+   La app muestra la hora del toque solo mientras el cambio está pendiente
+   (spec de E2, 2026-11-29). El back debería aceptar la hora del evento, como
+   en el hueco 5. Afecta a E2 y a E3 (el POD encolado).
