@@ -141,14 +141,19 @@ for (const vp of viewports) {
       );
       await openDocs(page);
 
-      await expect(page.getByRole("button", { name: "Try again" })).toBeVisible(
-        { timeout: QUERY_RETRIES_MS },
-      );
+      await expect(
+        page
+          .getByTestId("compliance-scroll")
+          .getByRole("button", { name: "Try again" }),
+      ).toBeVisible({ timeout: QUERY_RETRIES_MS });
       await expectFullPageScreenshot(page, `docs-error-${vp.name}.png`);
       await expectNoAxeViolations(page);
 
       await serveDocuments(page, allValid);
-      await page.getByRole("button", { name: "Try again" }).click();
+      await page
+        .getByTestId("compliance-scroll")
+        .getByRole("button", { name: "Try again" })
+        .click();
       await expect(page.getByText("Driver Licence")).toBeVisible();
     });
   });

@@ -8,7 +8,9 @@ import {
   fulfillJson,
   mockDriverLogin,
   mockEmptyLists,
+  mockWorkingFatigue,
   signInAsDriver,
+  waitForHomeLoaded,
   viewports,
 } from "./support/app";
 
@@ -106,6 +108,7 @@ for (const vp of viewports) {
 
     test("shows the amber banner and the dot on Docs", async ({ page }) => {
       await serveDocuments(page, amber);
+      await mockWorkingFatigue(page);
       await signInAsDriver(page);
 
       await expect(
@@ -116,12 +119,14 @@ for (const vp of viewports) {
       await expect(
         page.getByRole("tab", { name: "Docs, needs attention" }),
       ).toBeVisible();
+      await waitForHomeLoaded(page);
       await expectFullPageScreenshot(page, `home-amber-${vp.name}.png`);
       await expectNoAxeViolations(page);
     });
 
     test("shows the red banner with the others counted", async ({ page }) => {
       await serveDocuments(page, red);
+      await mockWorkingFatigue(page);
       await signInAsDriver(page);
 
       await expect(
@@ -130,6 +135,7 @@ for (const vp of viewports) {
         ),
       ).toBeVisible();
       await expect(page.getByText("and 1 more")).toBeVisible();
+      await waitForHomeLoaded(page);
       await expectFullPageScreenshot(page, `home-red-${vp.name}.png`);
       await expectNoAxeViolations(page);
     });

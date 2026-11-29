@@ -129,9 +129,11 @@ for (const vp of viewports) {
       );
       await openProfile(page);
 
-      await expect(page.getByRole("button", { name: "Try again" })).toBeVisible(
-        { timeout: QUERY_RETRIES_MS },
-      );
+      await expect(
+        page
+          .getByTestId("profile-scroll")
+          .getByRole("button", { name: "Try again" }),
+      ).toBeVisible({ timeout: QUERY_RETRIES_MS });
       await expect(page.getByText("Personal info")).toBeVisible();
       await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
       await expectFullPageScreenshot(page, `profile-error-${vp.name}.png`);
