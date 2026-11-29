@@ -12,6 +12,7 @@ const HTTP_OK = 200;
 const HTTP_CREATED = 201;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
+const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
 const PAGE_LIMIT = 100;
 const REASON_MIN = 3;
@@ -275,7 +276,7 @@ export function createDevOrdersRoutes(
 
   function eta(request: Request): Response {
     if (find(trackingIdOf(request)) === undefined) return notFound();
-    const arrival = new Date(now().getTime() + ETA_MINUTES * 60_000);
+    const arrival = new Date(now().getTime() + ETA_MINUTES * MS_PER_MINUTE);
     const body: Eta = {
       source: "directions",
       etaMinutes: ETA_MINUTES,
