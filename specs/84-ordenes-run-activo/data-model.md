@@ -85,8 +85,10 @@ type DayCard =
 - `buildTodayList(today, inProgress, pending)`: une sin repetir ids, aplica los
   cambios pendientes, ordena por `pickupWindowStart` y pone las etiquetas.
   "Next up" es la primera que no está entregada, cancelada ni en curso.
-- `dayCardFor(fatigueState, list)`: `off_duty` → `ready`; si no, la orden en
-  curso, la próxima, o `done`.
+- `dayCardFor(fatigueState, list)`: `off_duty` → `ready`, también con la lista
+  vacía (`orderCount: 0`, `firstPickup: null`: la tarjeta dice "No orders
+  today" y ofrece "Start Day" igual, aclaración 6); si no, la orden en curso,
+  la próxima, o `done` (día empezado sin nada pendiente, incluido sin órdenes).
 - `activeOrderOf(list)`: la orden en curso más antigua por `pickupWindowStart`
   (edge case "Dos órdenes en curso").
 

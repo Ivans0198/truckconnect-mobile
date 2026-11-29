@@ -17,6 +17,7 @@
 - Q: Mientras el conductor tiene una orden en curso, ¿puede aceptar otra? → A: No. "Accept & Start" de otra orden queda deshabilitado con "Finish your current order first" hasta que la actual se entregue o se cancele.
 - Q: ¿Qué es la fila "Background location" en Preferences del perfil? → A: Muestra si el permiso de ubicación en segundo plano está dado ("On" u "Off") y al tocarla abre los ajustes del teléfono. No es un interruptor propio de la app ni pausa el seguimiento.
 - Q: Al rechazar una orden, ¿cómo da el motivo el conductor? → A: Elige de una lista de motivos comunes ("Not enough hours left", "Vehicle issue", "Can't make the pickup window", "Personal reason") o toca "Other", que abre un campo de texto de 3 a 500 caracteres. El back recibe el texto del motivo.
+- Q: Si el conductor no tiene órdenes hoy, ¿puede empezar el día desde Home? → A: Sí. La tarjeta del día dice "No orders today" y ofrece "Start Day" igual, sin confirmación; debajo va el estado vacío de la lista. El trabajo sin manejar (chequeo del camión, esperar una asignación) también cuenta horas HVNL, y la pestaña Fatigue ya lo permite.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -48,11 +49,12 @@ de jornada y cambia el CTA.
 4. **Given** el conductor no empezó el día, **When** toca "Start Day", **Then** se registra el inicio de jornada, el botón muestra que está trabajando mientras espera, y al terminar la tarjeta deja de decir "Ready to start".
 5. **Given** el día ya empezó y hay una orden en curso, **When** abre Home, **Then** la tarjeta del día muestra esa orden con su estado y un botón que abre la orden activa.
 6. **Given** el día ya empezó y no hay orden en curso, **When** abre Home, **Then** la tarjeta muestra la próxima orden y un botón que abre su detalle.
-7. **Given** el conductor no tiene órdenes hoy, **When** abre Home, **Then** ve un estado vacío ("No orders today") en lugar de la lista, y la tarjeta del día no ofrece "Start Day" por las órdenes.
-8. **Given** toca una tarjeta de la lista o su "View →", **When** la orden está asignada y sin aceptar, **Then** abre el detalle de la orden; **When** la orden está en curso, **Then** abre la orden activa.
-9. **Given** los datos todavía no llegaron, **When** abre Home, **Then** ve un esqueleto de carga; **Given** no hay red o el servidor falla, **Then** ve un error con "Try again" y la app no se cierra.
-10. **Given** Home está abierta, **When** el conductor vuelve a la pestaña o tira la lista hacia abajo, **Then** las órdenes y el estado del día se actualizan.
-11. **Given** iniciar el día falla, **When** el servidor responde con error o no hay red, **Then** ve un mensaje que explica que no se pudo empezar el día y puede reintentar; el día no figura como empezado.
+7. **Given** el conductor no empezó el día y no tiene órdenes hoy, **When** abre Home, **Then** la tarjeta del día dice "No orders today" y ofrece "Start Day" igual, sin pedir confirmación, y en lugar de la lista ve un estado vacío; **When** toca "Start Day", **Then** se registra el inicio de jornada como en el escenario 4.
+8. **Given** el día ya empezó y no hay órdenes hoy, **When** abre Home, **Then** la tarjeta del día dice que no hay órdenes asignadas por ahora y no ofrece "Start Day"; la lista muestra el estado vacío.
+9. **Given** toca una tarjeta de la lista o su "View →", **When** la orden está asignada y sin aceptar, **Then** abre el detalle de la orden; **When** la orden está en curso, **Then** abre la orden activa.
+10. **Given** los datos todavía no llegaron, **When** abre Home, **Then** ve un esqueleto de carga; **Given** no hay red o el servidor falla, **Then** ve un error con "Try again" y la app no se cierra.
+11. **Given** Home está abierta, **When** el conductor vuelve a la pestaña o tira la lista hacia abajo, **Then** las órdenes y el estado del día se actualizan.
+12. **Given** iniciar el día falla, **When** el servidor responde con error o no hay red, **Then** ve un mensaje que explica que no se pudo empezar el día y puede reintentar; el día no figura como empezado.
 
 ---
 
@@ -232,7 +234,7 @@ una persona.
 **Home / Today**
 
 - **FR-001**: Home MUST mostrar la fecha de hoy en Melbourne, la tarjeta "Your day" y la lista "Today's orders" con las órdenes propias cuyo pickup es hoy, más las que estén en curso.
-- **FR-002**: La tarjeta del día MUST tener tres formas: "Ready to start" (día sin empezar, con cantidad de órdenes, primer pickup y "Start Day"), "orden en curso" (con acceso a la orden activa) y "próxima orden" (día empezado sin orden en curso, con acceso a su detalle).
+- **FR-002**: La tarjeta del día MUST tener tres formas: "Ready to start" (día sin empezar, con cantidad de órdenes, primer pickup y "Start Day"; sin órdenes dice "No orders today" y ofrece "Start Day" igual), "orden en curso" (con acceso a la orden activa) y "próxima orden" (día empezado sin orden en curso, con acceso a su detalle).
 - **FR-003**: "Start Day" MUST registrar el inicio de jornada con el mismo evento que usa la pestaña Fatigue (E4) y refrescar el estado de fatiga en toda la app.
 - **FR-004**: Cada tarjeta de la lista MUST mostrar número de orden, hora de pickup, suburbio y dirección de pickup y de entrega, pallets y peso, y una etiqueta de estado con el color del semáforo (azul en curso, verde entregada, rojo cancelada, "Next up" para la próxima pendiente, "Scheduled" para el resto).
 - **FR-005**: Home MUST mantener `HomeHeader` y `ComplianceBanner` de E5 en su lugar actual.

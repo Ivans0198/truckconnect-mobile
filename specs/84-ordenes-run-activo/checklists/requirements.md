@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Las 3 marcas `[NEEDS CLARIFICATION]` se resolvieron en la sesión de aclaraciones del 2026-11-29 (5 preguntas, ver "Clarifications" en la spec).
+- Las 3 marcas `[NEEDS CLARIFICATION]` se resolvieron en la sesión de aclaraciones del 2026-11-29 (5 preguntas, más una sexta en la revisión del PR; ver "Clarifications" en la spec).
 - Los nombres de estado (EN_ROUTE_PICKUP...) y de las piezas de E4/E5 (`evaluateOrderAcceptance`, `HomeHeader`) se nombran a propósito: son términos del dominio y del traspaso entre épicas que fija `docs/plan-maestro.md`, no una elección de implementación.
