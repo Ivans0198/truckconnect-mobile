@@ -113,6 +113,7 @@ function ReasonOption({
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ selected: isSelected, checked: isSelected }}
+      aria-checked={isSelected}
       onPress={onPress}
       style={[styles.option, isSelected && styles.optionSelected]}
     >

@@ -63,12 +63,11 @@ const gridLines = (extent: number): number[] =>
     return (index + 1) * GRID_STEP;
   });
 
-type MarkerProps = { point: Point; color: string; label: string };
+type MarkerProps = { point: Point; color: string };
 
-function Marker({ point, color, label }: MarkerProps): React.JSX.Element {
+function Marker({ point, color }: MarkerProps): React.JSX.Element {
   return (
     <View
-      accessibilityLabel={label}
       style={[
         styles.marker,
         {
@@ -95,50 +94,56 @@ export function RoutePreview({ order }: RoutePreviewProps): React.JSX.Element {
   );
   const distance = order.estimatedDistanceKm;
   return (
-    <View accessibilityLabel="Route preview" style={styles.frame}>
+    <View style={styles.frame}>
       <LinearGradient
         colors={[palette.emerald50, palette.emerald100]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <Svg
+      <View
+        accessibilityRole="image"
+        accessibilityLabel="Route preview"
         style={StyleSheet.absoluteFill}
-        viewBox={`0 0 ${SCHEME_WIDTH} ${SCHEME_HEIGHT}`}
-        preserveAspectRatio="none"
       >
-        {gridLines(SCHEME_WIDTH).map((x) => (
-          <Line
-            key={`x${x}`}
-            x1={x}
-            x2={x}
-            y1={0}
-            y2={SCHEME_HEIGHT}
-            stroke={colors.text}
-            strokeOpacity={GRID_OPACITY}
+        <Svg
+          style={StyleSheet.absoluteFill}
+          viewBox={`0 0 ${SCHEME_WIDTH} ${SCHEME_HEIGHT}`}
+          preserveAspectRatio="none"
+        >
+          {gridLines(SCHEME_WIDTH).map((x) => (
+            <Line
+              key={`x${x}`}
+              x1={x}
+              x2={x}
+              y1={0}
+              y2={SCHEME_HEIGHT}
+              stroke={colors.text}
+              strokeOpacity={GRID_OPACITY}
+            />
+          ))}
+          {gridLines(SCHEME_HEIGHT).map((y) => (
+            <Line
+              key={`y${y}`}
+              x1={0}
+              x2={SCHEME_WIDTH}
+              y1={y}
+              y2={y}
+              stroke={colors.text}
+              strokeOpacity={GRID_OPACITY}
+            />
+          ))}
+          <Path
+            d={`M ${pickup.x},${pickup.y} L ${delivery.x},${delivery.y}`}
+            stroke={palette.sky500}
+            strokeWidth={LINE_WIDTH}
+            strokeLinecap="round"
+            fill="none"
           />
-        ))}
-        {gridLines(SCHEME_HEIGHT).map((y) => (
-          <Line
-            key={`y${y}`}
-            x1={0}
-            x2={SCHEME_WIDTH}
-            y1={y}
-            y2={y}
-            stroke={colors.text}
-            strokeOpacity={GRID_OPACITY}
-          />
-        ))}
-        <Path
-          d={`M ${pickup.x},${pickup.y} L ${delivery.x},${delivery.y}`}
-          stroke={palette.sky500}
-          strokeWidth={LINE_WIDTH}
-          strokeLinecap="round"
-          fill="none"
-        />
-      </Svg>
-      <Marker point={pickup} color={palette.emerald500} label="Pickup" />
-      <Marker point={delivery} color={palette.red500} label="Delivery" />
+        </Svg>
+        <Marker point={pickup} color={palette.emerald500} />
+        <Marker point={delivery} color={palette.red500} />
+      </View>
       {distance !== null && distance !== undefined ? (
         <View style={styles.distance}>
           <Text style={styles.distanceLabel}>Total distance</Text>
