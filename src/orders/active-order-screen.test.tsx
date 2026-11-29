@@ -28,7 +28,7 @@ import { apiUrl, server } from "@/test/server";
 
 import { ActiveOrderScreen } from "./active-order-screen";
 import * as links from "./open-links";
-import type { Order } from "./types";
+import type { Eta, Order } from "./types";
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
@@ -51,13 +51,16 @@ function serveOrder(order: Order): void {
   server.use(http.get(apiUrl("/orders/:id"), () => HttpResponse.json(order)));
 }
 
-function serveEta(eta: unknown): void {
+function serveEta(eta: Eta | null): void {
   server.use(
     http.get(apiUrl("/tracking/order/:id/eta"), () => HttpResponse.json(eta)),
   );
 }
 
-async function renderActive(order: Order, eta: unknown = null): Promise<void> {
+async function renderActive(
+  order: Order,
+  eta: Eta | null = null,
+): Promise<void> {
   serveOrder(order);
   serveEta(eta);
   await renderWithQuery(<ActiveOrderScreen orderId={order.id} />);
@@ -463,10 +466,11 @@ describe("ActiveOrderScreen: when the back rejects a change", () => {
   });
 
   it("says there is no connection and keeps the button usable", async () => {
-    onlineManager.setOnline(false);
     await renderActive(enRoutePickupOrder);
+    const button = await nextButton(/Arrived at Pickup/);
+    onlineManager.setOnline(false);
 
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await fireEvent.press(button);
 
     expect(await screen.findByText(/No connection/)).toBeOnTheScreen();
     expect(await nextButton(/Arrived at Pickup/)).toBeOnTheScreen();

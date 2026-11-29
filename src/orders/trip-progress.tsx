@@ -1,0 +1,165 @@
+import { StyleSheet, Text, View } from "react-native";
+
+import { formatMelbourneTime } from "@/format/time";
+import {
+  colors,
+  fontFamily,
+  fontSize,
+  palette,
+  radius,
+  spacing,
+} from "@/theme/tokens";
+
+import { TRIP_STEPS } from "./lifecycle";
+import type { OrderEvent, OrderStatus } from "./types";
+
+type ProgressStep = { status: OrderStatus | "COMPLETE"; label: string };
+
+// "Today's progress" cuenta la historia del viaje: sus nombres no repiten los
+// de la tarjeta de estado, que dice dónde está la orden ahora.
+const PROGRESS_STEPS: readonly ProgressStep[] = [
+  { status: "ACCEPTED", label: "Accepted order" },
+  { status: "EN_ROUTE_PICKUP", label: "Left for pickup" },
+  { status: "AT_PICKUP", label: "Reached pickup" },
+  { status: "LOADING", label: "Loading cargo" },
+  { status: "IN_TRANSIT", label: "Left for delivery" },
+  { status: "AT_DELIVERY", label: "Reached delivery" },
+  { status: "COMPLETE", label: "Complete delivery" },
+];
+
+const TITLE = "Today's progress";
+const PROGRESS_ORDER: readonly OrderStatus[] = ["ACCEPTED", ...TRIP_STEPS];
+
+type StepState = "done" | "current" | "todo";
+
+type TripProgressProps = {
+  status: OrderStatus;
+  events: readonly OrderEvent[];
+  acceptedAt: string | null;
+};
+
+// La hora más reciente en que la orden pasó a `status`, o null si no hay evento.
+function timeOf(
+  status: ProgressStep["status"],
+  events: readonly OrderEvent[],
+  acceptedAt: string | null,
+): string | null {
+  const reached = events
+    .filter((event) => event.toStatus === status)
+    .map((event) => event.createdAt)
+    .sort()
+    .at(-1);
+  if (reached !== undefined) return formatMelbourneTime(reached);
+  if (status === "ACCEPTED" && acceptedAt !== null) {
+    return formatMelbourneTime(acceptedAt);
+  }
+  return null;
+}
+
+function stateOf(step: ProgressStep, current: OrderStatus): StepState {
+  if (step.status === "COMPLETE") return "todo";
+  const stepIndex = PROGRESS_ORDER.indexOf(step.status);
+  const currentIndex = PROGRESS_ORDER.indexOf(current);
+  if (stepIndex < currentIndex) return "done";
+  return stepIndex === currentIndex ? "current" : "todo";
+}
+
+// El estado va también en el nombre accesible: no solo en el color del punto.
+function spokenLabel(
+  label: string,
+  state: StepState,
+  time: string | null,
+): string {
+  switch (state) {
+    case "done":
+      return time === null ? `${label}, done` : `${label}, done at ${time}`;
+    case "current":
+      return time === null
+        ? `${label}, current step`
+        : `${label}, current step, since ${time}`;
+    case "todo":
+      return `${label}, to do`;
+  }
+}
+
+export function TripProgress({
+  status,
+  events,
+  acceptedAt,
+}: TripProgressProps): React.JSX.Element {
+  return (
+    <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.title}>
+        {TITLE}
+      </Text>
+      {PROGRESS_STEPS.map((step) => {
+        const state = stateOf(step, status);
+        const time =
+          state === "todo" ? null : timeOf(step.status, events, acceptedAt);
+        return (
+          <View
+            key={step.status}
+            accessible
+            accessibilityLabel={spokenLabel(step.label, state, time)}
+            style={styles.row}
+          >
+            <View style={[styles.dot, DOT_STYLE[state]]} />
+            <View style={styles.texts}>
+              <Text style={[styles.label, LABEL_STYLE[state]]}>
+                {step.label}
+              </Text>
+              {time !== null && <Text style={styles.time}>{time}</Text>}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const DOT_SIZE = 28;
+const DOT_BORDER = 2;
+
+const styles = StyleSheet.create({
+  card: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+  },
+  title: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    textTransform: "uppercase",
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  dot: {
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+    borderRadius: radius.full,
+    borderWidth: DOT_BORDER,
+  },
+  texts: { flex: 1 },
+  label: { fontFamily: fontFamily.medium, fontSize: fontSize.body },
+  time: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+  },
+});
+
+const DOT_STYLE = StyleSheet.create({
+  done: {
+    backgroundColor: palette.emerald500,
+    borderColor: palette.emerald500,
+  },
+  current: { backgroundColor: palette.blue600, borderColor: palette.blue200 },
+  todo: { backgroundColor: colors.surface, borderColor: colors.border },
+});
+
+const LABEL_STYLE = StyleSheet.create({
+  done: { color: colors.text },
+  current: { fontFamily: fontFamily.bold, color: colors.primary },
+  todo: { color: colors.textMuted },
+});

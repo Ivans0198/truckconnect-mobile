@@ -20,9 +20,14 @@ import type { Order } from "./types";
 export type AdvanceResult =
   { kind: "advanced" } | { kind: "failed"; error: OrderActionError };
 
-type StatusResponse = Awaited<
-  ReturnType<typeof api.POST<"/orders/{id}/status">>
->;
+function requestStatus(orderId: string, status: TripStatus) {
+  return api.POST("/orders/{id}/status", {
+    params: { path: { id: orderId } },
+    body: { status },
+  });
+}
+
+type StatusResponse = Awaited<ReturnType<typeof requestStatus>>;
 
 // Un fetch que lanza no llegó al servidor: se lee como falta de red.
 async function sendStatus(
@@ -30,10 +35,7 @@ async function sendStatus(
   status: TripStatus,
 ): Promise<StatusResponse | null> {
   try {
-    return await api.POST("/orders/{id}/status", {
-      params: { path: { id: orderId } },
-      body: { status },
-    });
+    return await requestStatus(orderId, status);
   } catch {
     return null;
   }
