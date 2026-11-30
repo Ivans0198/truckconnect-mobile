@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import {
+  cameraColors,
   colors,
   fontFamily,
   fontSize,
@@ -17,7 +18,7 @@ import {
 import { discardDraft, draftKeyOf, usePodDraftStore } from "./draft-store";
 import { type Captured, DiscardDialog } from "./discard-dialog";
 import type { PodOrder } from "./pod-files";
-import { StepIndicator } from "./step-indicator";
+import { type PodTone, StepIndicator } from "./step-indicator";
 import type { PodStep } from "./types";
 
 const CLOSE_PATH = "M6 6l12 12M18 6L6 18";
@@ -29,6 +30,8 @@ type PodHeaderProps = {
   orderNumber: string;
   step: PodStep;
   order: PodOrder;
+  // El paso de la cámara es oscuro como el mockup 15; los demás, claros.
+  tone?: PodTone;
 };
 
 // X, "Complete Delivery", el número y el indicador de pasos. La X y el botón
@@ -37,11 +40,13 @@ export function PodHeader({
   orderNumber,
   step,
   order,
+  tone = "light",
 }: PodHeaderProps): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const [isAsking, setIsAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isFirstStep = step === "photo";
+  const isDark = tone === "dark";
   const captured = usePodDraftStore((s): Captured => {
     const draft = s.drafts[draftKeyOf(order)];
     if (draft === undefined || draft.photo === null) return "nothing";
@@ -74,7 +79,13 @@ export function PodHeader({
   }
 
   return (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+    <View
+      style={[
+        styles.header,
+        isDark && styles.headerDark,
+        { paddingTop: insets.top + spacing.sm },
+      ]}
+    >
       <View style={styles.top}>
         <Pressable
           accessibilityRole="button"
@@ -83,7 +94,11 @@ export function PodHeader({
             setError(null);
             setIsAsking(true);
           }}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.close,
+            isDark && styles.closeDark,
+            pressed && styles.pressed,
+          ]}
         >
           <Svg
             width={ICON_SIZE}
@@ -93,20 +108,26 @@ export function PodHeader({
           >
             <Path
               d={CLOSE_PATH}
-              stroke={colors.text}
+              stroke={isDark ? cameraColors.text : colors.text}
               strokeWidth={ICON_STROKE}
               strokeLinecap="round"
             />
           </Svg>
         </Pressable>
-        <View style={styles.titles}>
-          <Text accessibilityRole="header" style={styles.title}>
+        <View style={[styles.titles, isDark && styles.titlesDark]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, isDark && styles.titleDark]}
+          >
             Complete Delivery
           </Text>
-          <Text style={styles.number}>{orderNumber}</Text>
+          <Text style={[styles.number, isDark && styles.numberDark]}>
+            {orderNumber}
+          </Text>
         </View>
+        {isDark ? <View style={styles.close} /> : null}
       </View>
-      <StepIndicator step={step} />
+      <StepIndicator step={step} tone={tone} />
       {error === null ? null : (
         <Text accessibilityLiveRegion="assertive" style={styles.error}>
           {error}
@@ -131,6 +152,10 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     backgroundColor: colors.surface,
   },
+  headerDark: {
+    backgroundColor: cameraColors.background,
+    borderBottomColor: cameraColors.background,
+  },
   top: { flexDirection: "row", alignItems: "center" },
   close: {
     width: TOUCH_TARGET_MIN,
@@ -140,8 +165,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.full,
   },
+  closeDark: {
+    borderWidth: 1,
+    borderColor: cameraColors.panelBorder,
+    backgroundColor: cameraColors.panel,
+  },
   pressed: { opacity: 0.6 },
   titles: { flex: 1, marginLeft: spacing.sm },
+  titlesDark: { alignItems: "center" },
   title: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
@@ -149,6 +180,8 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
+  titleDark: { color: cameraColors.textMuted },
+  numberDark: { color: cameraColors.text },
   number: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,

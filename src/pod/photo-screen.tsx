@@ -27,7 +27,7 @@ export function PodPhotoScreen({
   orderId: string;
 }): React.JSX.Element {
   return (
-    <PodStepFrame orderId={orderId} step="photo">
+    <PodStepFrame orderId={orderId} step="photo" tone="dark">
       {({ driverId }) => <PhotoStep order={{ driverId, orderId }} />}
     </PodStepFrame>
   );
@@ -122,7 +122,12 @@ function PhotoPreview({
             onPress={() => void savePhoto()}
           />
         )}
-        <FormButton label="Retake" isDisabled={isSaving} onPress={onRetake} />
+        <FormButton
+          label="Retake"
+          isOnDark
+          isDisabled={isSaving}
+          onPress={onRetake}
+        />
       </View>
     </View>
   );

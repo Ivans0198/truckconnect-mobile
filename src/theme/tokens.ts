@@ -138,4 +138,8 @@ export const cameraColors = {
   textMuted: palette.slate200,
   frame: palette.white,
   shutterRing: palette.white,
+  idle: palette.slate700,
+  idleText: palette.slate200,
+  currentText: palette.blue200,
+  doneText: palette.emerald100,
 } as const;

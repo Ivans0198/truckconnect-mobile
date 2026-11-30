@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import {
   cameraColors,
@@ -15,6 +15,7 @@ const SHUTTER_RING_WIDTH = 4;
 const SHUTTER_INNER_GAP = 20;
 const HINT_MAX_WIDTH = 260;
 const HAIRLINE = 1;
+const ICON_SIZE = 20;
 const CORNER = 32;
 const CORNER_WIDTH = 4;
 const BOLT_PATH = "M13 2L4 14h7l-1 8 9-12h-7l1-8z";
@@ -56,6 +57,28 @@ export function CameraChrome({
         </View>
       </View>
       <View style={styles.notice}>
+        <View aria-hidden importantForAccessibility="no-hide-descendants">
+          <Svg
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <Circle
+              cx={12}
+              cy={12}
+              r={9}
+              stroke={cameraColors.textMuted}
+              strokeWidth={2}
+            />
+            <Path
+              d="M12 11v5M12 8v.01"
+              stroke={cameraColors.textMuted}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+          </Svg>
+        </View>
         <Text style={styles.noticeText}>
           Photo will be timestamped and geotagged automatically
         </Text>
@@ -173,6 +196,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   notice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     marginHorizontal: spacing.lg,
     padding: spacing.md,
     borderRadius: radius.xl,
@@ -181,6 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: cameraColors.panel,
   },
   noticeText: {
+    flex: 1,
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
     color: cameraColors.text,
@@ -226,6 +253,7 @@ const styles = StyleSheet.create({
   flashOn: { backgroundColor: cameraColors.text },
   pressed: { opacity: 0.7 },
   caption: {
+    paddingHorizontal: spacing.lg,
     textAlign: "center",
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
