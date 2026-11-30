@@ -1,8 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, fontFamily, fontSize, palette, spacing } from "@/theme/tokens";
+import { colors, fontFamily, palette, spacing } from "@/theme/tokens";
 
 const DOT_SIZE = 8;
+// text-xs del mockup 03: a 16 px el título no cabe junto al número de orden.
+const STRIP_FONT_SIZE = 12;
 
 type TrackingStripProps = { orderNumber: string };
 
@@ -40,12 +42,12 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
+    fontSize: STRIP_FONT_SIZE,
     color: colors.onPrimary,
   },
   order: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
+    fontSize: STRIP_FONT_SIZE,
     color: colors.onPrimary,
   },
 });
