@@ -14,8 +14,8 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
-import { discardDraft } from "./draft-store";
-import { DiscardDialog } from "./discard-dialog";
+import { discardDraft, draftKeyOf, usePodDraftStore } from "./draft-store";
+import { type Captured, DiscardDialog } from "./discard-dialog";
 import type { PodOrder } from "./pod-files";
 import { StepIndicator } from "./step-indicator";
 import type { PodStep } from "./types";
@@ -42,6 +42,11 @@ export function PodHeader({
   const [isAsking, setIsAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isFirstStep = step === "photo";
+  const captured = usePodDraftStore((s): Captured => {
+    const draft = s.drafts[draftKeyOf(order)];
+    if (draft === undefined || draft.photo === null) return "nothing";
+    return draft.signature === null ? "photo" : "photoAndSignature";
+  });
 
   useEffect(() => {
     if (!isFirstStep) return undefined;
@@ -109,6 +114,7 @@ export function PodHeader({
       )}
       <DiscardDialog
         visible={isAsking}
+        captured={captured}
         onDiscard={() => void discard()}
         onKeepEditing={() => setIsAsking(false)}
       />

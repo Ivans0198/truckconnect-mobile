@@ -8,7 +8,7 @@ import {
 import { BackHandler, StyleSheet } from "react-native";
 
 import { directories, failingUris, files } from "@/test/file-system-double";
-import { photoOnlyDraft } from "@/test/order-fixtures";
+import { photoAndSignatureDraft, photoOnlyDraft } from "@/test/order-fixtures";
 import { fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
 
 import { draftKeyOf, usePodDraftStore } from "./draft-store";
@@ -113,6 +113,43 @@ describe("PodHeader", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
 
     expect(screen.getByText("Discard this delivery?")).toBeOnTheScreen();
+  });
+
+  it("says nothing was captured when there is no draft", async () => {
+    await renderHeader();
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+
+    expect(
+      screen.getByText("You haven't captured anything yet."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/will be deleted/)).toBeNull();
+  });
+
+  it("says the photo will be deleted when only the photo was taken", async () => {
+    seedDraft();
+    await renderHeader();
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+
+    expect(
+      screen.getByText("The photo you took will be deleted."),
+    ).toBeOnTheScreen();
+  });
+
+  it("says the photo and signature will be deleted when both were captured", async () => {
+    usePodDraftStore.setState({
+      drafts: {
+        [draftKeyOf(ORDER)]: {
+          ...photoAndSignatureDraft,
+          orderId: ORDER.orderId,
+        },
+      },
+    });
+    await renderHeader();
+    await fireEvent.press(screen.getByRole("button", { name: "Close" }));
+
+    expect(
+      screen.getByText("The photo and signature you captured will be deleted."),
+    ).toBeOnTheScreen();
   });
 
   it("closes the dialog and keeps the draft with Keep editing", async () => {

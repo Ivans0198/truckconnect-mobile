@@ -293,5 +293,27 @@ for (const vp of viewports) {
       await page.getByRole("button", { name: "Keep editing" }).click();
       await expect(page.getByText("Discard this delivery?")).toBeHidden();
     });
+
+    test("POD flow on an order that is not at delivery", async ({ page }) => {
+      await serveOrder(page, activeOrder("IN_TRANSIT"), false);
+      await openActive(page, "o1");
+
+      await page.evaluate(() => {
+        window.history.pushState({}, "", "/orders/o1/pod");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      await expect(
+        page.getByRole("heading", { name: "Proof of delivery" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Back to the order" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `pod-not-at-delivery-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
   });
 }

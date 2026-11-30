@@ -1,7 +1,16 @@
 import { ConfirmDialog } from "@/ui/confirm-dialog";
 
+export type Captured = "nothing" | "photo" | "photoAndSignature";
+
+const MESSAGES: Record<Captured, string> = {
+  nothing: "You haven't captured anything yet.",
+  photo: "The photo you took will be deleted.",
+  photoAndSignature: "The photo and signature you captured will be deleted.",
+};
+
 type DiscardDialogProps = {
   visible: boolean;
+  captured: Captured;
   onDiscard: () => void;
   onKeepEditing: () => void;
 };
@@ -10,6 +19,7 @@ type DiscardDialogProps = {
 // ConfirmDialog del proyecto ya es un Modal con su variante web.
 export function DiscardDialog({
   visible,
+  captured,
   onDiscard,
   onKeepEditing,
 }: DiscardDialogProps): React.JSX.Element {
@@ -17,7 +27,7 @@ export function DiscardDialog({
     <ConfirmDialog
       visible={visible}
       title="Discard this delivery?"
-      message="The photo and signature you captured will be deleted."
+      message={MESSAGES[captured]}
       confirmLabel="Discard"
       cancelLabel="Keep editing"
       onConfirm={onDiscard}
