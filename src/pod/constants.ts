@@ -17,3 +17,7 @@ export const POD_DRAFTS_FILE_NAME = "pod-drafts.json";
 
 // El orden es fijo: el indicador marca hechos los pasos anteriores al actual.
 export const POD_STEPS = ["photo", "signature", "confirm"] as const;
+
+// El recuadro de firma: al menos tan alto como el del mockup 04.
+export const SIGNATURE_PAD_HEIGHT = 180;
+export const SIGNATURE_STROKE_WIDTH = 3;

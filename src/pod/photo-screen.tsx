@@ -8,7 +8,7 @@ import { cameraColors, fontFamily, fontSize, spacing } from "@/theme/tokens";
 
 import { CameraDenied, CameraExplanation } from "./camera-permission";
 import { POD_MAX_FILE_BYTES } from "./constants";
-import { usePodDraftStore } from "./draft-store";
+import { draftKeyOf, usePodDraftStore } from "./draft-store";
 import { PodCamera } from "./pod-camera";
 import { fileSize, keepPhoto, type PodOrder } from "./pod-files";
 import { PodStepFrame } from "./pod-step-frame";
@@ -89,7 +89,13 @@ function PhotoPreview({
     try {
       const photo = await keepPhoto(order, shot.uri);
       const drafts = usePodDraftStore.getState();
-      drafts.createDraft({ ...order, photo });
+      // Con un borrador (el conductor volvió con "Retake") solo cambia la
+      // foto: la firma, el nombre y el rol se conservan.
+      if (drafts.drafts[draftKeyOf(order)] === undefined) {
+        drafts.createDraft({ ...order, photo });
+      } else {
+        drafts.setPhoto(order, photo);
+      }
       drafts.setStep(order, "signature");
     } catch (cause) {
       console.error("The POD photo could not be kept", cause);
