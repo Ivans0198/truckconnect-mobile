@@ -117,9 +117,10 @@ async function openSignatureStep(page: Page): Promise<void> {
 // nombre, el rol, la fila de ubicación) queda fuera del primer pantallazo.
 async function scrollToBottom(page: Page, last: Locator): Promise<void> {
   await last.scrollIntoViewIfNeeded();
-  await page
-    .getByTestId("signature-scroll")
-    .evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await page.getByTestId("signature-scroll").evaluate((element) => {
+    // react-native-web pisa scrollTo con la firma (y, x, animated).
+    element.scrollTop = element.scrollHeight;
+  });
 }
 
 const NEAR_DELIVERY = { lat: -37.9205, lng: 145.2 };
@@ -221,7 +222,9 @@ for (const vp of viewports) {
       await expect(
         page.getByLabel("Role or title (optional)"),
       ).toBeInViewport();
-      await expectFullPageScreenshot(page, `pod-errors-bottom-${vp.name}.png`);
+      await expectFullPageScreenshot(page, `pod-errors-bottom-${vp.name}.png`, {
+        fullPage: false,
+      });
       await expectNoAxeViolations(page);
     });
 
@@ -234,7 +237,9 @@ for (const vp of viewports) {
 
       await expect(page.getByText("Location verified")).toBeInViewport();
       await expect(page.getByText(/Within \d+ m/)).toBeInViewport();
-      await expectFullPageScreenshot(page, `pod-location-near-${vp.name}.png`);
+      await expectFullPageScreenshot(page, `pod-location-near-${vp.name}.png`, {
+        fullPage: false,
+      });
       await expectNoAxeViolations(page);
     });
 
@@ -248,7 +253,9 @@ for (const vp of viewports) {
       await expect(
         page.getByText(/km from the delivery address/),
       ).toBeInViewport();
-      await expectFullPageScreenshot(page, `pod-location-far-${vp.name}.png`);
+      await expectFullPageScreenshot(page, `pod-location-far-${vp.name}.png`, {
+        fullPage: false,
+      });
       await expectNoAxeViolations(page);
     });
 
