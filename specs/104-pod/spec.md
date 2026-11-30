@@ -15,6 +15,7 @@
 - Q: El mockup del paso 1 tiene un botón de galería. ¿El conductor puede elegir una foto que ya estaba en el teléfono? → A: No. La foto del POD sale solo de la cámara en ese momento; el botón de galería no se muestra.
 - Q: Si el conductor sale del flujo antes de enviar, ¿qué pasa con lo que ya cargó? → A: La X pregunta "Discard this delivery?" y, si confirma, se borra. Si la app se cierra o queda en segundo plano, el borrador se guarda y al volver a "Complete delivery" retoma en el paso donde estaba.
 - Q: ¿Qué hace la app con la distancia entre el teléfono y la dirección de entrega (fila "Location verified" del mockup)? → A: Solo informa. A 200 m o menos dice "Location verified · Within <n> m" en verde; más lejos, "<n> km from the delivery address" en ámbar, sin bloquear. Sin permiso o sin posición, la fila no se muestra.
+- Q: (revisión de la spec) Si el back rechaza un POD encolado, ¿qué pasa con la evidencia? → A: No se borra. El POD vuelve a ser el borrador de la orden, con foto, firma, nombre, rol y notas. Si la orden sigue en AT_DELIVERY, el conductor reintenta desde el paso 3. Si ya no lo está (cancelada o reasignada), el aviso lo dice y el borrador se guarda 7 días antes de borrarse solo.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -138,15 +139,19 @@ sube los dos archivos, registra el POD y la marca desaparece.
 5. **Given** vuelve la red, **When** la cola manda el POD, **Then** sube los archivos que falten, registra el POD y, si sale bien, la marca "Pending sync" desaparece y los archivos se borran del teléfono.
 6. **Given** el POD estaba en la cola, **When** la app se cierra o el teléfono se reinicia antes de que vuelva la red, **Then** al abrir la app el POD y sus archivos siguen ahí y se mandan cuando vuelve la red.
 7. **Given** la foto ya se subió y falló el registro, **When** la cola reintenta, **Then** no vuelve a subir la foto: usa la clave que ya tiene.
-8. **Given** el back rechaza el POD encolado (por ejemplo, la oficina canceló la orden mientras estaba sin red), **When** la cola lo manda, **Then** el POD sale de la cola, el conductor ve un aviso con el número de orden y qué pasó, y la foto y la firma se conservan en el teléfono según FR-028.
-9. **Given** el conductor cierra sesión con un POD en la cola, **When** vuelve a entrar con la misma cuenta, **Then** el POD sigue en la cola y se manda.
+8. **Given** el back rechaza el POD encolado y la orden sigue en AT_DELIVERY, **When** la cola lo manda, **Then** el POD sale de la cola y vuelve a ser el borrador de la orden en el paso 3, con foto, firma, nombre, rol y notas; el conductor ve un aviso con el número de orden que dice que el POD no se aceptó y que puede enviarlo de nuevo; la orden vuelve a figurar en AT_DELIVERY y "Complete delivery" abre el paso 3.
+9. **Given** el back rechaza el POD encolado y la orden ya no está en AT_DELIVERY (la oficina la canceló o la reasignó mientras estaba sin red), **When** la cola lo manda, **Then** el POD sale de la cola y vuelve a ser el borrador de la orden; el aviso dice qué pasó con la orden y que la foto y la firma se guardan en el teléfono 7 días; cerrar el aviso no borra nada.
+10. **Given** un borrador que volvió de un rechazo con la orden fuera de AT_DELIVERY, **When** pasan 7 días desde el rechazo y la app se abre o vuelve al frente, **Then** el borrador y sus archivos se borran solos; **Given** antes de eso la orden vuelve a AT_DELIVERY, **When** el conductor toca "Complete delivery", **Then** retoma en el paso 3 y el borrador deja de tener vencimiento.
+11. **Given** el conductor cierra sesión con un POD en la cola, **When** vuelve a entrar con la misma cuenta, **Then** el POD sigue en la cola y se manda.
 
 ---
 
 ### Edge Cases
 
 - **La orden no está en AT_DELIVERY.** Si alguien abre la ruta del POD con la orden en otro estado (ya entregada, cancelada, todavía en tránsito), la app no muestra la cámara: dice en qué estado está la orden y ofrece volver.
-- **La orden se cancela durante el flujo.** Si al enviar el back responde que la orden ya no admite POD, se aplica el escenario 8 de la historia 3; con el POD en la cola, el 8 de la historia 4.
+- **La orden se cancela durante el flujo.** Si al enviar el back responde que la orden ya no admite POD, se aplica el escenario 8 de la historia 3: el borrador queda y, como la orden ya no está en AT_DELIVERY, vence a los 7 días igual que en la historia 4. Con el POD en la cola, los escenarios 8 a 10 de la historia 4.
+- **Un cambio anterior de la orden se rechaza.** Si la cola descarta el POD porque el back rechazó un cambio de estado anterior de la misma orden (regla de E2), el POD vuelve a ser el borrador con el mismo trato que un POD rechazado: sin vencimiento si la orden sigue en AT_DELIVERY y con 7 días si no.
+- **Ya hay un borrador de la orden.** No pasa en el uso normal: mientras el POD está en la cola, la orden figura entregada y el flujo no se abre. Si pasara, el POD rechazado reemplaza al borrador, porque es lo que el receptor firmó.
 - **Doble toque en "Submit & Mark Delivered".** Un solo POD por orden: el botón se deshabilita al primer toque y la cola nunca tiene dos POD de la misma orden.
 - **Sin permiso de ubicación.** El POD se manda sin ubicación; el contrato la acepta opcional. No se bloquea la entrega.
 - **Foto demasiado grande.** El contrato acepta hasta 10 MB por archivo. La foto se guarda con un tamaño y una calidad que quedan por debajo de ese límite.
@@ -171,7 +176,7 @@ sube los dos archivos, registra el POD y la marca desaparece.
 - **FR-006**: Después de capturar, la app MUST mostrar la foto con "Retake" y "Use photo". "Use photo" guarda la foto en el teléfono con su hora de captura y pasa al paso 2.
 - **FR-007**: La foto MUST guardarse como JPEG de 10 MB o menos.
 - **FR-008**: La foto del POD MUST salir solo de la cámara en el paso 1. El botón de galería del mockup no se muestra y no hay otra forma de adjuntar una foto guardada.
-- **FR-009**: Lo capturado y no enviado MUST guardarse como borrador de la orden en el almacenamiento de la app a medida que el conductor avanza (foto, firma, nombre, rol, notas y el paso actual). La X de cualquier paso pregunta "Discard this delivery?": si el conductor confirma, el borrador y sus archivos se borran y vuelve a la orden activa; si cancela, sigue en el paso. Si la app se cierra, queda en segundo plano o el teléfono se reinicia, el borrador se conserva y "Complete delivery" retoma en el paso donde estaba. El borrador se borra también cuando el POD se registra o entra en la cola (sus archivos pasan al POD encolado). Hay a lo sumo un borrador por orden y conductor.
+- **FR-009**: Lo capturado y no enviado MUST guardarse como borrador de la orden en el almacenamiento de la app a medida que el conductor avanza (foto, firma, nombre, rol, notas y el paso actual). La X de cualquier paso pregunta "Discard this delivery?": si el conductor confirma, el borrador y sus archivos se borran y vuelve a la orden activa; si cancela, sigue en el paso. Si la app se cierra, queda en segundo plano o el teléfono se reinicia, el borrador se conserva y "Complete delivery" retoma en el paso donde estaba. El borrador se borra también cuando el POD se registra o entra en la cola (sus archivos pasan al POD encolado), y cuando vence según FR-028. Hay a lo sumo un borrador por orden y conductor.
 
 **Paso 2: firma**
 
@@ -195,14 +200,16 @@ sube los dos archivos, registra el POD y la marca desaparece.
 - **FR-021**: "Submit & Mark Delivered" MUST deshabilitarse al primer toque y mostrar que está enviando.
 - **FR-022**: El envío MUST seguir el contrato: pedir una URL de subida para la foto y otra para la firma, subir cada archivo directo con su URL (sin credenciales de la app), y registrar el POD con las dos claves, el nombre, el rol y las notas si existen, y la ubicación del teléfono si hay permiso. Si una URL venció, pide otra en vez de fallar.
 - **FR-023**: Con el POD registrado, la orden MUST quedar DELIVERED en la app, el conductor ve "Delivery complete" y vuelve a Home; el seguimiento GPS de la orden se detiene.
-- **FR-024**: Si el back rechaza el POD con un error que no se arregla reintentando, la app MUST mostrar un mensaje que lo explique y no reintentar.
+- **FR-024**: Si el back rechaza el POD con un error que no se arregla reintentando, la app MUST mostrar un mensaje que lo explique y no reintentar. El borrador queda; si la orden ya no está en AT_DELIVERY, vence como dice FR-028.
 
 **Sin red**
 
 - **FR-025**: Si no hay red, o el envío falla por falta de red, un error del servidor, un límite de pedidos o una sesión vencida, el POD MUST entrar en la cola offline de E2 como un nuevo tipo de acción, sin crear otra cola. El conductor ve "Saved. It will sync when you're back online" y vuelve a Home.
 - **FR-026**: La foto y la firma de un POD encolado MUST vivir en el almacenamiento de la app; la cola guarda la referencia, no los archivos. Sobreviven al cierre de la app, al reinicio del teléfono y al logout.
 - **FR-027**: Mientras el POD está en la cola, la orden MUST figurar "Delivered" con "Pending sync" en Home y en la orden, y no ser la orden en curso.
-- **FR-028**: Cuando la cola manda el POD MUST respetar el orden de E2 (nada de una orden sale antes que un cambio anterior de la misma orden), recordar las claves de los archivos ya subidos para no subirlos dos veces y, si sale bien, borrar los archivos del teléfono. Si el back lo rechaza, el POD sale de la cola con un aviso al conductor; la foto y la firma se conservan en el teléfono hasta que el conductor cierre el aviso.
+- **FR-028**: Cuando la cola manda el POD MUST respetar el orden de E2 (nada de una orden sale antes que un cambio anterior de la misma orden), recordar las claves de los archivos ya subidos para no subirlos dos veces y, si sale bien, borrar los archivos del teléfono. Si el back lo rechaza, el POD sale de la cola y MUST volver a ser el borrador de la orden en el paso 3, con foto, firma, nombre, rol y notas; la evidencia nunca se borra al cerrar el aviso. Lo mismo vale para un POD que sale de la cola porque se rechazó un cambio anterior de la misma orden.
+  - Si la orden sigue en AT_DELIVERY, el aviso dice que el POD no se aceptó y que se puede enviar de nuevo; el borrador no vence y el conductor reintenta desde el paso 3.
+  - Si la orden ya no está en AT_DELIVERY (cancelada, en otro estado, reasignada o inexistente para el conductor), el aviso lo dice y el borrador vence a los `POD_REJECTED_DRAFT_RETENTION_DAYS` (7) días del rechazo. Al abrir la app y al volver al frente, la app borra los borradores vencidos con sus archivos. Si antes de vencer la orden vuelve a AT_DELIVERY y el conductor abre el flujo, el borrador deja de vencer.
 - **FR-029**: La cola MUST tener como máximo un POD por orden.
 
 **Web y nativo**
@@ -211,7 +218,7 @@ sube los dos archivos, registra el POD y la marca desaparece.
 
 ### Key Entities
 
-- **Borrador de POD**: lo que el conductor va capturando antes de enviar, guardado en el teléfono: orden, conductor, paso actual, foto (archivo y hora de captura), firma (archivo y hora), nombre y rol del receptor, notas. Uno por orden; se borra al descartar, al registrar o al encolar.
+- **Borrador de POD**: lo que el conductor va capturando antes de enviar, guardado en el teléfono: orden, conductor, paso actual, foto (archivo y hora de captura), firma (archivo y hora), nombre y rol del receptor, notas y, si volvió de un rechazo con la orden fuera de AT_DELIVERY, su fecha de vencimiento. Uno por orden; se borra al descartar, al registrar, al encolar o al vencer.
 - **POD encolado**: una acción de la cola offline de E2 con su propio tipo. Lleva la orden, las referencias a los dos archivos, los datos del receptor, las notas, la ubicación si la hubo, la hora del toque y, a medida que se suben, las claves de los archivos.
 - **POD registrado**: la confirmación de entrega que devuelve el back dentro de la orden (foto, firma, quién firmó, rol, ubicación de la firma, notas y horas).
 
@@ -220,7 +227,7 @@ sube los dos archivos, registra el POD y la marca desaparece.
 ### Measurable Outcomes
 
 - **SC-001**: Un conductor completa los tres pasos y envía el POD en menos de 90 segundos desde que toca "Complete delivery", sin contar el tiempo que tarda el receptor en firmar.
-- **SC-002**: El 100 % de los POD confirmados sin red llegan al back cuando vuelve la conexión, aun después de cerrar la app o reiniciar el teléfono.
+- **SC-002**: El 100 % de los POD confirmados sin red llegan al back cuando vuelve la conexión, aun después de cerrar la app o reiniciar el teléfono, o vuelven a ser el borrador de la orden si el back los rechaza. Ninguna foto ni firma se pierde por un rechazo.
 - **SC-003**: Ningún POD se registra dos veces por un doble toque o un reintento.
 - **SC-004**: Cada control táctil del flujo mide al menos 60 px y todo el texto, al menos 16 pt.
 - **SC-005**: Con red, el conductor vuelve a Home con la orden entregada en menos de 10 segundos después de tocar "Submit & Mark Delivered" en una conexión 4G normal.

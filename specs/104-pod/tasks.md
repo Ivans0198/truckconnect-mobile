@@ -139,21 +139,23 @@ description: "Task list for POD (prueba de entrega)"
 
 ### Tests for User Story 4 (MANDATORY, write first) ⚠️
 
-- [ ] T045 [P] [US4] Tests de la cola en `src/offline/queue-store.test.ts` y `src/pod/enqueue-pod.test.ts`: `patch` cambia un elemento sin mutar; `enqueuePod` no agrega un segundo POD de la misma orden (FR-029); cerrar un aviso de `kind: "pod"` borra la carpeta si no queda POD ni borrador de esa orden; los avisos de E2 llevan `kind: "order-status"`
-- [ ] T046 [P] [US4] Test de `src/offline/pod-sender.test.ts` con msw: `done` borra los archivos; `retry` guarda las claves ya subidas con `patch`; `rejected` con la orden DELIVERED y con `pod` cuenta como `done` (R8); si no, aviso "Order TC-... was cancelled / is now ... Your proof of delivery was not sent. The photo and signature are kept on this phone." y los archivos quedan
-- [ ] T047 [P] [US4] Test de `src/offline/pending.test.ts` y `src/tracking/use-tracking-sync.test.tsx`: con un POD en la cola la orden queda DELIVERED con `hasPendingSync` y `pendingDelivery`; el seguimiento se detiene
-- [ ] T048 [P] [US4] Test de integración en `src/pod/pod-offline.test.tsx`: escenarios 1 a 9 de US4 (sin red encola y muestra "Saved. It will sync when you're back online"; 5xx, 429 y sin red al enviar encolan; Home con "Delivered" y "Pending sync"; AT_DELIVERY pendiente sale antes que el POD; foto ya subida no se sube de nuevo; éxito borra archivos; rechazo con aviso y archivos conservados; la cola y los archivos sobreviven a remontar la app; logout no borra el POD); con un cambio de la orden en la cola, "Submit" encola directo
+- [ ] T045 [P] [US4] Tests de la cola en `src/offline/queue-store.test.ts` y `src/pod/enqueue-pod.test.ts`: `patch` cambia un elemento sin mutar; `enqueuePod` no agrega un segundo POD de la misma orden (FR-029); cerrar un aviso no borra archivos
+- [ ] T046 [P] [US4] Tests del borrador rechazado en `src/pod/draft-store.test.ts` y `src/pod/pod-entry.test.tsx`: `restoreRejectedPod` deja el borrador en `step: "confirm"` con foto, firma, nombre, rol y notas, sin claves de subida, y reemplaza un borrador previo de la orden; `expiresAt` es `null` con la orden en AT_DELIVERY y rechazo + `POD_REJECTED_DRAFT_RETENTION_DAYS` (7) con la orden en otro estado o desconocida; `purgeExpiredDrafts(now)` borra los vencidos con su carpeta y deja los demás; corre al hidratar el store y al volver la app al frente; abrir el flujo con la orden en AT_DELIVERY pone `expiresAt` en `null` (FR-028)
+- [ ] T047 [P] [US4] Tests del envío desde la cola en `src/offline/pod-sender.test.ts` (msw) y `src/offline/drain.test.ts`: `done` borra los archivos; `retry` guarda las claves ya subidas con `patch`; `rejected` con la orden DELIVERED y con `pod` cuenta como `done` (R8); con la orden en AT_DELIVERY, aviso "Order TC-...: your proof of delivery was not accepted. Open the order to send it again." y borrador sin vencimiento; con la orden cancelada, en otro estado, o 403/404, aviso "... was cancelled / is now ... / is no longer assigned to you. Your proof of delivery was not sent. The photo and signature are kept on this phone for 7 days." y borrador que vence; el drenado llama a `onDropped` con los elementos arrastrados por un rechazo y la orden real
+- [ ] T048 [P] [US4] Test de `src/offline/pending.test.ts` y `src/tracking/use-tracking-sync.test.tsx`: con un POD en la cola la orden queda DELIVERED con `hasPendingSync` y `pendingDelivery`; el seguimiento se detiene
+- [ ] T049 [P] [US4] Test de integración en `src/pod/pod-offline.test.tsx`: escenarios 1 a 11 de US4 (sin red encola y muestra "Saved. It will sync when you're back online"; 5xx, 429 y sin red al enviar encolan; Home con "Delivered" y "Pending sync"; AT_DELIVERY pendiente sale antes que el POD; foto ya subida no se sube de nuevo; éxito borra archivos; rechazo con la orden en AT_DELIVERY vuelve al paso 3 con todo cargado; rechazo con la orden cancelada guarda el borrador 7 días y luego lo borra; la orden que vuelve a AT_DELIVERY retoma sin vencimiento; la cola, los borradores y los archivos sobreviven a remontar la app; logout no borra el POD); con un cambio de la orden en la cola, "Submit" encola directo; un POD arrastrado por el rechazo de un cambio anterior vuelve a ser borrador; un rechazo con red y la orden fuera de AT_DELIVERY (US3, escenario 8) deja el borrador con vencimiento
 
 ### Implementation for User Story 4
 
-- [ ] T049 [US4] Sumar `PodPayload` a `QueuedPayload` y `kind` a `QueueNotice` en `src/offline/types.ts`, y `kind: "order-status"` en los avisos de `src/offline/order-status-sender.ts`
-- [ ] T050 [US4] `patch` y el borrado de archivos al cerrar un aviso de POD en `src/offline/queue-store.ts`, y `src/pod/enqueue-pod.ts`, hasta que pase T045
-- [ ] T051 [US4] `src/offline/pod-sender.ts` y su registro en `src/offline/use-queue-drain.ts` hasta que pase T046
-- [ ] T052 [US4] `pendingDelivery` en `src/offline/pending.ts` y las órdenes con pendientes aplicados en `src/tracking/use-tracking-sync.ts` hasta que pase T047
-- [ ] T053 [US4] El camino de la cola en `src/pod/use-submit-pod.ts` (sin red, `retry`, o un cambio de la orden en la cola → `enqueuePod` con las claves obtenidas y `releaseDraft`) y el texto "Saved. It will sync when you're back online" en `src/pod/pod-success.tsx`, hasta que pase T048
-- [ ] T054 [US4] Flujo de Maestro `.maestro/pod-offline.yaml`: los tres pasos en modo avión, Home con "Pending sync", salir del modo avión y la marca desaparece (el PR pide a una persona `pnpm e2e:android`)
+- [ ] T050 [US4] Sumar `PodPayload` a `QueuedPayload`, `order: Order | null` al resultado `rejected` de `SendResult` y `onDropped` a `DrainDeps` en `src/offline/types.ts` y `src/offline/drain.ts`; `src/offline/order-status-sender.ts` devuelve la orden real que leyó
+- [ ] T051 [US4] `patch` en `src/offline/queue-store.ts` y `src/pod/enqueue-pod.ts` hasta que pase T045
+- [ ] T052 [US4] `restoreRejectedPod` y `purgeExpiredDrafts` en `src/pod/draft-store.ts` con `POD_REJECTED_DRAFT_RETENTION_DAYS = 7` en `src/pod/constants.ts`; `src/pod/use-purge-expired-drafts.ts` montado en `app/(tabs)/_layout.tsx`; `expiresAt` en `null` al abrir el flujo en `src/pod/pod-entry.tsx`; hasta que pase T046
+- [ ] T053 [US4] `src/offline/pod-sender.ts` y su registro, con `onDropped` conectado a `restoreRejectedPod`, en `src/offline/use-queue-drain.ts` hasta que pase T047
+- [ ] T054 [US4] `pendingDelivery` en `src/offline/pending.ts` y las órdenes con pendientes aplicados en `src/tracking/use-tracking-sync.ts` hasta que pase T048
+- [ ] T055 [US4] El camino de la cola en `src/pod/use-submit-pod.ts` (sin red, `retry`, o un cambio de la orden en la cola → `enqueuePod` con las claves obtenidas y `releaseDraft`; un rechazo con red y la orden fuera de AT_DELIVERY pone el vencimiento del borrador) y el texto "Saved. It will sync when you're back online" en `src/pod/pod-success.tsx`, hasta que pase T049
+- [ ] T056 [US4] Flujo de Maestro `.maestro/pod-offline.yaml`: los tres pasos en modo avión, Home con "Pending sync", salir del modo avión y la marca desaparece (el PR pide a una persona `pnpm e2e:android`)
 
-**Checkpoint**: ningún POD se pierde sin red; todas las historias funcionan
+**Checkpoint**: ningún POD se pierde sin red ni por un rechazo; todas las historias funcionan
 
 ---
 
@@ -161,9 +163,9 @@ description: "Task list for POD (prueba de entrega)"
 
 **Purpose**: lo que tiene sentido con todas las historias juntas
 
-- [ ] T055 Flujo de Maestro `.maestro/pod.yaml`: los tres pasos con red hasta "Delivery complete" y Home con la orden "Delivered"
-- [ ] T056 [P] Actualizar `docs/plan-maestro.md`: traspaso de E3 a E6 (cómo suma un `kind` con archivos: `patch`, carpeta por orden, avisos con `kind`) y el hueco 6 con el POD
-- [ ] T057 Recorrer `specs/104-pod/quickstart.md` de punta a punta y anotar en el PR lo que solo una persona puede verificar en el emulador
+- [ ] T057 Flujo de Maestro `.maestro/pod.yaml`: los tres pasos con red hasta "Delivery complete" y Home con la orden "Delivered"
+- [ ] T058 [P] Actualizar `docs/plan-maestro.md`: traspaso de E3 a E6 (cómo suma un `kind` con archivos: `patch`, carpeta por orden, `onDropped` y un envío rechazado que vuelve a ser borrador) y el hueco 6 con el POD
+- [ ] T059 Recorrer `specs/104-pod/quickstart.md` de punta a punta y anotar en el PR lo que solo una persona puede verificar en el emulador
 
 ---
 

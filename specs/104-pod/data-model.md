@@ -8,17 +8,18 @@ escriben a mano: `CreatePodDto`, `RequestPodUploadUrlDto`,
 
 ## Constantes
 
-| Nombre                 | Valor               | De dónde sale                                  |
-| ---------------------- | ------------------- | ---------------------------------------------- |
-| `POD_PHOTO_QUALITY`    | `0.6`               | R3                                             |
-| `POD_MAX_FILE_BYTES`   | `10_485_760`        | `RequestPodUploadUrlDto.fileSizeBytes.maximum` |
-| `POD_NEAR_RADIUS_M`    | `200`               | Aclaración 3, FR-015                           |
-| `RECEIVER_NAME_MIN`    | `2`                 | `CreatePodDto.signedByName.minLength`          |
-| `RECEIVER_NAME_MAX`    | `120`               | `CreatePodDto.signedByName.maxLength`          |
-| `RECEIVER_ROLE_MAX`    | `100`               | `CreatePodDto.signedByRole.maxLength`          |
-| `DELIVERY_NOTES_MAX`   | `1000`              | `CreatePodDto.notes.maxLength`                 |
-| `POD_FILES_DIRECTORY`  | `"pod"`             | R4                                             |
-| `POD_DRAFTS_FILE_NAME` | `"pod-drafts.json"` | R4                                             |
+| Nombre                              | Valor               | De dónde sale                                  |
+| ----------------------------------- | ------------------- | ---------------------------------------------- |
+| `POD_PHOTO_QUALITY`                 | `0.6`               | R3                                             |
+| `POD_MAX_FILE_BYTES`                | `10_485_760`        | `RequestPodUploadUrlDto.fileSizeBytes.maximum` |
+| `POD_NEAR_RADIUS_M`                 | `200`               | Aclaración 3, FR-015                           |
+| `RECEIVER_NAME_MIN`                 | `2`                 | `CreatePodDto.signedByName.minLength`          |
+| `RECEIVER_NAME_MAX`                 | `120`               | `CreatePodDto.signedByName.maxLength`          |
+| `RECEIVER_ROLE_MAX`                 | `100`               | `CreatePodDto.signedByRole.maxLength`          |
+| `DELIVERY_NOTES_MAX`                | `1000`              | `CreatePodDto.notes.maxLength`                 |
+| `POD_FILES_DIRECTORY`               | `"pod"`             | R4                                             |
+| `POD_DRAFTS_FILE_NAME`              | `"pod-drafts.json"` | R4                                             |
+| `POD_REJECTED_DRAFT_RETENTION_DAYS` | `7`                 | Decisión de la revisión, FR-028                |
 
 ## PodStep
 
@@ -51,16 +52,29 @@ type PodDraft = {
   receiverName: string;
   receiverRole: string;
   notes: string;
+  // Solo si volvió de un rechazo con la orden fuera de AT_DELIVERY (FR-028).
+  expiresAt: string | null;
 };
 ```
 
 - Uno por `driverId` + `orderId` (clave `"<driverId>:<orderId>"`).
-- Se crea al tocar "Use photo" (antes no hay nada que conservar).
+- Se crea al tocar "Use photo" (antes no hay nada que conservar), o cuando un
+  POD encolado vuelve de un rechazo (`restoreRejectedPod`).
 - Avanza `step` al pasar de paso. "Retake" y "Edit signature" lo bajan sin
   borrar lo cargado.
 - Se borra, con su carpeta, al descartar (X) o al registrarse el POD. Al
   encolarse se borra el borrador pero **no** la carpeta: los archivos pasan al
   POD encolado.
+- **Vuelta de un rechazo** (`restoreRejectedPod(pod, driverId, order)`): el
+  POD rechazado pasa a ser el borrador con `step: "confirm"`, la foto, la
+  firma, el nombre, el rol y las notas; las claves de subida se descartan (se
+  sube de nuevo al reintentar). Reemplaza un borrador previo de la orden, si
+  lo hubiera. `expiresAt` es `null` si la orden sigue en AT_DELIVERY y
+  `rechazo + POD_REJECTED_DRAFT_RETENTION_DAYS` si no, o si no se pudo saber.
+- **Vencimiento**: `purgeExpiredDrafts(now)` borra los borradores con
+  `expiresAt <= now` y sus carpetas. Corre al hidratarse el store y cada vez
+  que la app vuelve al frente. Abrir el flujo con la orden en AT_DELIVERY
+  pone `expiresAt` en `null`.
 - Store: `usePodDraftStore` (Zustand + `persist` en `pod-drafts.json`).
 
 ## ReceiverValidation (FR-011, FR-012)
@@ -126,8 +140,8 @@ type PodPayload = {
 - `QueuedAction` no cambia de forma: `id`, `driverId`, `createdAt` (hora del
   toque) y `attempts` siguen siendo comunes.
 - Como mucho un `kind: "pod"` por `orderId` y `driverId`.
-- `QueueNotice` suma `kind: "order-status" | "pod"` (los avisos de E2 pasan a
-  llevar `"order-status"`).
+- `QueueNotice` no cambia: cerrar un aviso no borra archivos, porque la
+  evidencia de un POD rechazado vive en su borrador.
 
 ## PodSendResult (R6)
 

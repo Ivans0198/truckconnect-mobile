@@ -140,12 +140,12 @@ conectado a `onlineManager`, y los mocks del dev build como handlers planos.
 
 - **Decision**:
   - `QueuedPayload` suma `{ kind: "pod"; orderId; files; receiver; notes;
-location; capturedAt; keys }` ([data-model.md](./data-model.md)).
+location; keys }` ([data-model.md](./data-model.md)).
   - `useQueueStore` suma `patch(id, changes)` para guardar `keys.photo` y
     `keys.signature` apenas se suben (FR-028): un reintento no vuelve a subir.
-  - `QueueNotice` suma `kind: "order-status" | "pod"`. Al cerrar un aviso de
-    POD, `dismiss` borra la carpeta de archivos de esa orden si no queda un POD
-    en la cola ni un borrador para ella.
+  - `DrainDeps` suma `onDropped`: los elementos que salen de la cola detrás
+    de un rechazo se avisan con la orden real, para que un POD arrastrado
+    vuelva a ser borrador (R8). `QueueNotice` no cambia.
   - Al salir un POD como `done`, el drenado llama a `discardPodFiles`.
   - `enqueuePod` no agrega un segundo POD de la misma orden (FR-029).
   - `use-queue-drain.ts` registra `pod: createPodSender(queryClient)`.
@@ -156,17 +156,37 @@ location; capturedAt; keys }` ([data-model.md](./data-model.md)).
 - **Alternatives considered**: guardar las claves fuera de la cola, en otro
   store. Dos fuentes de verdad para el mismo envío.
 
-## R8. Un POD rechazado que en realidad ya entró
+## R8. Un POD rechazado vuelve a ser borrador
 
 - **Decision**: ante `rejected`, `pod-sender` pide la orden
   (`fetchOrder`). Si está DELIVERED y tiene `pod`, el envío cuenta como
   `done`: el registro anterior llegó al back y se perdió la respuesta. Si no,
-  `rejected` con el aviso "Order TC-... was cancelled / is now ... Your proof
-  of delivery was not sent. The photo and signature are kept on this phone."
-  Una orden que ya no existe da el aviso sin estado, como en E2.
-- **Rationale**: el mismo criterio de "paso repetido" que `order-status-sender`
-  de E2. Sin él, una respuesta perdida a mitad de túnel termina en un aviso
-  falso.
+  el POD sale de la cola y `restoreRejectedPod` lo convierte en el borrador
+  de la orden en el paso 3 (decisión de la revisión de la spec, FR-028):
+  - con la orden en AT_DELIVERY, el borrador no vence y el aviso invita a
+    enviarlo de nuevo;
+  - con la orden en otro estado, cancelada, o con 403/404 (reasignada o
+    inexistente), el borrador vence a los `POD_REJECTED_DRAFT_RETENTION_DAYS`
+    (7) y el aviso dice qué pasó y que la evidencia se guarda 7 días.
+
+  Las claves de subida no se conservan: un reintento sube de nuevo. Los
+  borradores vencidos se borran al hidratar el store y al volver la app al
+  frente (`purgeExpiredDrafts`); no hay temporizador en segundo plano.
+  Un POD arrastrado por el rechazo de un cambio anterior llega por
+  `onDropped` y recibe el mismo trato.
+
+- **Rationale**: la foto y la firma son la prueba de que se entregó, y el
+  receptor ya no está para firmar otra vez. Con la orden en AT_DELIVERY, el
+  rechazo suele ser un dato que el conductor puede corregir (un nombre, una
+  nota). Con la orden cancelada o reasignada, la evidencia sirve para un
+  reclamo durante unos días, pero guardarla para siempre llena el teléfono.
+  El criterio de "ya entró" es el mismo "paso repetido" de
+  `order-status-sender` en E2.
+- **Alternatives considered**: borrar al cerrar el aviso (la versión anterior
+  de la spec): una sola lectura apurada del aviso perdía la evidencia.
+  Conservar las claves de subida: el back no garantiza que sigan valiendo
+  después de un rechazo, y un registro con una clave vencida sería un segundo
+  rechazo.
 
 ## R9. La orden entregada sin red deja de estar en curso
 
