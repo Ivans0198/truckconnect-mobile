@@ -9,7 +9,11 @@ import {
   loadingOrder,
 } from "@/test/order-fixtures";
 import { queuedStatus } from "@/test/queue-fixtures";
+import { emitLocations, fix as fakeFix } from "@/test/native-doubles";
 import { apiUrl, server } from "@/test/server";
+import { TRACKING_TASK } from "@/tracking/fixes";
+import { defineTrackingTask } from "@/tracking/location-task";
+import { startTracking, stopTracking } from "@/tracking/tracking";
 
 import { createOrderStatusSender } from "./order-status-sender";
 
@@ -148,5 +152,39 @@ describe("order status sender", () => {
     server.use(http.get(apiUrl("/orders/:id"), () => HttpResponse.error()));
 
     expect(await setup().send(action())).toEqual({ kind: "retry" });
+  });
+});
+
+describe("order status sender and the last known position (FR-019)", () => {
+  async function bodyFor(): Promise<Record<string, unknown>> {
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(atPickupOrder);
+      }),
+    );
+    await setup().send(action());
+    return body;
+  }
+
+  afterEach(() => stopTracking());
+
+  it("sends no location when there is none", async () => {
+    expect(await bodyFor()).toEqual({ status: "AT_PICKUP" });
+  });
+
+  it("sends the last known position with the change", async () => {
+    server.use(
+      http.post(apiUrl("/tracking/location"), () => new HttpResponse(null, { status: 201 })),
+    );
+    defineTrackingTask();
+    await startTracking({ id: "order-1", orderNumber: "TC-1001" });
+    await emitLocations(TRACKING_TASK, [fakeFix(-37.8, 144.9)]);
+
+    expect(await bodyFor()).toEqual({
+      status: "AT_PICKUP",
+      location: expect.objectContaining({ lat: -37.8, lng: 144.9 }),
+    });
   });
 });

@@ -1,5 +1,9 @@
+import * as Location from "expo-location";
+
 import { queryClient } from "@/api/query-client";
 import { driverAccountFixture, tokensFixture } from "@/test/auth-fixtures";
+import { readPending, writePending } from "@/tracking/pending-fix";
+import { startTracking, stopTracking } from "@/tracking/tracking";
 
 import { endSession } from "./end-session";
 import { useSessionStore } from "./session-store";
@@ -44,4 +48,51 @@ describe("endSession", () => {
       });
     },
   );
+});
+
+describe("endSession and tracking", () => {
+  beforeEach(async () => {
+    await saveTokens(tokensFixture);
+    await saveAccount(driverAccountFixture);
+    useSessionStore.getState().signIn();
+    await startTracking({ id: "order-1", orderNumber: "TC-1001" });
+  });
+
+  afterEach(async () => {
+    await stopTracking();
+    queryClient.clear();
+  });
+
+  it("stops the tracking and drops the pending fix before it deletes the session", async () => {
+    await writePending({ lat: 1, lng: 2 });
+    let tokensWhenStopped: unknown = "not read";
+    (Location.stopLocationUpdatesAsync as jest.Mock).mockImplementationOnce(
+      async () => {
+        tokensWhenStopped = await readStoredTokens();
+      },
+    );
+
+    await endSession(null);
+
+    expect(Location.stopLocationUpdatesAsync).toHaveBeenCalled();
+    expect(tokensWhenStopped).not.toBeNull();
+    expect(await readPending()).toBeNull();
+    expect(await readStoredTokens()).toBeNull();
+  });
+
+  it("still signs out when the tracking cannot be stopped", async () => {
+    (Location.stopLocationUpdatesAsync as jest.Mock).mockRejectedValueOnce(
+      new Error("boom"),
+    );
+    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await endSession(null);
+
+    expect(await readStoredTokens()).toBeNull();
+    expect(useSessionStore.getState().session).toEqual({
+      status: "signedOut",
+      reason: null,
+    });
+    log.mockRestore();
+  });
 });
