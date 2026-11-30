@@ -7,8 +7,10 @@ import {
   fulfillJson,
   mockDriverLogin,
   mockEmptyLists,
+  expectFullPageScreenshot,
   mockWorkingFatigue,
   signInAsDriver,
+  viewports,
 } from "./support/app";
 
 function activeOrder(status: string, overrides: Record<string, unknown> = {}) {
@@ -81,15 +83,45 @@ async function serveOrderWithoutSignalOnStatus(page: Page): Promise<void> {
   );
 }
 
+// El back rechaza el cambio para siempre (409): la cola lo suelta y avisa.
+async function serveOrderRejectingStatus(page: Page): Promise<void> {
+  const order = activeOrder("EN_ROUTE_PICKUP");
+  await page.route("**/orders**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (route.request().method() === "POST" && pathname.endsWith("/status")) {
+      return route.fulfill(
+        fulfillJson({ message: "Order status cannot change" }, 409),
+      );
+    }
+    if (pathname.endsWith(`/orders/${order.id}`)) {
+      return route.fulfill(fulfillJson(order));
+    }
+    return route.fulfill(fulfillJson(page1([order])));
+  });
+  await page.route("**/tracking/**", (route) =>
+    route.fulfill(fulfillJson(null)),
+  );
+}
+
+async function openActiveAndTapArrived(page: Page): Promise<void> {
+  await signInAsDriver(page);
+  await page.getByTestId("order-card-o1").click();
+  await expect(page.getByText("Active order", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Arrived at Pickup" }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FIXED_NOW);
   await mockEmptyLists(page);
   await mockWorkingFatigue(page);
   await mockDriverLogin(page);
-  await serveOrderWithoutSignalOnStatus(page);
 });
 
 test.describe("offline queue", () => {
+  test.beforeEach(async ({ page }) => {
+    await serveOrderWithoutSignalOnStatus(page);
+  });
+
   test("keeps the change on the phone and shows Pending sync", async ({
     page,
   }) => {
@@ -106,3 +138,78 @@ test.describe("offline queue", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+for (const vp of viewports) {
+  test.describe(`offline queue states @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test("active order with Pending sync and the time of the tap", async ({
+      page,
+    }) => {
+      await serveOrderWithoutSignalOnStatus(page);
+      await openActiveAndTapArrived(page);
+
+      await expect(page.getByLabel("Pending sync, 1 change")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-active-pending-${vp.name}.png`,
+      );
+      await page.getByText("Fatigue status").scrollIntoViewIfNeeded();
+      await expect(page.getByText("Today's progress")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-active-progress-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("Home card with Pending sync", async ({ page }) => {
+      await serveOrderWithoutSignalOnStatus(page);
+      await openActiveAndTapArrived(page);
+      await expect(page.getByLabel("Pending sync, 1 change")).toBeVisible();
+
+      await page.getByRole("button", { name: "Back" }).click();
+
+      await expect(page.getByTestId("order-card-o1")).toContainText(
+        "Pending sync",
+      );
+      await expectFullPageScreenshot(
+        page,
+        `offline-home-pending-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("rejection notice with Dismiss", async ({ page }) => {
+      await serveOrderRejectingStatus(page);
+      await openActiveAndTapArrived(page);
+
+      await expect(page.getByRole("button", { name: "Dismiss" })).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-rejection-notice-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("Log out dialog with changes that have not synced", async ({
+      page,
+    }) => {
+      await serveOrderWithoutSignalOnStatus(page);
+      await openActiveAndTapArrived(page);
+      await expect(page.getByLabel("Pending sync, 1 change")).toBeVisible();
+      await page.getByRole("button", { name: "Back" }).click();
+      await page.getByRole("tab", { name: /Profile/ }).click();
+
+      await page.getByRole("button", { name: "Log out" }).click();
+
+      await expect(page.getByText("Log out?")).toBeVisible();
+      await expect(page.getByText(/1 change hasn't synced yet/)).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-logout-pending-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+  });
+}
