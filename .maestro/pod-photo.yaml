@@ -1,7 +1,7 @@
 # Paso 1 del POD: lleva la orden de prueba TC-2001 hasta AT_DELIVERY, toca
 # "Complete delivery", ve la explicación de la cámara, concede el permiso del
 # sistema, captura con la cámara virtual del emulador, toca "Use photo" y
-# llega a "Customer signature". El pie "Tap to capture" queda sobre la barra
+# llega al paso 2 (firma). El pie "Tap to capture" queda sobre la barra
 # de navegación de Android (área segura inferior); en CI lo tapaba. Es lo único que Playwright no puede probar:
 # el permiso y la cámara son nativos.
 #
@@ -95,7 +95,9 @@ env:
     timeout: 15000
 - assertVisible: "Retake"
 - tapOn: "Use photo"
-# Paso 2.
+# Paso 2: hoy es la pantalla mínima de la US1 (su contenido llega con la US2),
+# así que se prueba lo que ya existe: el texto del paso.
+# Cuando la US2 la reemplace, esta aserción pasa a "Customer signature".
 - extendedWaitUntil:
-    visible: "Customer signature"
+    visible: "Get the signature of the receiver."
     timeout: 15000
