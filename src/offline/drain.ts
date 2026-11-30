@@ -1,0 +1,148 @@
+import { useQueueStore } from "./queue-store";
+import type {
+  QueuedAction,
+  ResultClass,
+  SendOutcome,
+  SendResult,
+  Senders,
+} from "./types";
+
+export const QUEUE_RETRY_BASE_MS = 5_000;
+export const QUEUE_RETRY_MAX_MS = 120_000;
+
+const FIRST_SUCCESS_STATUS = 200;
+const LAST_SUCCESS_STATUS = 299;
+// Estos 4xx dicen "ahora no", no "nunca": el cambio se queda.
+const RETRYABLE_STATUSES: readonly number[] = [401, 429];
+const FIRST_SERVER_ERROR = 500;
+
+// Función pura: qué hacer con la respuesta de un envío. El 401 se reintenta
+// porque el middleware ya renueva la sesión; si la sesión termina, el drenado
+// se detiene solo (no hay conductor al que mandarle nada).
+export function classifyResult(outcome: SendOutcome): ResultClass {
+  if (outcome.kind === "network-error") return "retry";
+  const { status } = outcome;
+  if (status >= FIRST_SUCCESS_STATUS && status <= LAST_SUCCESS_STATUS) {
+    return "done";
+  }
+  if (status >= FIRST_SERVER_ERROR || RETRYABLE_STATUSES.includes(status)) {
+    return "retry";
+  }
+  return "rejected";
+}
+
+// Espera creciente según los intentos ya hechos; nunca se descarta por ellos.
+export function retryDelayMs(attempts: number): number {
+  return Math.min(QUEUE_RETRY_BASE_MS * 2 ** attempts, QUEUE_RETRY_MAX_MS);
+}
+
+export type DrainDeps = {
+  driverId: string;
+  senders: Senders;
+  isOnline: () => boolean;
+  // Algo salió de la cola: la pantalla tiene que ponerse al día.
+  onSettled?: () => void;
+};
+
+// Estado del único drenado de la app. `generation` invalida el que está en
+// vuelo cuando cambia el conductor o se corta la sesión.
+let isDraining = false;
+let generation = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function cancelDrain(): void {
+  generation += 1;
+  if (retryTimer !== null) clearTimeout(retryTimer);
+  retryTimer = null;
+}
+
+// El elemento más antiguo del conductor cuya orden no espera un reintento. Un
+// elemento nunca sale si otro anterior de su orden sigue en la cola, porque el
+// anterior es siempre el más antiguo de esa orden.
+function nextSendable(
+  actions: readonly QueuedAction[],
+  driverId: string,
+  waitingOrders: ReadonlySet<string>,
+): QueuedAction | null {
+  const candidates = actions
+    .filter(
+      (action) =>
+        action.driverId === driverId && !waitingOrders.has(action.orderId),
+    )
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  return candidates[0] ?? null;
+}
+
+async function sendAction(
+  senders: Senders,
+  action: QueuedAction,
+): Promise<SendResult> {
+  try {
+    return await senders[action.kind](action);
+  } catch (error) {
+    // Un sender que lanza no probó nada sobre el cambio: se queda en la cola.
+    console.error(`Sending the queued change ${action.id} failed`, error);
+    return { kind: "retry" };
+  }
+}
+
+function dropRejected(rejected: QueuedAction): void {
+  const { actions } = useQueueStore.getState();
+  const ids = actions
+    .filter(
+      (action) =>
+        action.driverId === rejected.driverId &&
+        action.orderId === rejected.orderId,
+    )
+    .map((action) => action.id);
+  useQueueStore.getState().remove(ids);
+}
+
+function scheduleRetry(deps: DrainDeps, attempts: number): void {
+  if (retryTimer !== null) clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    void drainQueue(deps);
+  }, retryDelayMs(attempts));
+}
+
+// Manda de a uno, en orden, solo lo del conductor de la sesión. Un segundo
+// disparo durante un drenado no arranca otro: el que corre vuelve a mirar la
+// cola después de cada envío y recoge lo que llegó entre tanto.
+export async function drainQueue(deps: DrainDeps): Promise<void> {
+  if (isDraining) return;
+  isDraining = true;
+  const runGeneration = generation;
+  const waitingOrders = new Set<string>();
+  let retriedAttempts: number | null = null;
+  try {
+    while (deps.isOnline() && runGeneration === generation) {
+      const action = nextSendable(
+        useQueueStore.getState().actions,
+        deps.driverId,
+        waitingOrders,
+      );
+      if (action === null) break;
+      const result = await sendAction(deps.senders, action);
+      if (runGeneration !== generation) return;
+      if (result.kind === "retry") {
+        waitingOrders.add(action.orderId);
+        retriedAttempts = Math.max(retriedAttempts ?? 0, action.attempts);
+        useQueueStore.getState().recordAttempt([action.id]);
+        continue;
+      }
+      if (result.kind === "rejected") {
+        dropRejected(action);
+        useQueueStore.getState().addNotice(result.notice);
+      } else {
+        useQueueStore.getState().remove([action.id]);
+      }
+      deps.onSettled?.();
+    }
+  } finally {
+    isDraining = false;
+  }
+  if (retriedAttempts !== null && runGeneration === generation) {
+    scheduleRetry(deps, retriedAttempts);
+  }
+}
