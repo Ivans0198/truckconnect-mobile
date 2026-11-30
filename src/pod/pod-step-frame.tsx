@@ -10,7 +10,9 @@ import type { PodStep } from "./types";
 type PodStepFrameProps = {
   orderId: string;
   step: PodStep;
-  children: React.ReactNode;
+  // Un paso que necesita al conductor recibe una función; el resto, nodos.
+  children:
+    React.ReactNode | ((context: { driverId: string }) => React.ReactNode);
 };
 
 // Lo común de los tres pasos: la carga y el error de la orden, y el
@@ -31,7 +33,9 @@ export function PodStepFrame({
         step={step}
         order={{ driverId: state.driverId, orderId }}
       />
-      {children}
+      {typeof children === "function"
+        ? children({ driverId: state.driverId })
+        : children}
     </View>
   );
 }

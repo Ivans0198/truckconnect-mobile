@@ -1,0 +1,160 @@
+import { test, expect, type Page } from "@playwright/test";
+
+import {
+  FIXED_NOW,
+  driverAccount,
+  expectFullPageScreenshot,
+  expectNoAxeViolations,
+  fulfillJson,
+  mockDriverLogin,
+  mockEmptyLists,
+  mockWorkingFatigue,
+  signInAsDriver,
+  viewports,
+} from "./support/app";
+
+const MIN_TARGET = 60;
+
+const atDelivery = {
+  id: "o1",
+  orderNumber: "TC-2026-00342",
+  status: "AT_DELIVERY",
+  driverId: driverAccount.id,
+  pickupAddress: "42 Boundary Rd",
+  pickupSuburb: "Laverton North",
+  pickupPostcode: "3026",
+  pickupLat: -37.8,
+  pickupLng: 144.78,
+  pickupContactName: "Mark",
+  pickupContactPhone: "0412555901",
+  pickupInstructions: null,
+  deliveryAddress: "Woolworths DC Mulgrave",
+  deliverySuburb: "Mulgrave",
+  deliveryPostcode: "3170",
+  deliveryLat: -37.92,
+  deliveryLng: 145.2,
+  deliveryContactName: "Reception bay 4",
+  deliveryContactPhone: "0390000002",
+  deliveryInstructions: null,
+  pickupWindowStart: "2026-11-26T22:00:00.000Z",
+  pickupWindowEnd: "2026-11-26T23:00:00.000Z",
+  deliveryWindowStart: "2026-11-27T00:30:00.000Z",
+  deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
+  totalPallets: 6,
+  totalSpaces: 6,
+  totalWeightKg: 2400,
+  requiresTailLift: true,
+  acceptedAt: "2026-11-26T21:42:00.000Z",
+  cancellationReason: null,
+  events: [
+    {
+      id: "e1",
+      eventType: "STATUS_CHANGED",
+      fromStatus: "IN_TRANSIT",
+      toStatus: "AT_DELIVERY",
+      actorId: driverAccount.id,
+      actorRole: "DRIVER",
+      notes: null,
+      createdAt: "2026-11-27T01:10:00.000Z",
+    },
+  ],
+};
+
+async function openPhotoStep(page: Page): Promise<void> {
+  await page.route("**/orders**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    const body = pathname.endsWith(`/orders/${atDelivery.id}`)
+      ? atDelivery
+      : { items: [atDelivery], total: 1, page: 1, limit: 100, totalPages: 1 };
+    return route.fulfill(fulfillJson(body));
+  });
+  await page.route("**/tracking/**", (route) =>
+    route.fulfill(fulfillJson(null)),
+  );
+  await signInAsDriver(page);
+  await page.getByTestId(`order-card-${atDelivery.id}`).click();
+  await page.getByRole("button", { name: "Complete delivery" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Complete Delivery" }),
+  ).toBeVisible();
+}
+
+async function expectTargetsAtLeast60(page: Page): Promise<void> {
+  const buttons = page.getByRole("button");
+  const count = await buttons.count();
+  for (let index = 0; index < count; index += 1) {
+    const box = await buttons.nth(index).boundingBox();
+    if (box === null) continue;
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET);
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET);
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await mockEmptyLists(page);
+  await mockWorkingFatigue(page);
+  await mockDriverLogin(page);
+});
+
+for (const vp of viewports) {
+  test.describe(`POD photo step @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test("shows the camera with its framing, hints and shutter", async ({
+      page,
+    }) => {
+      await openPhotoStep(page);
+
+      await expect(page.getByLabel("Photo, current step")).toBeVisible();
+      await expect(page.getByText("Capture the unloaded cargo")).toBeVisible();
+      await expect(
+        page.getByText("Frame all pallets in the photo"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Photo will be timestamped and geotagged automatically"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Tap to capture · Hold steady for best quality"),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Flash off" }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: /gallery/i })).toHaveCount(
+        0,
+      );
+      await expectFullPageScreenshot(page, `pod-camera-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("shows the preview with Retake and Use photo", async ({ page }) => {
+      await openPhotoStep(page);
+
+      await page.getByRole("button", { name: "Take photo" }).click();
+
+      await expect(page.getByRole("button", { name: "Retake" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Use photo" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-preview-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+
+      await page.getByRole("button", { name: "Retake" }).click();
+      await expect(
+        page.getByRole("button", { name: "Take photo" }),
+      ).toBeVisible();
+    });
+
+    test("toggles the flash button name", async ({ page }) => {
+      await openPhotoStep(page);
+
+      await page.getByRole("button", { name: "Flash off" }).click();
+
+      await expect(
+        page.getByRole("button", { name: "Flash on" }),
+      ).toBeVisible();
+    });
+  });
+}

@@ -1,0 +1,100 @@
+# Paso 1 del POD: lleva la orden de prueba TC-2001 hasta AT_DELIVERY, toca
+# "Complete delivery", ve la explicación de la cámara, concede el permiso del
+# sistema, captura con la cámara virtual del emulador, toca "Use photo" y
+# llega a "Customer signature". Es lo único que Playwright no puede probar:
+# el permiso y la cámara son nativos.
+#
+# Corre con `pnpm e2e:android` (emulador con la cámara trasera en
+# "VirtualScene" o "Webcam0", dev build instalado con `pnpm android` DESPUES
+# de sumar expo-camera, Metro corriendo con `pnpm start`). Sin
+# EXPO_PUBLIC_API_URL los mocks de src/mocks dan las órdenes de hoy y aceptan
+# los cambios de estado. Fuera del gate a propósito: ver CLAUDE.md → Testing
+# layers. No se ha corrido en un emulador desde esta rama.
+appId: au.com.truckconnect.driver
+env:
+  DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
+---
+- launchApp:
+    clearState: true
+    permissions:
+      # La ubicación concedida evita su explicación; la cámara sin decidir
+      # deja que el diálogo del sistema aparezca de verdad.
+      location: allow
+      camera: unset
+- extendedWaitUntil:
+    visible: "Development Build"
+    timeout: 60000
+- openLink: ${DEV_CLIENT_LINK}
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 180000
+- tapOn: "Email"
+- inputText: driver@truckconnect.test
+- tapOn: "Password"
+- inputText: driver-password
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Your day"
+    timeout: 60000
+- tapOn: ".*TC-2001.*"
+- extendedWaitUntil:
+    visible: "Assigned order"
+    timeout: 30000
+- tapOn: ".*Accept & Start.*"
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "While using the app"
+    optional: true
+- runFlow:
+    when:
+      visible: "Allow all the time"
+    commands:
+      - tapOn: "Allow all the time"
+      - back
+- extendedWaitUntil:
+    visible: "Active order"
+    timeout: 30000
+- tapOn: "Arrived at Pickup"
+- extendedWaitUntil:
+    visible: "Start Loading"
+    timeout: 15000
+- tapOn: "Start Loading"
+- extendedWaitUntil:
+    visible: "Depart to Delivery"
+    timeout: 15000
+- tapOn: "Depart to Delivery"
+- extendedWaitUntil:
+    visible: "Arrived at Delivery"
+    timeout: 15000
+- tapOn: "Arrived at Delivery"
+- extendedWaitUntil:
+    visible: "Complete delivery"
+    timeout: 15000
+- tapOn: "Complete delivery"
+# Paso 1: primero se explica la cámara, después el sistema pide el permiso.
+- extendedWaitUntil:
+    visible: "TruckConnect needs the camera to photograph the delivered cargo.*"
+    timeout: 15000
+- tapOn: "Continue"
+# El diálogo del sistema; el texto del botón cambia según la versión de Android.
+- tapOn:
+    text: "While using the app|Only this time|Allow"
+- extendedWaitUntil:
+    visible: "Capture the unloaded cargo"
+    timeout: 15000
+- assertVisible: "Photo will be timestamped and geotagged automatically"
+- assertVisible: "Tap to capture · Hold steady for best quality"
+# La captura con la cámara virtual y la vista previa.
+- tapOn: "Take photo"
+- extendedWaitUntil:
+    visible: "Use photo"
+    timeout: 15000
+- assertVisible: "Retake"
+- tapOn: "Use photo"
+# Paso 2.
+- extendedWaitUntil:
+    visible: "Customer signature"
+    timeout: 15000
