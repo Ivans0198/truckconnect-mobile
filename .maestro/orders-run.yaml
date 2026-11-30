@@ -65,11 +65,21 @@ env:
     visible: "TruckConnect tracking"
     timeout: 15000
 - assertVisible: "Order TC-2001"
-# La notificación fija del servicio en primer plano.
-- openNotifications
-- assertVisible: "TruckConnect tracking"
+# La notificación fija del servicio en primer plano. Con la app en segundo
+# plano la franja de la pantalla no se ve: lo que aparece es la notificación.
+- pressKey: Home
+- swipe:
+    start: 50%, 0%
+    end: 50%, 70%
+- extendedWaitUntil:
+    visible: "TruckConnect tracking"
+    timeout: 15000
 - assertVisible: "Order TC-2001"
 - back
+- launchApp
+- extendedWaitUntil:
+    visible: "Active order"
+    timeout: 15000
 # Avanza todos los pasos hasta el final.
 - tapOn: "Arrived at Pickup"
 - extendedWaitUntil:
