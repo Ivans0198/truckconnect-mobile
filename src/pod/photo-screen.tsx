@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FormButton } from "@/compliance/form-button";
 import { cameraColors, fontFamily, fontSize, spacing } from "@/theme/tokens";
@@ -80,6 +81,7 @@ function PhotoPreview({
 }: PhotoPreviewProps): React.JSX.Element {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
 
   async function savePhoto(): Promise<void> {
     setIsSaving(true);
@@ -108,7 +110,9 @@ function PhotoPreview({
         resizeMode="contain"
         style={styles.preview}
       />
-      <View style={styles.actions}>
+      <View
+        style={[styles.actions, { paddingBottom: spacing.lg + insets.bottom }]}
+      >
         {message === null ? null : (
           <Text accessibilityLiveRegion="assertive" style={styles.message}>
             {message}
@@ -136,7 +140,11 @@ function PhotoPreview({
 const styles = StyleSheet.create({
   dark: { flex: 1, backgroundColor: cameraColors.background },
   preview: { flex: 1 },
-  actions: { gap: spacing.md, padding: spacing.lg },
+  actions: {
+    gap: spacing.md,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.lg,
+  },
   message: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.lead,

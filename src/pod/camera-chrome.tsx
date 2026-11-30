@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import {
@@ -39,8 +40,12 @@ export function CameraChrome({
   errorMessage,
   children,
 }: CameraChromeProps): React.JSX.Element {
+  // La barra de navegación de Android tapa el pie si no se suma su alto.
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.screen}>
+    <View
+      style={[styles.screen, { paddingBottom: spacing.lg + insets.bottom }]}
+    >
       <View style={styles.viewfinder}>
         {children}
         <View testID="camera-frame" pointerEvents="none" style={styles.frame}>
@@ -140,7 +145,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     gap: spacing.md,
-    paddingBottom: spacing.lg,
     backgroundColor: cameraColors.background,
   },
   viewfinder: { flex: 1, overflow: "hidden" },

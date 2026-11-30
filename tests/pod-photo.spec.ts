@@ -9,6 +9,7 @@ import {
   mockDriverLogin,
   mockEmptyLists,
   mockWorkingFatigue,
+  setWebCamera,
   signInAsDriver,
   viewports,
 } from "./support/app";
@@ -145,6 +146,41 @@ for (const vp of viewports) {
       await expect(
         page.getByRole("button", { name: "Take photo" }),
       ).toBeVisible();
+    });
+
+    test("explains the camera before asking for it", async ({ page }) => {
+      await setWebCamera(page, { permission: "undetermined" });
+      await openPhotoStep(page);
+
+      await expect(
+        page.getByRole("heading", { name: "Camera access" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Continue" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-explanation-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(
+        page.getByRole("button", { name: "Take photo" }),
+      ).toBeVisible();
+    });
+
+    test("tells the driver the camera is turned off", async ({ page }) => {
+      await setWebCamera(page, { permission: "denied" });
+      await openPhotoStep(page);
+
+      await expect(
+        page.getByRole("heading", { name: "Camera is turned off" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Open settings" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-denied-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
     });
 
     test("toggles the flash button name", async ({ page }) => {
