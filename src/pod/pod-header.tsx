@@ -1,0 +1,155 @@
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+
+import {
+  colors,
+  fontFamily,
+  fontSize,
+  radius,
+  semantic,
+  spacing,
+  TOUCH_TARGET_MIN,
+} from "@/theme/tokens";
+
+import { discardDraft } from "./draft-store";
+import { DiscardDialog } from "./discard-dialog";
+import type { PodOrder } from "./pod-files";
+import { StepIndicator } from "./step-indicator";
+import type { PodStep } from "./types";
+
+const CLOSE_PATH = "M6 6l12 12M18 6L6 18";
+const ICON_SIZE = 28;
+const ICON_STROKE = 2.5;
+const DISCARD_ERROR = "The delivery could not be discarded. Try again.";
+
+type PodHeaderProps = {
+  orderNumber: string;
+  step: PodStep;
+  order: PodOrder;
+};
+
+// X, "Complete Delivery", el número y el indicador de pasos. La X y el botón
+// atrás de Android desde el paso 1 abren el diálogo de descarte.
+export function PodHeader({
+  orderNumber,
+  step,
+  order,
+}: PodHeaderProps): React.JSX.Element {
+  const insets = useSafeAreaInsets();
+  const [isAsking, setIsAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isFirstStep = step === "photo";
+
+  useEffect(() => {
+    if (!isFirstStep) return undefined;
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        setIsAsking(true);
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [isFirstStep]);
+
+  async function discard(): Promise<void> {
+    try {
+      await discardDraft(order);
+    } catch (cause) {
+      console.error("POD draft could not be discarded", cause);
+      setIsAsking(false);
+      setError(DISCARD_ERROR);
+      return;
+    }
+    setIsAsking(false);
+    router.dismissTo(`/active/${order.orderId}`);
+  }
+
+  return (
+    <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={styles.top}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={() => {
+            setError(null);
+            setIsAsking(true);
+          }}
+          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+        >
+          <Svg
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <Path
+              d={CLOSE_PATH}
+              stroke={colors.text}
+              strokeWidth={ICON_STROKE}
+              strokeLinecap="round"
+            />
+          </Svg>
+        </Pressable>
+        <View style={styles.titles}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Complete Delivery
+          </Text>
+          <Text style={styles.number}>{orderNumber}</Text>
+        </View>
+        <View style={styles.close} />
+      </View>
+      <StepIndicator step={step} />
+      {error === null ? null : (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error}
+        </Text>
+      )}
+      <DiscardDialog
+        visible={isAsking}
+        onDiscard={() => void discard()}
+        onKeepEditing={() => setIsAsking(false)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  top: { flexDirection: "row", alignItems: "center" },
+  close: {
+    width: TOUCH_TARGET_MIN,
+    height: TOUCH_TARGET_MIN,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.full,
+  },
+  pressed: { opacity: 0.6 },
+  titles: { flex: 1, alignItems: "center" },
+  title: {
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.lead,
+    color: colors.text,
+  },
+  number: {
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+  },
+  error: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: semantic.danger.text,
+  },
+});
