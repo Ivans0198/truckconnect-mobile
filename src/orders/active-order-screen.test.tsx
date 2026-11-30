@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
-import { Linking } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 
 import { fatigueStatusFixture } from "@/test/fatigue-fixtures";
 import { setLocationPermission } from "@/test/native-doubles";
@@ -28,6 +28,7 @@ import {
 import { QueueDrainHost } from "@/test/queue-drain-host";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
+import { fontSize } from "@/theme/tokens";
 
 import { QUEUE_RETRY_BASE_MS } from "@/offline/drain";
 import { startTracking, stopTracking } from "@/tracking/tracking";
@@ -776,6 +777,21 @@ describe("ActiveOrderScreen: location sharing", () => {
     expect(await screen.findByText("TruckConnect tracking")).toBeOnTheScreen();
     expect(screen.getByText("Order TC-1001")).toBeOnTheScreen();
     expect(screen.queryByText("Location isn't being shared")).toBeNull();
+  });
+
+  it("sets the strip text at the body size or larger", async () => {
+    await startTracking({ id: enRoutePickupOrder.id, orderNumber: "TC-1001" });
+
+    await renderActive(enRoutePickupOrder);
+
+    for (const text of [
+      await screen.findByText("TruckConnect tracking"),
+      screen.getByText("Order TC-1001"),
+    ]) {
+      expect(
+        StyleSheet.flatten(text.props.style)?.fontSize,
+      ).toBeGreaterThanOrEqual(fontSize.body);
+    }
   });
 
   it("shows no strip when tracking is not running", async () => {

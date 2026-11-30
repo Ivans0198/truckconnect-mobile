@@ -1,11 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, fontFamily, palette, spacing } from "@/theme/tokens";
+import { colors, fontFamily, fontSize, palette, spacing } from "@/theme/tokens";
 
 const DOT_SIZE = 8;
-// text-xs del mockup 03: a 16 px el título no cabe junto al número de orden.
-const STRIP_FONT_SIZE = 12;
-
 type TrackingStripProps = { orderNumber: string };
 
 // La franja azul de arriba de la orden activa (mockup 03): el seguimiento
@@ -16,10 +13,10 @@ export function TrackingStrip({
   return (
     <View style={styles.strip}>
       <View style={styles.dot} />
-      <Text numberOfLines={1} style={styles.title}>
-        TruckConnect tracking
-      </Text>
-      <Text style={styles.order}>{`Order ${orderNumber}`}</Text>
+      <View style={styles.texts}>
+        <Text style={styles.title}>TruckConnect tracking</Text>
+        <Text style={styles.order}>{`Order ${orderNumber}`}</Text>
+      </View>
     </View>
   );
 }
@@ -39,15 +36,15 @@ const styles = StyleSheet.create({
     borderRadius: DOT_SIZE / 2,
     backgroundColor: palette.blue200,
   },
+  texts: { flex: 1 },
   title: {
-    flex: 1,
     fontFamily: fontFamily.semibold,
-    fontSize: STRIP_FONT_SIZE,
+    fontSize: fontSize.body,
     color: colors.onPrimary,
   },
   order: {
     fontFamily: fontFamily.regular,
-    fontSize: STRIP_FONT_SIZE,
+    fontSize: fontSize.body,
     color: colors.onPrimary,
   },
 });
