@@ -103,7 +103,11 @@ export function StepIndicator({ step }: { step: PodStep }): React.JSX.Element {
             <View
               accessible
               accessibilityLabel={`${STEP_LABELS[name]}, ${STATE_TEXT[state]}`}
-              style={styles.step}
+              style={[
+                styles.step,
+                index === 0 && styles.first,
+                index === POD_STEPS.length - 1 && styles.last,
+              ]}
             >
               <Circle state={state} number={index + 1} />
               <Text
@@ -139,6 +143,10 @@ const styles = StyleSheet.create({
   },
   connectorDone: { backgroundColor: semantic.success.accent },
   step: { alignItems: "center", gap: spacing.xs },
+  // Primero y último pegados a su borde, como en los mockups: así los círculos
+  // no se corren cuando una etiqueta gana su "✓".
+  first: { alignItems: "flex-start" },
+  last: { alignItems: "flex-end" },
   circle: {
     width: CIRCLE_SIZE,
     height: CIRCLE_SIZE,
