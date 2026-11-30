@@ -97,9 +97,9 @@ describe("toLocationPayload", () => {
   });
 
   it("leaves out a negative heading, which the system uses for unknown", () => {
-    expect(toLocationPayload(at(T0, 1, 1, { heading: -1 }), null)).not.toHaveProperty(
-      "heading",
-    );
+    expect(
+      toLocationPayload(at(T0, 1, 1, { heading: -1 }), null),
+    ).not.toHaveProperty("heading");
   });
 
   it.each([
@@ -117,25 +117,25 @@ describe("trackingModeFor", () => {
 
   it("stays moving at 4:59 within the radius", () => {
     const now = T0 + STATIONARY_AFTER_MS - 1000;
-    expect(trackingModeFor([still(0), still(60_000), still(now - T0)], now)).toBe(
-      "moving",
-    );
+    expect(
+      trackingModeFor([still(0), still(60_000), still(now - T0)], now),
+    ).toBe("moving");
   });
 
   it("turns stationary at 5:00 within the radius", () => {
     const now = T0 + STATIONARY_AFTER_MS;
-    expect(trackingModeFor([still(0), still(60_000), still(now - T0)], now)).toBe(
-      "stationary",
-    );
+    expect(
+      trackingModeFor([still(0), still(60_000), still(now - T0)], now),
+    ).toBe("stationary");
   });
 
   it("goes back to moving with a fix outside the radius", () => {
     const now = T0 + STATIONARY_AFTER_MS + 120_000;
     const far = at(now, metresNorth(STATIONARY_RADIUS_M + 30));
 
-    expect(trackingModeFor([still(0), still(STATIONARY_AFTER_MS), far], now)).toBe(
-      "moving",
-    );
+    expect(
+      trackingModeFor([still(0), still(STATIONARY_AFTER_MS), far], now),
+    ).toBe("moving");
   });
 
   it("counts a fix exactly on the radius as still", () => {

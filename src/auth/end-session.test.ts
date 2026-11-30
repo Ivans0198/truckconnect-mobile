@@ -84,7 +84,9 @@ describe("endSession and tracking", () => {
     (Location.stopLocationUpdatesAsync as jest.Mock).mockRejectedValueOnce(
       new Error("boom"),
     );
-    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const log = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     await endSession(null);
 

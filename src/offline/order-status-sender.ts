@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import { isAtOrAfter, tripStepOf } from "@/orders/lifecycle";
 import { fetchOrder, OrderUnavailableError, orderKey } from "@/orders/queries";
 import type { Order } from "@/orders/types";
+import { lastKnownLocation } from "@/tracking/tracking";
 
 import { classifyResult } from "./drain";
 import type { QueuedAction, QueueNotice, SendResult, Sender } from "./types";
@@ -30,6 +31,14 @@ function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
   };
 }
 
+// FR-019: el cambio lleva la última posición conocida, si hay una.
+function statusBody(action: StatusAction) {
+  const location = lastKnownLocation();
+  return location === null
+    ? { status: action.status }
+    : { status: action.status, location };
+}
+
 // Sender de `kind: "order-status"`. Un 4xx definitivo no se descarta a ciegas:
 // si la orden ya está en el estado pedido o más allá (paso repetido), el
 // cambio se da por bueno; si no, el conductor recibe un aviso.
@@ -41,7 +50,7 @@ export function createOrderStatusSender(
     try {
       response = await api.POST("/orders/{id}/status", {
         params: { path: { id: action.orderId } },
-        body: { status: action.status },
+        body: statusBody(action),
       });
     } catch {
       // Un fetch que lanza no llegó al servidor: se lee como falta de red.

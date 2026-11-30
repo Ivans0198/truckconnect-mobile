@@ -7,6 +7,7 @@ import type {
   OrderAcceptance,
 } from "@/fatigue/order-acceptance";
 import type { FatigueState } from "@/fatigue/types";
+import { startTracking } from "@/tracking/tracking";
 
 import {
   classifyResponseFailure,
@@ -67,7 +68,11 @@ async function runStep(
   );
 }
 
-type State = { day: FatigueState; status: OrderStatus };
+type State = {
+  day: FatigueState;
+  status: OrderStatus;
+  orderNumber: string;
+};
 
 // Un fetch que lanza es falta de red: null.
 async function fetchBoth(orderId: string) {
@@ -105,7 +110,13 @@ async function readState(
       ),
     };
   }
-  return { state: { day: fatigue.data.state, status: order.data.status } };
+  return {
+    state: {
+      day: fatigue.data.state,
+      status: order.data.status,
+      orderNumber: order.data.orderNumber,
+    },
+  };
 }
 
 // "Accept & Start" (research R3): hasta tres pasos en orden, cada uno solo si
@@ -116,7 +127,7 @@ export async function acceptAndStart(orderId: string): Promise<AcceptOutcome> {
 
   const read = await readState(orderId);
   if ("outcome" in read) return read.outcome;
-  const { day, status } = read.state;
+  const { day, status, orderNumber } = read.state;
 
   // Ya iba en camino o más allá: otro dispositivo o un reintento lo hizo.
   if (isInProgress(status) && status !== "ACCEPTED") return { kind: "started" };
@@ -144,7 +155,11 @@ export async function acceptAndStart(orderId: string): Promise<AcceptOutcome> {
       body: { status: "EN_ROUTE_PICKUP" },
     }),
   );
-  return failure ?? { kind: "started" };
+  if (failure) return failure;
+  // Sin esperar al hook de las pestañas: la orden ya va en camino. Sin permiso
+  // no pasa nada, la orden ya quedó aceptada (FR-030).
+  await startTracking({ id: orderId, orderNumber });
+  return { kind: "started" };
 }
 
 type AvailabilityInput = {

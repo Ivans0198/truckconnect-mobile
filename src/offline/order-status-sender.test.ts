@@ -176,7 +176,10 @@ describe("order status sender and the last known position (FR-019)", () => {
 
   it("sends the last known position with the change", async () => {
     server.use(
-      http.post(apiUrl("/tracking/location"), () => new HttpResponse(null, { status: 201 })),
+      http.post(
+        apiUrl("/tracking/location"),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
     );
     defineTrackingTask();
     await startTracking({ id: "order-1", orderNumber: "TC-1001" });

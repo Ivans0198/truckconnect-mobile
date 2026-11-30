@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 
 import { apiUrl, server } from "@/test/server";
 import {
+  emitLocations,
   fix as fakeFix,
   setLastKnownPosition,
   setLocationPermission,
@@ -67,7 +68,9 @@ describe("startTracking", () => {
     (Location.startLocationUpdatesAsync as jest.Mock).mockRejectedValueOnce(
       new Error("no foreground service"),
     );
-    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const log = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     await expect(startTracking(ORDER)).resolves.toBeUndefined();
 
@@ -79,13 +82,17 @@ describe("startTracking", () => {
 describe("the mode", () => {
   it("restarts the updates with the stationary options after 5 minutes still", async () => {
     server.use(
-      http.post(apiUrl("/tracking/location"), () => new HttpResponse(null, { status: 201 })),
+      http.post(
+        apiUrl("/tracking/location"),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
     );
     await startTracking(ORDER);
-    const { emitLocations } = await import("@/test/native-doubles");
     const base = Date.UTC(2026, 10, 27, 1, 0);
 
-    await emitLocations(TRACKING_TASK, [{ ...fakeFix(-37.8, 144.9), timestamp: base }]);
+    await emitLocations(TRACKING_TASK, [
+      { ...fakeFix(-37.8, 144.9), timestamp: base },
+    ]);
     expect(Location.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
     await emitLocations(TRACKING_TASK, [
       { ...fakeFix(-37.8, 144.9), timestamp: base + 5 * 60_000 },
@@ -117,7 +124,9 @@ describe("stopTracking", () => {
 
     await stopTracking();
 
-    expect(Location.stopLocationUpdatesAsync).toHaveBeenCalledWith(TRACKING_TASK);
+    expect(Location.stopLocationUpdatesAsync).toHaveBeenCalledWith(
+      TRACKING_TASK,
+    );
     expect(await isTrackingRunning()).toBe(false);
     expect(await readPending()).toBeNull();
     expect(useTrackingState.getState().orderNumber).toBeNull();
@@ -136,10 +145,12 @@ describe("lastKnownLocation", () => {
 
   it("is the newest fix the task received", async () => {
     server.use(
-      http.post(apiUrl("/tracking/location"), () => new HttpResponse(null, { status: 201 })),
+      http.post(
+        apiUrl("/tracking/location"),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
     );
     await startTracking(ORDER);
-    const { emitLocations } = await import("@/test/native-doubles");
 
     await emitLocations(TRACKING_TASK, [fakeFix(-37.8, 144.9)]);
 
@@ -148,10 +159,12 @@ describe("lastKnownLocation", () => {
 
   it("falls back to nothing when tracking was stopped", async () => {
     server.use(
-      http.post(apiUrl("/tracking/location"), () => new HttpResponse(null, { status: 201 })),
+      http.post(
+        apiUrl("/tracking/location"),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
     );
     await startTracking(ORDER);
-    const { emitLocations } = await import("@/test/native-doubles");
     await emitLocations(TRACKING_TASK, [fakeFix(-37.8, 144.9)]);
 
     await stopTracking();

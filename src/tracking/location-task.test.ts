@@ -5,6 +5,7 @@ import {
   emitLocations,
   fix as fakeFix,
   setBatteryLevel,
+  state,
   type FakeFix,
 } from "@/test/native-doubles";
 
@@ -36,7 +37,9 @@ function serveTracking(status = 201): Served {
 }
 
 function goOffline(): void {
-  server.use(http.post(apiUrl("/tracking/location"), () => HttpResponse.error()));
+  server.use(
+    http.post(apiUrl("/tracking/location"), () => HttpResponse.error()),
+  );
 }
 
 beforeEach(async () => {
@@ -107,7 +110,9 @@ describe("the tracking task", () => {
 
   it("logs a 4xx and does not keep it for a retry", async () => {
     serveTracking(422);
-    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const log = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     await emitLocations(TRACKING_TASK, [fixAt(0)]);
 
@@ -127,8 +132,9 @@ describe("the tracking task", () => {
 
   it("ignores an empty delivery and a delivery with an error", async () => {
     const served = serveTracking();
-    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
-    const { state } = await import("@/test/native-doubles");
+    const log = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     await emitLocations(TRACKING_TASK, []);
     await state.tasks.get(TRACKING_TASK)?.({

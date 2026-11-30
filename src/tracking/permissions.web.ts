@@ -8,3 +8,7 @@ export function getLocationPermission(): Promise<LocationPermission> {
 export function requestLocationPermissions(): Promise<LocationPermission> {
   return Promise.resolve("unavailable");
 }
+
+export function getBackgroundPermission(): Promise<LocationPermission> {
+  return Promise.resolve("unavailable");
+}
