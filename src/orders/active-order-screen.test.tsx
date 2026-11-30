@@ -28,8 +28,10 @@ import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 
 import { QUEUE_RETRY_BASE_MS } from "@/offline/drain";
+import { useQueueStore } from "@/offline/queue-store";
 
 import { ActiveOrderScreen } from "./active-order-screen";
+import { NEXT_STEP_LOCK_MS } from "./next-step-button";
 import * as links from "./open-links";
 import type { Eta, Order } from "./types";
 
@@ -78,6 +80,12 @@ async function renderScreen(orderId: string): Promise<void> {
     </>,
   );
 }
+
+// El botón descansa tras cada toque; esto deja pasar ese descanso.
+const restButton = () =>
+  act(() => {
+    jest.advanceTimersByTime(NEXT_STEP_LOCK_MS);
+  });
 
 const nextButton = (name: string | RegExp) =>
   screen.findByRole("button", { name });
@@ -146,6 +154,7 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
 
     await fireEvent.press(await nextButton(/Arrived at Pickup/));
     expect(await nextButton("Start Loading")).toBeOnTheScreen();
+    await restButton();
     await fireEvent.press(await nextButton("Start Loading"));
     expect(await nextButton("Depart to Delivery")).toBeOnTheScreen();
 
@@ -158,6 +167,47 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
     await fireEvent.press(await nextButton("Complete delivery"));
 
     expect(mockPush).toHaveBeenCalledWith(`/orders/${atDeliveryOrder.id}/pod`);
+  });
+});
+
+describe("ActiveOrderScreen: the rest after each step", () => {
+  // Sin señal: el cambio se queda en la cola y se puede contar.
+  const queuedStatuses = () =>
+    useQueueStore.getState().actions.map((action) => action.status);
+
+  beforeEach(async () => {
+    serveOrder(enRoutePickupOrder);
+    serveEta(null);
+    await renderScreen(enRoutePickupOrder.id);
+    await nextButton(/Arrived at Pickup/);
+    await act(async () => onlineManager.setOnline(false));
+  });
+
+  it("queues one change when the button is tapped twice 300 ms apart", async () => {
+    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    await fireEvent.press(await nextButton("Start Loading"));
+
+    expect(queuedStatuses()).toEqual(["AT_PICKUP"]);
+  });
+
+  it("shows the button as disabled during the rest, without a misleading label", async () => {
+    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+
+    const button = await nextButton("Start Loading");
+    expect(button).toBeDisabled();
+    expect(button).toHaveProp("accessibilityLabel", "Start Loading");
+  });
+
+  it("queues the next change when the tap comes after the rest", async () => {
+    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await restButton();
+    expect(await nextButton("Start Loading")).toBeEnabled();
+    await fireEvent.press(await nextButton("Start Loading"));
+
+    expect(queuedStatuses()).toEqual(["AT_PICKUP", "LOADING"]);
   });
 });
 
@@ -450,6 +500,7 @@ describe("ActiveOrderScreen: without signal", () => {
     expect(screen.getByText("At pickup")).toBeOnTheScreen();
     expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
     expect(screen.getByText("1 change")).toBeOnTheScreen();
+    await restButton();
     await fireEvent.press(await nextButton("Start Loading"));
     expect(await screen.findByText("2 changes")).toBeOnTheScreen();
   });
@@ -461,6 +512,7 @@ describe("ActiveOrderScreen: without signal", () => {
     await nextButton(/Arrived at Pickup/);
     await goOffline();
     await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await restButton();
     await fireEvent.press(await nextButton("Start Loading"));
     expect(sent).toEqual([]);
 
@@ -602,6 +654,7 @@ describe("ActiveOrderScreen: without signal", () => {
     await goOffline();
 
     await fireEvent.press(await nextButton("Arrived at Delivery"));
+    await restButton();
     await fireEvent.press(await nextButton("Complete delivery"));
 
     expect(mockPush).toHaveBeenCalledWith(`/orders/${inTransitOrder.id}/pod`);
