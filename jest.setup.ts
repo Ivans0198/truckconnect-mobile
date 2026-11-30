@@ -81,4 +81,7 @@ beforeEach(() => {
   jest
     .requireActual("@/offline/queue-store")
     .useQueueStore.setState({ actions: [], notices: [] });
+  jest.requireActual("@/pod/draft-store").usePodDraftStore.setState({
+    drafts: {},
+  });
 });
