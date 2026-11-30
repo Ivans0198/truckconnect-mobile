@@ -47,7 +47,8 @@ jest.mock(
   () => jest.requireActual("react-native-safe-area-context/jest/mock").default,
 );
 
-// expo-location, expo-task-manager, expo-battery y expo-network son nativos.
+// expo-location, expo-task-manager, expo-battery, expo-network y expo-camera
+// son nativos.
 // Los dobles viven en src/test/native-doubles.ts; cada test cambia permisos,
 // posiciones y red desde allí, y esto los devuelve al estado de partida.
 jest.mock("expo-location", () =>
@@ -61,6 +62,9 @@ jest.mock("expo-battery", () =>
 );
 jest.mock("expo-network", () =>
   jest.requireActual("@/test/native-doubles").createNetworkDouble(),
+);
+jest.mock("expo-camera", () =>
+  jest.requireActual("@/test/native-doubles").createCameraDouble(),
 );
 afterEach(() => {
   jest.requireActual("@/test/native-doubles").resetNativeDoubles();

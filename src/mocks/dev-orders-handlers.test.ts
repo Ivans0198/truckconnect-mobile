@@ -177,4 +177,109 @@ describe("dev orders handlers", () => {
 
     expect(response.status).toBe(201);
   });
+  describe("proof of delivery", () => {
+    const STATUSES = [
+      "EN_ROUTE_PICKUP",
+      "AT_PICKUP",
+      "LOADING",
+      "IN_TRANSIT",
+      "AT_DELIVERY",
+    ];
+
+    async function orderAtDelivery(fetch: typeof globalThis.fetch) {
+      const [first] = (await listOrders(fetch)).items;
+      const id = first!.id;
+      await fetch(`${TEST_API_URL}/orders/${id}/accept`, post());
+      for (const status of STATUSES) {
+        await fetch(`${TEST_API_URL}/orders/${id}/status`, post({ status }));
+      }
+      return id;
+    }
+
+    const requestUrl = (
+      fetch: typeof globalThis.fetch,
+      id: string,
+      asset: "photo" | "signature",
+    ) =>
+      fetch(
+        `${TEST_API_URL}/orders/${id}/pod/upload-url`,
+        post({ asset, mimeType: "image/jpeg", fileSizeBytes: 1000 }),
+      );
+
+    it("answers an upload URL served by the same mock, and its PUT with 200", async () => {
+      const fetch = createFetch();
+      const id = await orderAtDelivery(fetch);
+
+      const response = await requestUrl(fetch, id, "photo");
+      const body = await response.json();
+      const put = await fetch(body.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "image/jpeg" },
+        body: "bytes",
+      });
+
+      expect(response.status).toBe(201);
+      expect(body.uploadUrl.startsWith(TEST_API_URL)).toBe(true);
+      expect(body.fileKey).toEqual(expect.any(String));
+      expect(body.expiresInSeconds).toBeGreaterThan(0);
+      expect(put.status).toBe(200);
+    });
+
+    it("answers 404 for the upload URL of an unknown order", async () => {
+      const response = await requestUrl(createFetch(), "nope", "photo");
+
+      expect(response.status).toBe(404);
+    });
+
+    it("leaves the order DELIVERED with its pod when the POD is registered", async () => {
+      const fetch = createFetch();
+      const id = await orderAtDelivery(fetch);
+      const photo = await (await requestUrl(fetch, id, "photo")).json();
+      const signature = await (await requestUrl(fetch, id, "signature")).json();
+
+      const registered = await fetch(
+        `${TEST_API_URL}/orders/${id}/pod`,
+        post({
+          photoKey: photo.fileKey,
+          signatureKey: signature.fileKey,
+          signedByName: "Pat Receiving",
+          signedByRole: "Dock manager",
+          notes: "Left at the dock",
+        }),
+      );
+      const order = (await registered.json()) as Order;
+      const reread = (await (
+        await fetch(`${TEST_API_URL}/orders/${id}`)
+      ).json()) as Order;
+
+      expect(registered.status).toBe(200);
+      expect(order.status).toBe("DELIVERED");
+      expect(order.pod?.signedByName).toBe("Pat Receiving");
+      expect(order.pod?.signedByRole).toBe("Dock manager");
+      expect(order.pod?.notes).toBe("Left at the dock");
+      expect(reread.status).toBe("DELIVERED");
+      expect(reread.pod?.id).toBe(order.pod?.id);
+    });
+
+    it("answers 400 when the order is not at delivery or the body is incomplete", async () => {
+      const fetch = createFetch();
+      const [first] = (await listOrders(fetch)).items;
+      const url = `${TEST_API_URL}/orders/${first!.id}/pod`;
+      const full = {
+        photoKey: "a",
+        signatureKey: "b",
+        signedByName: "Pat",
+      };
+
+      const early = await fetch(url, post(full));
+      const id = await orderAtDelivery(fetch);
+      const incomplete = await fetch(
+        `${TEST_API_URL}/orders/${id}/pod`,
+        post({ photoKey: "a" }),
+      );
+
+      expect(early.status).toBe(400);
+      expect(incomplete.status).toBe(400);
+    });
+  });
 });
