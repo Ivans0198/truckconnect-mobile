@@ -7,7 +7,12 @@ import {
   TRACKING_TASK,
   type Fix,
 } from "./fixes";
-import { clearPending, writePending } from "./pending-fix";
+import {
+  clearPendingUpTo,
+  noteCapture,
+  readNewestCapture,
+  writePending,
+} from "./pending-fix";
 import { sendLocation } from "./send-location";
 import { isTrackingRunning, noteDelivery } from "./tracking";
 
@@ -33,13 +38,19 @@ async function handleDelivery({ data, error }: TaskBody): Promise<void> {
   const latest = pickLatestFix(locations);
   if (latest === null) return;
 
+  // Una entrega más vieja que otra ya manejada no se manda.
+  const newest = await readNewestCapture();
+  if (newest !== null && latest.timestamp < newest) return;
+  await noteCapture(latest.timestamp);
+
   const payload = toLocationPayload(latest, await batteryLevel());
   const result = await sendLocation(payload);
   if (result === "retry") {
     // Un envío que falla justo cuando el seguimiento paró no se guarda.
-    if (await isTrackingRunning()) await writePending(payload);
+    if (await isTrackingRunning())
+      await writePending(payload, latest.timestamp);
   } else {
-    await clearPending();
+    await clearPendingUpTo(latest.timestamp);
   }
   await noteDelivery(locations, { fix: latest, payload });
 }

@@ -64,7 +64,7 @@ describe("endSession and tracking", () => {
   });
 
   it("stops the tracking and drops the pending fix before it deletes the session", async () => {
-    await writePending({ lat: 1, lng: 2 });
+    await writePending({ lat: 1, lng: 2 }, 1_000);
     let tokensWhenStopped: unknown = "not read";
     (Location.stopLocationUpdatesAsync as jest.Mock).mockImplementationOnce(
       async () => {

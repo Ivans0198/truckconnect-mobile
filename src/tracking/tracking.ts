@@ -12,7 +12,12 @@ import {
   type LocationPayload,
   type TrackingMode,
 } from "./fixes";
-import { clearPending, readPending } from "./pending-fix";
+import {
+  clearPendingUpTo,
+  readNewestCapture,
+  readPending,
+  resetPendingState,
+} from "./pending-fix";
 import { sendLocation } from "./send-location";
 import { useTrackingState } from "./tracking-state";
 
@@ -47,8 +52,12 @@ export async function isTrackingRunning(): Promise<boolean> {
 async function flushPending(): Promise<void> {
   const pending = await readPending();
   if (pending === null || !(await isTrackingRunning())) return;
-  const result = await sendLocation(pending);
-  if (result !== "retry") await clearPending();
+  const newest = await readNewestCapture();
+  if (newest === null || pending.capturedAt >= newest) {
+    const result = await sendLocation(pending.payload);
+    if (result === "retry") return;
+  }
+  await clearPendingUpTo(pending.capturedAt);
 }
 
 function listenForNetwork(): void {
@@ -97,7 +106,7 @@ export async function stopTracking(): Promise<void> {
     console.error("Location tracking could not stop", error);
   }
   try {
-    await clearPending();
+    await resetPendingState();
   } catch (error) {
     console.error("The pending location could not be dropped", error);
   }

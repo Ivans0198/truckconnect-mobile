@@ -25,6 +25,7 @@ import { useTrackingState } from "./tracking-state";
 import { readPending, writePending } from "./pending-fix";
 
 const ORDER = { id: "order-1", orderNumber: "TC-1001" };
+const BASE = Date.UTC(2026, 10, 27, 1, 0);
 
 beforeEach(async () => {
   await stopTracking();
@@ -120,7 +121,7 @@ describe("the mode", () => {
 describe("stopTracking", () => {
   it("stops the updates, clears the notice and drops the pending fix", async () => {
     await startTracking(ORDER);
-    await writePending({ lat: 1, lng: 2 });
+    await writePending({ lat: 1, lng: 2 }, 1_000);
 
     await stopTracking();
 
@@ -183,13 +184,52 @@ describe("when the network comes back", () => {
       }),
     );
     await startTracking(ORDER);
-    await writePending({ lat: -37.8, lng: 144.9 });
+    await writePending({ lat: -37.8, lng: 144.9 }, 1_000);
 
     setNetwork({ isConnected: true, isInternetReachable: true });
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(bodies).toEqual([{ lat: -37.8, lng: 144.9 }]);
     expect(await readPending()).toBeNull();
+  });
+
+  it("does not send a pending fix older than a newer one the system delivered", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(apiUrl("/tracking/location"), async ({ request }) => {
+        bodies.push(await request.json());
+        return new HttpResponse(null, { status: 201 });
+      }),
+    );
+    await startTracking(ORDER);
+    await writePending({ lat: -37.1, lng: 144.1 }, BASE + 10_000);
+    await emitLocations(TRACKING_TASK, [
+      { ...fakeFix(-37.2, 144.2), timestamp: BASE + 20_000 },
+    ]);
+    bodies.length = 0;
+    await writePending({ lat: -37.1, lng: 144.1 }, BASE + 10_000);
+
+    setNetwork({ isConnected: true, isInternetReachable: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(bodies).toEqual([]);
+    expect(await readPending()).toBeNull();
+  });
+
+  it("keeps a newer pending fix that arrived while an older one was being sent", async () => {
+    server.use(
+      http.post(apiUrl("/tracking/location"), async () => {
+        await writePending({ lat: -37.5, lng: 144.5 }, BASE + 30_000);
+        return new HttpResponse(null, { status: 201 });
+      }),
+    );
+    await startTracking(ORDER);
+    await writePending({ lat: -37.1, lng: 144.1 }, BASE + 10_000);
+
+    setNetwork({ isConnected: true, isInternetReachable: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(await readPending()).toMatchObject({ capturedAt: BASE + 30_000 });
   });
 
   it("stops listening when tracking stops", async () => {

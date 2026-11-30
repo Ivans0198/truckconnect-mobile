@@ -84,7 +84,10 @@ describe("the tracking task", () => {
     await emitLocations(TRACKING_TASK, [fixAt(0, -37.1, 144.1)]);
     await emitLocations(TRACKING_TASK, [fixAt(15_000, -37.2, 144.2)]);
 
-    expect(await readPending()).toMatchObject({ lat: -37.2, lng: 144.2 });
+    expect(await readPending()).toMatchObject({
+      payload: { lat: -37.2, lng: 144.2 },
+      capturedAt: BASE + 15_000,
+    });
   });
 
   it("keeps the fix when the server fails", async () => {
@@ -92,7 +95,7 @@ describe("the tracking task", () => {
 
     await emitLocations(TRACKING_TASK, [fixAt(0)]);
 
-    expect(await readPending()).toMatchObject({ lat: -37.8 });
+    expect(await readPending()).toMatchObject({ payload: { lat: -37.8 } });
   });
 
   it("replaces the pending fix by the next delivery and clears it once sent", async () => {
@@ -106,6 +109,17 @@ describe("the tracking task", () => {
       expect.objectContaining({ lat: -37.2, lng: 144.2 }),
     ]);
     expect(await readPending()).toBeNull();
+  });
+
+  it("does not send a delivery older than one already handled", async () => {
+    const served = serveTracking();
+    await emitLocations(TRACKING_TASK, [fixAt(60_000, -37.6, 144.6)]);
+
+    await emitLocations(TRACKING_TASK, [fixAt(30_000, -37.3, 144.3)]);
+
+    expect(served.bodies).toEqual([
+      expect.objectContaining({ lat: -37.6, lng: 144.6 }),
+    ]);
   });
 
   it("logs a 4xx and does not keep it for a retry", async () => {
