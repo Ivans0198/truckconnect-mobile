@@ -76,8 +76,8 @@ env:
     visible: "TruckConnect tracking"
     timeout: 15000
 - assertVisible: "Order TC-2001"
-- back
-- launchApp
+# Tocar la notificación devuelve la app al frente sin reiniciarla.
+- tapOn: "TruckConnect tracking"
 - extendedWaitUntil:
     visible: "Active order"
     timeout: 15000
