@@ -1,9 +1,10 @@
 # Paso 1 del POD: lleva la orden de prueba TC-2001 hasta AT_DELIVERY, toca
 # "Complete delivery", ve la explicación de la cámara, concede el permiso del
 # sistema, captura con la cámara virtual del emulador, toca "Use photo" y
-# llega al paso 2 (firma), firma, escribe el nombre y llega al paso 3. El pie "Tap to capture" queda sobre la barra
-# de navegación de Android (área segura inferior); en CI lo tapaba. Es lo único que Playwright no puede probar:
-# el permiso y la cámara son nativos.
+# llega al paso 2 (firma), firma, escribe el nombre y llega al paso 3. El pie
+# "Tap to capture" queda sobre la barra de navegación de Android (área segura
+# inferior); en CI lo tapaba. Es lo único que Playwright no puede probar: el
+# permiso y la cámara son nativos.
 #
 # Corre con `pnpm e2e:android` (emulador con la cámara trasera en
 # "VirtualScene" o "Webcam0", dev build instalado con `pnpm android` DESPUES
