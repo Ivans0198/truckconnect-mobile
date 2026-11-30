@@ -23,3 +23,10 @@ export async function requestLocationPermissions(): Promise<LocationPermission> 
     return "denied";
   }
 }
+
+// El permiso que decide si el seguimiento puede correr con la app en segundo
+// plano. Lo lee la fila de Profile y el aviso de la orden activa.
+export async function getBackgroundPermission(): Promise<LocationPermission> {
+  const { status } = await Location.getBackgroundPermissionsAsync();
+  return status;
+}

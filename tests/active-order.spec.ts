@@ -9,6 +9,7 @@ import {
   mockDriverLogin,
   mockEmptyLists,
   mockWorkingFatigue,
+  setWebTracking,
   signInAsDriver,
   viewports,
 } from "./support/app";
@@ -220,6 +221,43 @@ for (const vp of viewports) {
       expect(box).not.toBeNull();
       // Una sola línea: el alto no pasa de una línea de texto.
       expect(box?.height ?? 0).toBeLessThan(28);
+    });
+
+    test("shows the tracking strip while the location is followed", async ({
+      page,
+    }) => {
+      await setWebTracking(page, { following: true, permission: "granted" });
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await openActive(page, "o1");
+
+      await expect(page.getByText("TruckConnect tracking")).toBeVisible();
+      await expect(page.getByText("Order TC-2026-00342")).toBeVisible();
+      await expect(page.getByText("Location isn't being shared")).toBeHidden();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-tracking-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the notice when the location permission is denied", async ({
+      page,
+    }) => {
+      await setWebTracking(page, { following: false, permission: "denied" });
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await openActive(page, "o1");
+
+      await expect(page.getByText("Location isn't being shared")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Open settings" }),
+      ).toBeVisible();
+      await expect(page.getByText("TruckConnect tracking")).toBeHidden();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-location-denied-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
     });
 
     test("at delivery with Complete delivery", async ({ page }) => {

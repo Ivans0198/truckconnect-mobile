@@ -107,6 +107,10 @@ for (const vp of viewports) {
       await expect(
         page.getByText("TruckConnect Driver · v0.1.0"),
       ).toBeVisible();
+      await expect(page.getByText("Preferences")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Background location, Off" }),
+      ).toBeVisible();
       await expectFullPageScreenshot(page, `profile-full-${vp.name}.png`);
       await expectNoAxeViolations(page);
     });

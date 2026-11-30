@@ -1,0 +1,100 @@
+# La orden en curso con el seguimiento de ubicación: Home ("Your day", "Start
+# Day"), abre TC-2001, la acepta, da el permiso, ve la notificación fija
+# "TruckConnect tracking" y la franja de la orden activa, y avanza hasta
+# "Complete delivery". Es lo único que Playwright no puede probar: el servicio
+# en primer plano, la notificación y el permiso de segundo plano son nativos.
+#
+# Corre con `pnpm e2e:android` (emulador, dev build NUEVO instalado con
+# `pnpm android`: la US5 cambió app.json y trae expo-location y
+# expo-task-manager nativos; Metro corriendo con `pnpm start`). Sin
+# EXPO_PUBLIC_API_URL los mocks de src/mocks dan las órdenes de hoy y aceptan
+# los cambios de estado. Fuera del gate a propósito: ver CLAUDE.md → Testing
+# layers. No se ha corrido en un emulador desde esta rama.
+appId: au.com.truckconnect.driver
+env:
+  DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: unset
+- extendedWaitUntil:
+    visible: "Development Build"
+    timeout: 60000
+- openLink: ${DEV_CLIENT_LINK}
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 180000
+- tapOn: "Email"
+- inputText: driver@truckconnect.test
+- tapOn: "Password"
+- inputText: driver-password
+- hideKeyboard
+- tapOn: "Sign in"
+# Primera aserción: Home con el día sin empezar.
+- extendedWaitUntil:
+    visible: "Your day"
+    timeout: 60000
+- assertVisible: "Start Day"
+- tapOn: ".*TC-2001.*"
+- extendedWaitUntil:
+    visible: "Assigned order"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Starts your day"
+    timeout: 30000
+- tapOn: ".*Accept & Start.*"
+- extendedWaitUntil:
+    visible: "TruckConnect needs your location.*"
+    timeout: 15000
+- tapOn: "Continue"
+- tapOn:
+    text: "While using the app"
+    optional: true
+- runFlow:
+    when:
+      visible: "Allow all the time"
+    commands:
+      - tapOn: "Allow all the time"
+      - back
+- extendedWaitUntil:
+    visible: "Active order"
+    timeout: 30000
+# La franja de la orden activa dice que el seguimiento corre.
+- extendedWaitUntil:
+    visible: "TruckConnect tracking"
+    timeout: 15000
+- assertVisible: "Order TC-2001"
+# La notificación fija del servicio en primer plano. Con la app en segundo
+# plano la franja de la pantalla no se ve: lo que aparece es la notificación.
+- pressKey: Home
+- swipe:
+    start: 50%, 1%
+    end: 50%, 60%
+    duration: 1200
+- extendedWaitUntil:
+    visible: "TruckConnect tracking"
+    timeout: 15000
+- assertVisible: "Order TC-2001"
+# Tocar la notificación devuelve la app al frente sin reiniciarla.
+- tapOn: "TruckConnect tracking"
+- extendedWaitUntil:
+    visible: "Active order"
+    timeout: 15000
+# Avanza todos los pasos hasta el final.
+- tapOn: "Arrived at Pickup"
+- extendedWaitUntil:
+    visible: "Start Loading"
+    timeout: 15000
+- tapOn: "Start Loading"
+- extendedWaitUntil:
+    visible: "Depart to Delivery"
+    timeout: 15000
+- tapOn: "Depart to Delivery"
+- extendedWaitUntil:
+    visible: "Arrived at Delivery"
+    timeout: 15000
+- tapOn: "Arrived at Delivery"
+- extendedWaitUntil:
+    visible: "Complete delivery"
+    timeout: 15000

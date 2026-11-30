@@ -13,4 +13,8 @@ if (__DEV__) {
   }
 }
 
+// La tarea de ubicación se define al cargar el bundle, antes del router: el
+// sistema puede despertarla sin que ninguna pantalla exista.
+require("./src/tracking/location-task");
+
 require("expo-router/entry");

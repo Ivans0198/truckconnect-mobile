@@ -5,6 +5,7 @@ import { useComplianceAttention } from "@/compliance/queries";
 import { useQueueDrain } from "@/offline/use-queue-drain";
 import { TabBar } from "@/navigation/tab-bar";
 import { colors } from "@/theme/tokens";
+import { useTrackingSync } from "@/tracking/use-tracking-sync";
 
 // El valor no se dibuja: la barra propia solo mira si hay badge y pone el punto.
 const ATTENTION_BADGE = "!";
@@ -13,6 +14,8 @@ export default function TabsLayout(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   // La cola manda lo pendiente mientras el conductor está dentro de la app.
   useQueueDrain();
+  // El seguimiento corre mientras haya una orden en curso, no por pantalla.
+  useTrackingSync();
   const needsAttention = (useComplianceAttention()?.attentionCount ?? 0) > 0;
 
   return (

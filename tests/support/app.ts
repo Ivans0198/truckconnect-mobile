@@ -294,3 +294,16 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
     JSON.stringify(results.violations, null, 2),
   ).toEqual([]);
 }
+
+// La web no sigue la posición: fija lo que verían la franja de seguimiento y
+// el aviso de ubicación (src/tracking/web-override.ts). Va antes de cargar.
+export async function setWebTracking(
+  page: Page,
+  state: { following?: boolean; permission?: string },
+): Promise<void> {
+  await page.addInitScript((value) => {
+    (
+      globalThis as unknown as { __truckconnectTracking: unknown }
+    ).__truckconnectTracking = value;
+  }, state);
+}
