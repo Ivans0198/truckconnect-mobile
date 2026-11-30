@@ -9,6 +9,7 @@ import {
 import { summarizeDocuments } from "@/compliance/attention";
 import type { ComplianceDocument } from "@/compliance/types";
 import { COMPLIANCE_NOW, approvedExpiringIn } from "@/test/compliance-fixtures";
+import { withQueryClient } from "@/test/render";
 import { colors, fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
 
 import TabsLayout from "../../app/(tabs)/_layout";
@@ -27,7 +28,8 @@ const summaryFor = (documents: ComplianceDocument[]) =>
 
 const SCREEN = () => null;
 const routes = {
-  "(tabs)/_layout": TabsLayout,
+  // El layout monta la cola offline, que lee la cuenta con Query.
+  "(tabs)/_layout": withQueryClient(TabsLayout),
   "(tabs)/(home)/_layout": HomeLayout,
   "(tabs)/(home)/index": SCREEN,
   "(tabs)/fatigue": SCREEN,

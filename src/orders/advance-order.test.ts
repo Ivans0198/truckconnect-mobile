@@ -1,246 +1,107 @@
-import {
-  QueryClient,
-  QueryClientProvider,
-  onlineManager,
-} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { createElement, type ReactNode } from "react";
 
+import { CURRENT_ACCOUNT_KEY } from "@/auth/use-current-account";
+import { useQueueStore } from "@/offline/queue-store";
+import { driverAccountFixture } from "@/test/auth-fixtures";
 import {
   atPickupOrder,
   enRoutePickupOrder,
   inTransitOrder,
+  loadingOrder,
 } from "@/test/order-fixtures";
 import { apiUrl, server } from "@/test/server";
 
-import { useAdvanceOrder } from "./advance-order";
-import { orderKey } from "./queries";
+import { NOT_SAVED_MESSAGE, useAdvanceOrder } from "./advance-order";
 import type { Order } from "./types";
 
-function setup(order: Order) {
+function setup({ withAccount = true } = {}) {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
       mutations: { gcTime: Infinity },
     },
   });
-  client.setQueryData(orderKey(order.id), order);
+  if (withAccount)
+    client.setQueryData(CURRENT_ACCOUNT_KEY, driverAccountFixture);
   const wrapper = ({ children }: { children: ReactNode }): React.JSX.Element =>
     createElement(QueryClientProvider, { client }, children);
-  return { client, wrapper };
+  return { wrapper };
 }
 
-function serveStatus(
-  respond: (status: string) => Response,
-  sent: string[] = [],
-): string[] {
-  server.use(
-    http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
-      const body = (await request.json()) as { status: string };
-      sent.push(body.status);
-      return respond(body.status);
-    }),
-  );
-  return sent;
-}
-
-afterEach(() => onlineManager.setOnline(true));
+const queued = () => useQueueStore.getState().actions;
 
 describe("useAdvanceOrder", () => {
-  it("posts the status that follows the current one", async () => {
-    const sent = serveStatus((status) =>
-      HttpResponse.json({ ...enRoutePickupOrder, status }),
-    );
-    const { wrapper } = setup(enRoutePickupOrder);
-    const { result } = await renderHook(
-      () => useAdvanceOrder(enRoutePickupOrder),
-      {
-        wrapper,
-      },
-    );
-
-    await act(async () => {
-      result.current.advance();
-    });
-
-    await waitFor(() => expect(result.current.result?.kind).toBe("advanced"));
-    expect(sent).toEqual(["AT_PICKUP"]);
-  });
-
   it.each([
+    [enRoutePickupOrder, "AT_PICKUP"],
     [atPickupOrder, "LOADING"],
+    [loadingOrder, "IN_TRANSIT"],
     [inTransitOrder, "AT_DELIVERY"],
-  ])("moves %s one step", async (order, expected) => {
-    const sent = serveStatus((status) =>
-      HttpResponse.json({ ...order, status }),
+  ] as [Order, string][])(
+    "queues the status that follows %#, for the driver, without calling the back",
+    async (order, expected) => {
+      const { result } = await renderHook(
+        () => useAdvanceOrder(order),
+        setup(),
+      );
+
+      await act(async () => result.current.advance());
+
+      expect(queued()).toHaveLength(1);
+      expect(queued()[0]).toMatchObject({
+        kind: "order-status",
+        orderId: order.id,
+        status: expected,
+        driverId: driverAccountFixture.id,
+        attempts: 0,
+      });
+    },
+  );
+
+  it("queues one change however many times it is tapped before the screen moves on", async () => {
+    const { result } = await renderHook(
+      () => useAdvanceOrder(enRoutePickupOrder),
+      setup(),
     );
-    const { wrapper } = setup(order);
-    const { result } = await renderHook(() => useAdvanceOrder(order), {
-      wrapper,
-    });
 
     await act(async () => {
       result.current.advance();
+      result.current.advance();
     });
 
-    await waitFor(() => expect(result.current.result?.kind).toBe("advanced"));
-    expect(sent).toEqual([expected]);
+    expect(queued()).toHaveLength(1);
   });
 
-  it("does not send a second change while the first is in flight", async () => {
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const sent: string[] = [];
+  it("reads the driver from the server when the account is not cached", async () => {
+    const { result } = await renderHook(
+      () => useAdvanceOrder(enRoutePickupOrder),
+      setup({ withAccount: false }),
+    );
+
+    await act(async () => result.current.advance());
+
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    expect(queued()[0]?.driverId).toBe(driverAccountFixture.id);
+  });
+
+  it("says the change was not saved when the driver cannot be identified", async () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     server.use(
-      http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
-        sent.push(((await request.json()) as { status: string }).status);
-        await gate;
-        return HttpResponse.json({
-          ...enRoutePickupOrder,
-          status: "AT_PICKUP",
-        });
-      }),
-    );
-    const { wrapper } = setup(enRoutePickupOrder);
-    const { result } = await renderHook(
-      () => useAdvanceOrder(enRoutePickupOrder),
-      {
-        wrapper,
-      },
-    );
-
-    await act(async () => {
-      result.current.advance();
-      result.current.advance();
-    });
-    await waitFor(() => expect(result.current.isPending).toBe(true));
-    await act(async () => {
-      result.current.advance();
-      release();
-    });
-
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(sent).toEqual(["AT_PICKUP"]);
-  });
-
-  it("invalidates the orders when the change settles", async () => {
-    serveStatus((status) =>
-      HttpResponse.json({ ...enRoutePickupOrder, status }),
-    );
-    const { client, wrapper } = setup(enRoutePickupOrder);
-    const invalidate = jest.spyOn(client, "invalidateQueries");
-    const { result } = await renderHook(
-      () => useAdvanceOrder(enRoutePickupOrder),
-      {
-        wrapper,
-      },
-    );
-
-    await act(async () => {
-      result.current.advance();
-    });
-
-    await waitFor(() =>
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["orders"] }),
-    );
-  });
-
-  it("puts the order the back returned in the cache, so a tap never repeats a step", async () => {
-    serveStatus((status) =>
-      HttpResponse.json({ ...enRoutePickupOrder, status }),
-    );
-    const { client, wrapper } = setup(enRoutePickupOrder);
-    const { result } = await renderHook(
-      () => useAdvanceOrder(enRoutePickupOrder),
-      {
-        wrapper,
-      },
-    );
-
-    await act(async () => {
-      result.current.advance();
-    });
-
-    await waitFor(() =>
-      expect(
-        client.getQueryData<Order>(orderKey(enRoutePickupOrder.id))?.status,
-      ).toBe("AT_PICKUP"),
-    );
-  });
-
-  it("returns the rejection of a cancelled order for the screen", async () => {
-    serveStatus(() =>
-      HttpResponse.json(
-        { statusCode: 400, message: "Order is cancelled" },
-        { status: 400 },
+      http.get(apiUrl("/auth/me"), () =>
+        HttpResponse.json({ message: "down" }, { status: 500 }),
       ),
     );
-    const { wrapper } = setup(enRoutePickupOrder);
     const { result } = await renderHook(
       () => useAdvanceOrder(enRoutePickupOrder),
-      {
-        wrapper,
-      },
+      setup({ withAccount: false }),
     );
 
-    await act(async () => {
-      result.current.advance();
-    });
+    await act(async () => result.current.advance());
 
-    await waitFor(() =>
-      expect(result.current.result).toEqual({
-        kind: "failed",
-        error: { kind: "rejected", message: "Order is cancelled" },
-      }),
-    );
-  });
-
-  it("says there is no connection without calling the back", async () => {
-    onlineManager.setOnline(false);
-    const sent = serveStatus(() => HttpResponse.json(enRoutePickupOrder));
-    const { wrapper } = setup(enRoutePickupOrder);
-    const { result } = await renderHook(
-      () => useAdvanceOrder(enRoutePickupOrder),
-      {
-        wrapper,
-      },
-    );
-
-    await act(async () => {
-      result.current.advance();
-    });
-
-    await waitFor(() =>
-      expect(result.current.result).toEqual({
-        kind: "failed",
-        error: { kind: "offline" },
-      }),
-    );
-    expect(sent).toEqual([]);
-  });
-
-  it("reads a 429 as try again shortly", async () => {
-    serveStatus(() => new HttpResponse(null, { status: 429 }));
-    const { wrapper } = setup(enRoutePickupOrder);
-    const { result } = await renderHook(
-      () => useAdvanceOrder(enRoutePickupOrder),
-      {
-        wrapper,
-      },
-    );
-
-    await act(async () => {
-      result.current.advance();
-    });
-
-    await waitFor(() =>
-      expect(result.current.result).toEqual({
-        kind: "failed",
-        error: { kind: "rate-limited" },
-      }),
-    );
+    await waitFor(() => expect(result.current.failure).toBe(NOT_SAVED_MESSAGE));
+    expect(queued()).toEqual([]);
+    logged.mockRestore();
   });
 });

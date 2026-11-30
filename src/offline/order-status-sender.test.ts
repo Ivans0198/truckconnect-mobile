@@ -89,9 +89,7 @@ describe("order status sender", () => {
       HttpResponse.json({ message: "Order is cancelled" }, { status: 400 }),
     );
     server.use(
-      http.get(apiUrl("/orders/:id"), () =>
-        HttpResponse.json(cancelledOrder),
-      ),
+      http.get(apiUrl("/orders/:id"), () => HttpResponse.json(cancelledOrder)),
     );
 
     const result = await setup().send(action());

@@ -14,6 +14,7 @@ import {
 } from "@/theme/tokens";
 
 import { tripStepOf } from "./lifecycle";
+import { PENDING_SYNC_LABEL, PendingSyncBadge } from "./pending-sync-badge";
 import type { OrderBadge, TodayOrder } from "./today";
 
 type BadgeLook = { background: string; text: string; dot: string | null };
@@ -105,7 +106,7 @@ export function OrderCard({
   entry,
   onPress,
 }: OrderCardProps): React.JSX.Element {
-  const { order, badge } = entry;
+  const { order, badge, hasPendingSync } = entry;
   const look = BADGE_LOOKS[badge];
   const label = badgeLabelOf(entry);
   const time = formatMelbourneTime(order.pickupWindowStart);
@@ -117,7 +118,7 @@ export function OrderCard({
     <Pressable
       testID={`order-card-${order.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${order.orderNumber}, ${label}, pickup at ${time} in ${order.pickupSuburb}, delivery in ${order.deliverySuburb}`}
+      accessibilityLabel={`${order.orderNumber}, ${label}${hasPendingSync ? `, ${PENDING_SYNC_LABEL}` : ""}, pickup at ${time} in ${order.pickupSuburb}, delivery in ${order.deliverySuburb}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
@@ -132,6 +133,7 @@ export function OrderCard({
             </Text>
           </View>
           <Text style={styles.number}>{order.orderNumber}</Text>
+          {hasPendingSync ? <PendingSyncBadge /> : null}
         </View>
         <Text style={styles.time}>{time}</Text>
       </View>

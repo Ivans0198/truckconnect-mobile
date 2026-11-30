@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -64,7 +64,10 @@ function newActionId(): string {
 
 // Encola el cambio en el teléfono. Los disparadores del drenado (hook) ven
 // el cambio en el store y mandan si hay red.
-export function enqueue(payload: QueuedPayload, driverId: string): QueuedAction {
+export function enqueue(
+  payload: QueuedPayload,
+  driverId: string,
+): QueuedAction {
   const action: QueuedAction = {
     ...payload,
     id: newActionId(),
@@ -78,24 +81,23 @@ export function enqueue(payload: QueuedPayload, driverId: string): QueuedAction 
 
 // La cola se lee del archivo antes de montar las pestañas (contrato, regla 6).
 export function useQueueHydrated(): boolean {
-  const [isHydrated, setIsHydrated] = useState(
-    useQueueStore.persist.hasHydrated(),
+  return useSyncExternalStore(
+    (onChange) => useQueueStore.persist.onFinishHydration(onChange),
+    () => useQueueStore.persist.hasHydrated(),
   );
-  useEffect(() => {
-    if (useQueueStore.persist.hasHydrated()) {
-      setIsHydrated(true);
-      return undefined;
-    }
-    return useQueueStore.persist.onFinishHydration(() => setIsHydrated(true));
-  }, []);
-  return isHydrated;
 }
 
-export function usePendingActions(driverId: string | undefined): QueuedAction[] {
+export function usePendingActions(
+  driverId: string | undefined,
+): QueuedAction[] {
   const actions = useQueueStore((s) => s.actions);
-  return driverId === undefined
-    ? []
-    : actions.filter((action) => action.driverId === driverId);
+  return useMemo(
+    () =>
+      driverId === undefined
+        ? []
+        : actions.filter((action) => action.driverId === driverId),
+    [actions, driverId],
+  );
 }
 
 export function usePendingCount(driverId: string | undefined): number {

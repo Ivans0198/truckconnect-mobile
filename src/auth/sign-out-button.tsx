@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { usePendingCount } from "@/offline/queue-store";
+import { formatChangeCount } from "@/orders/pending-sync-badge";
 import { ConfirmDialog } from "@/ui/confirm-dialog";
 import {
   colors,
@@ -14,6 +16,7 @@ import {
 } from "@/theme/tokens";
 
 import { signOut } from "./sign-out";
+import { useCurrentAccount } from "./use-current-account";
 
 // Heroicon del botón de 14_driver_profile.html.
 const LOGOUT_ICON_PATH =
@@ -21,8 +24,14 @@ const LOGOUT_ICON_PATH =
 const ICON_SIZE = 20;
 const ICON_STROKE_WIDTH = 2;
 
+function unsyncedMessage(count: number): string {
+  const verb = count === 1 ? "hasn't" : "haven't";
+  return `${formatChangeCount(count)} ${verb} synced yet. They stay on this phone and are sent when you sign in again.`;
+}
+
 export function SignOutButton(): React.JSX.Element {
   const [isConfirming, setIsConfirming] = useState(false);
+  const pendingCount = usePendingCount(useCurrentAccount().data?.id);
 
   const confirm = (): void => {
     setIsConfirming(false);
@@ -55,6 +64,7 @@ export function SignOutButton(): React.JSX.Element {
       <ConfirmDialog
         visible={isConfirming}
         title="Log out?"
+        message={pendingCount === 0 ? undefined : unsyncedMessage(pendingCount)}
         confirmLabel="Log out"
         cancelLabel="Cancel"
         onConfirm={confirm}

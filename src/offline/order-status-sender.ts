@@ -15,7 +15,8 @@ function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
     return {
       orderId: action.orderId,
       orderNumber: action.orderId,
-      message: "This order is no longer available. Your last changes were not sent.",
+      message:
+        "This order is no longer available. Your last changes were not sent.",
     };
   }
   const reason =

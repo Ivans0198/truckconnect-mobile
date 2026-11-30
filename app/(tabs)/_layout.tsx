@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useComplianceAttention } from "@/compliance/queries";
+import { useQueueDrain } from "@/offline/use-queue-drain";
 import { TabBar } from "@/navigation/tab-bar";
 import { colors } from "@/theme/tokens";
 
@@ -10,6 +11,8 @@ const ATTENTION_BADGE = "!";
 
 export default function TabsLayout(): React.JSX.Element {
   const insets = useSafeAreaInsets();
+  // La cola manda lo pendiente mientras el conductor está dentro de la app.
+  useQueueDrain();
   const needsAttention = (useComplianceAttention()?.attentionCount ?? 0) > 0;
 
   return (

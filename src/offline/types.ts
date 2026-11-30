@@ -24,7 +24,9 @@ export type QueueNotice = {
 
 // Lo que el drenador entiende de cada envío.
 export type SendResult =
-  { kind: "done" } | { kind: "retry" } | { kind: "rejected"; notice: QueueNotice };
+  | { kind: "done" }
+  | { kind: "retry" }
+  | { kind: "rejected"; notice: QueueNotice };
 
 export type Sender<K extends QueuedPayload["kind"]> = (
   action: Extract<QueuedAction, { kind: K }>,

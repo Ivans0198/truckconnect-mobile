@@ -74,3 +74,11 @@ jest.mock("expo-file-system", () =>
 afterEach(() => {
   jest.requireActual("@/test/file-system-double").resetFileSystemDouble();
 });
+
+// La cola offline es un store global: cada test arranca con ella vacía, antes
+// de montar nada (así ninguna pantalla vea el cambio fuera de act).
+beforeEach(() => {
+  jest
+    .requireActual("@/offline/queue-store")
+    .useQueueStore.setState({ actions: [], notices: [] });
+});

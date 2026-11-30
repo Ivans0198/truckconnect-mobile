@@ -14,48 +14,39 @@ import {
 const ARROW_PATH = "M14 5l7 7m0 0l-7 7m7-7H3";
 const ARROW_SIZE = 24;
 const ARROW_STROKE = 2.5;
-const BUSY_LABEL = "Updating...";
 
 type NextStepButtonProps = {
   label: string;
-  isBusy: boolean;
   onPress: () => void;
 };
 
-// El botón verde grande del mockup 03. Mientras el cambio viaja no acepta otro
-// toque y lo dice en texto, no solo con el color.
+// El botón verde grande del mockup 03. El cambio se guarda en el teléfono al
+// instante, así que no tiene estado de espera.
 export function NextStepButton({
   label,
-  isBusy,
   onPress,
 }: NextStepButtonProps): React.JSX.Element {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ busy: isBusy }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        (pressed || isBusy) && styles.dimmed,
-      ]}
+      style={({ pressed }) => [styles.button, pressed && styles.dimmed]}
     >
       <View>
         <Text style={styles.kicker}>Next step</Text>
-        <Text style={styles.label}>{isBusy ? BUSY_LABEL : label}</Text>
+        <Text style={styles.label}>{label}</Text>
       </View>
-      {isBusy ? null : (
-        <Svg width={ARROW_SIZE} height={ARROW_SIZE} viewBox="0 0 24 24">
-          <Path
-            d={ARROW_PATH}
-            fill="none"
-            stroke={colors.onPrimary}
-            strokeWidth={ARROW_STROKE}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </Svg>
-      )}
+      <Svg width={ARROW_SIZE} height={ARROW_SIZE} viewBox="0 0 24 24">
+        <Path
+          d={ARROW_PATH}
+          fill="none"
+          stroke={colors.onPrimary}
+          strokeWidth={ARROW_STROKE}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
     </Pressable>
   );
 }

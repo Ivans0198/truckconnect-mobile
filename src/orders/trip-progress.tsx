@@ -8,10 +8,14 @@ import {
   fontSize,
   palette,
   radius,
+  semantic,
   spacing,
 } from "@/theme/tokens";
 
+import type { PendingStep } from "@/offline/pending";
+
 import { TRIP_STEPS } from "./lifecycle";
+import { PENDING_SYNC_LABEL } from "./pending-sync-badge";
 import type { OrderEvent, OrderStatus } from "./types";
 
 type ProgressStep = { status: OrderStatus | "COMPLETE"; label: string };
@@ -37,22 +41,34 @@ type TripProgressProps = {
   status: OrderStatus;
   events: readonly OrderEvent[];
   acceptedAt: string | null;
+  // Los pasos que el teléfono guardó y el back todavía no tiene: su hora es la
+  // del toque (FR-023a). Al sincronizar, manda la del evento del back.
+  pendingSteps?: readonly PendingStep[];
 };
+
+type StepTime = { text: string; isPending: boolean };
 
 // La hora más reciente en que la orden pasó a `status`, o null si no hay evento.
 function timeOf(
   status: ProgressStep["status"],
   events: readonly OrderEvent[],
   acceptedAt: string | null,
-): string | null {
+  pendingSteps: readonly PendingStep[],
+): StepTime | null {
+  const tapped = pendingSteps.find((step) => step.status === status);
+  if (tapped !== undefined) {
+    return { text: formatMelbourneTime(tapped.tappedAt), isPending: true };
+  }
   const reached = events
     .filter((event) => event.toStatus === status)
     .map((event) => event.createdAt)
     .sort()
     .at(-1);
-  if (reached !== undefined) return formatMelbourneTime(reached);
+  if (reached !== undefined) {
+    return { text: formatMelbourneTime(reached), isPending: false };
+  }
   if (status === "ACCEPTED" && acceptedAt !== null) {
-    return formatMelbourneTime(acceptedAt);
+    return { text: formatMelbourneTime(acceptedAt), isPending: false };
   }
   return null;
 }
@@ -69,15 +85,18 @@ function stateOf(step: ProgressStep, current: OrderStatus): StepState {
 function spokenLabel(
   label: string,
   state: StepState,
-  time: string | null,
+  time: StepTime | null,
 ): string {
+  const pending = time?.isPending ? `, ${PENDING_SYNC_LABEL}` : "";
   switch (state) {
     case "done":
-      return time === null ? `${label}, done` : `${label}, done at ${time}`;
+      return time === null
+        ? `${label}, done`
+        : `${label}, done at ${time.text}${pending}`;
     case "current":
       return time === null
         ? `${label}, current step`
-        : `${label}, current step, since ${time}`;
+        : `${label}, current step, since ${time.text}${pending}`;
     case "todo":
       return `${label}, to do`;
   }
@@ -87,6 +106,7 @@ export function TripProgress({
   status,
   events,
   acceptedAt,
+  pendingSteps = [],
 }: TripProgressProps): React.JSX.Element {
   return (
     <View style={styles.card}>
@@ -96,7 +116,9 @@ export function TripProgress({
       {PROGRESS_STEPS.map((step) => {
         const state = stateOf(step, status);
         const time =
-          state === "todo" ? null : timeOf(step.status, events, acceptedAt);
+          state === "todo"
+            ? null
+            : timeOf(step.status, events, acceptedAt, pendingSteps);
         return (
           <View
             key={step.status}
@@ -112,7 +134,10 @@ export function TripProgress({
               <Text style={[styles.label, LABEL_STYLE[state]]}>
                 {step.label}
               </Text>
-              {time !== null && <Text style={styles.time}>{time}</Text>}
+              {time !== null && <Text style={styles.time}>{time.text}</Text>}
+              {time?.isPending ? (
+                <Text style={styles.pending}>{PENDING_SYNC_LABEL}</Text>
+              ) : null}
             </View>
           </View>
         );
@@ -179,6 +204,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
     color: colors.textMuted,
+  },
+  pending: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: semantic.warning.text,
   },
 });
 

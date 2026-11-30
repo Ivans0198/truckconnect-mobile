@@ -3,12 +3,17 @@ import { useEffect } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useCurrentAccount } from "@/auth/use-current-account";
+import { applyPendingChanges, type PendingStep } from "@/offline/pending";
+import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
+
 import { ActiveStopCard } from "./active-stop-card";
-import { describeActionError } from "./action-error";
-import { useAdvanceOrder, type AdvanceResult } from "./advance-order";
+import { useAdvanceOrder } from "./advance-order";
 import { tripStepOf, type TripStep } from "./lifecycle";
 import { NextStepButton } from "./next-step-button";
 import { OrderHeader } from "./order-header";
+import { PendingSyncBadge } from "./pending-sync-badge";
+import { QueueNoticeBanner } from "./queue-notice-banner";
 import {
   LoadError,
   MessageScreen,
@@ -31,7 +36,6 @@ import {
 
 // El aviso de una orden cancelada se lee antes de volver a Home.
 export const CANCELLED_NOTICE_MS = 3000;
-const NOT_UPDATED_TEXT = "The order was not updated.";
 const COMPLETE_DELIVERY_LABEL = "Complete delivery";
 
 // Solo mientras va hacia una parada hay ETA que mostrar.
@@ -55,9 +59,33 @@ export function ActiveOrderScreen({
   return <ActiveOrderBody order={order.data} />;
 }
 
+// El aviso de un cambio que el back rechazó sale de la cola y se lee aquí, sea
+// cual sea el estado real de la orden.
+function RejectionNotice({
+  orderId,
+}: {
+  orderId: string;
+}): React.JSX.Element | null {
+  const { notices, dismiss } = useQueueNotices();
+  const notice = notices.find((candidate) => candidate.orderId === orderId);
+  if (notice === undefined) return null;
+  return (
+    <QueueNoticeBanner notice={notice} onDismiss={() => dismiss(orderId)} />
+  );
+}
+
 // Una orden asignada se acepta en su detalle; una en curso se trabaja aquí; el
 // resto (entregada, cancelada) ya no tiene paso que dar.
-function ActiveOrderBody({ order }: { order: Order }): React.JSX.Element {
+function ActiveOrderBody({
+  order: serverOrder,
+}: {
+  order: Order;
+}): React.JSX.Element {
+  const pending = usePendingActions(useCurrentAccount().data?.id);
+  // El estado local: el último paso que el conductor dio, lo haya recibido el
+  // back o no.
+  const view = applyPendingChanges(serverOrder, pending);
+  const { hasPendingSync, pendingSteps, ...order } = view;
   const step = tripStepOf(order.status);
   const isAssigned = order.status === "ASSIGNED";
 
@@ -65,9 +93,22 @@ function ActiveOrderBody({ order }: { order: Order }): React.JSX.Element {
     if (isAssigned) router.replace(`/orders/${order.id}`);
   }, [isAssigned, order.id]);
 
-  if (step !== null) return <TripScreen order={order} step={step} />;
-  if (isAssigned) return <Skeleton />;
-  return <EndedOrder order={order} />;
+  return (
+    <>
+      <RejectionNotice orderId={order.id} />
+      {step !== null ? (
+        <TripScreen
+          order={order}
+          step={step}
+          pendingSteps={hasPendingSync ? pendingSteps : []}
+        />
+      ) : isAssigned ? (
+        <Skeleton />
+      ) : (
+        <EndedOrder order={order} />
+      )}
+    </>
+  );
 }
 
 function EndedOrder({ order }: { order: Order }): React.JSX.Element {
@@ -97,23 +138,19 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
   return <Unavailable />;
 }
 
-function failureText(result: AdvanceResult | undefined): string | null {
-  if (result?.kind !== "failed") return null;
-  return describeActionError(result.error, NOT_UPDATED_TEXT);
-}
-
 function TripScreen({
   order,
   step,
+  pendingSteps,
 }: {
   order: Order;
   step: TripStep;
+  pendingSteps: readonly PendingStep[];
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const eta = useOrderEta(order.id, ETA_STATUSES.includes(order.status));
   const advance = useAdvanceOrder(order);
   const isPod = step.nextAction.kind === "pod";
-  const failure = failureText(advance.result);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -130,14 +167,16 @@ function TripScreen({
           destination={destinationOf(order, step)}
           eta={eta.data ?? null}
         />
-        {failure !== null && (
+        {pendingSteps.length > 0 && (
+          <PendingSyncBadge count={pendingSteps.length} />
+        )}
+        {advance.failure !== null && (
           <Text accessibilityLiveRegion="polite" style={styles.error}>
-            {failure}
+            {advance.failure}
           </Text>
         )}
         <NextStepButton
           label={isPod ? COMPLETE_DELIVERY_LABEL : step.nextAction.label}
-          isBusy={advance.isPending}
           onPress={() =>
             isPod ? router.push(`/orders/${order.id}/pod`) : advance.advance()
           }
@@ -147,6 +186,7 @@ function TripScreen({
           status={order.status}
           events={order.events ?? []}
           acceptedAt={order.acceptedAt}
+          pendingSteps={pendingSteps}
         />
         <TripFatigue />
       </ScrollView>

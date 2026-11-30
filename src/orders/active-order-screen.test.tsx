@@ -23,8 +23,11 @@ import {
   minimalOrder,
   orderEvent,
 } from "@/test/order-fixtures";
+import { QueueDrainHost } from "@/test/queue-drain-host";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
+
+import { QUEUE_RETRY_BASE_MS } from "@/offline/drain";
 
 import { ActiveOrderScreen } from "./active-order-screen";
 import * as links from "./open-links";
@@ -63,7 +66,17 @@ async function renderActive(
 ): Promise<void> {
   serveOrder(order);
   serveEta(eta);
-  await renderWithQuery(<ActiveOrderScreen orderId={order.id} />);
+  await renderScreen(order.id);
+}
+
+// La pantalla con la cola montada al lado, como la monta el layout de pestañas.
+async function renderScreen(orderId: string): Promise<void> {
+  await renderWithQuery(
+    <>
+      <QueueDrainHost />
+      <ActiveOrderScreen orderId={orderId} />
+    </>,
+  );
 }
 
 const nextButton = (name: string | RegExp) =>
@@ -129,7 +142,7 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
       }),
     );
     serveEta(null);
-    await renderWithQuery(<ActiveOrderScreen orderId={current.id} />);
+    await renderScreen(current.id);
 
     await fireEvent.press(await nextButton(/Arrived at Pickup/));
     expect(await nextButton("Start Loading")).toBeOnTheScreen();
@@ -137,33 +150,6 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
     expect(await nextButton("Depart to Delivery")).toBeOnTheScreen();
 
     expect(sent).toEqual(["AT_PICKUP", "LOADING"]);
-  });
-
-  it("shows the button working and sends no second change on another tap", async () => {
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const sent: string[] = [];
-    server.use(
-      http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
-        sent.push(((await request.json()) as { status: string }).status);
-        await gate;
-        return HttpResponse.json({
-          ...enRoutePickupOrder,
-          status: "AT_PICKUP",
-        });
-      }),
-    );
-    await renderActive(enRoutePickupOrder);
-    const button = await nextButton(/Arrived at Pickup/);
-
-    await fireEvent.press(button);
-    expect(await screen.findByText("Updating...")).toBeOnTheScreen();
-    await fireEvent.press(button);
-    await act(async () => release());
-
-    await waitFor(() => expect(sent).toEqual(["AT_PICKUP"]));
   });
 
   it("goes to the proof of delivery from Complete delivery", async () => {
@@ -422,43 +408,159 @@ describe("ActiveOrderScreen: fatigue", () => {
   });
 });
 
-describe("ActiveOrderScreen: when the back rejects a change", () => {
-  // El back rechaza el cambio y, en el mismo momento, la orden ya está en otro
-  // estado: el siguiente GET devuelve el estado real.
-  function serveRejection(message: string, actual: Order): void {
+describe("ActiveOrderScreen: without signal", () => {
+  // La orden del back cambia con cada POST que acepta.
+  function serveBack(sent: string[] = []): void {
     let current: Order = enRoutePickupOrder;
     server.use(
       http.get(apiUrl("/orders/:id"), () => HttpResponse.json(current)),
-      http.post(apiUrl("/orders/:id/status"), () => {
-        current = actual;
-        return HttpResponse.json({ statusCode: 400, message }, { status: 400 });
+      http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
+        const body = (await request.json()) as { status: Order["status"] };
+        sent.push(body.status);
+        current = {
+          ...current,
+          status: body.status,
+          events: [
+            orderEvent(current.status, body.status, "2026-11-26T22:20:00.000Z"),
+          ],
+        };
+        return HttpResponse.json(current);
       }),
     );
     serveEta(null);
   }
 
-  it("tells the driver what happened and shows the real status", async () => {
-    serveRejection("Order is already at pickup", {
-      ...enRoutePickupOrder,
-      status: "AT_PICKUP",
+  async function goOffline(): Promise<void> {
+    await act(async () => onlineManager.setOnline(false));
+  }
+
+  async function goOnline(): Promise<void> {
+    await act(async () => onlineManager.setOnline(true));
+  }
+
+  it("moves on at once and shows Pending sync with the number of changes", async () => {
+    serveBack();
+    await renderScreen("order-1");
+    await nextButton(/Arrived at Pickup/);
+    await goOffline();
+
+    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+
+    expect(await nextButton("Start Loading")).toBeOnTheScreen();
+    expect(screen.getByText("At pickup")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
+    expect(screen.getByText("1 change")).toBeOnTheScreen();
+    await fireEvent.press(await nextButton("Start Loading"));
+    expect(await screen.findByText("2 changes")).toBeOnTheScreen();
+  });
+
+  it("sends the changes in the order they were made once the signal is back, and clears the notice", async () => {
+    const sent: string[] = [];
+    serveBack(sent);
+    await renderScreen("order-1");
+    await nextButton(/Arrived at Pickup/);
+    await goOffline();
+    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await fireEvent.press(await nextButton("Start Loading"));
+    expect(sent).toEqual([]);
+
+    await goOnline();
+
+    await waitFor(() => expect(sent).toEqual(["AT_PICKUP", "LOADING"]));
+    await waitFor(() =>
+      expect(screen.queryAllByText("Pending sync")).toHaveLength(0),
+    );
+    expect(await nextButton("Depart to Delivery")).toBeOnTheScreen();
+  });
+
+  it("keeps the change and tries again after a temporary error", async () => {
+    let isUp = false;
+    const sent: string[] = [];
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+      http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
+        sent.push(((await request.json()) as { status: string }).status);
+        return isUp
+          ? HttpResponse.json({ ...enRoutePickupOrder, status: "AT_PICKUP" })
+          : HttpResponse.json({ message: "down" }, { status: 503 });
+      }),
+    );
+    serveEta(null);
+    await renderScreen("order-1");
+
+    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await waitFor(() => expect(sent).toEqual(["AT_PICKUP"]));
+    expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
+
+    isUp = true;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(QUEUE_RETRY_BASE_MS);
     });
-    await renderWithQuery(<ActiveOrderScreen orderId="order-1" />);
+
+    await waitFor(() => expect(sent).toEqual(["AT_PICKUP", "AT_PICKUP"]));
+    await waitFor(() =>
+      expect(screen.queryAllByText("Pending sync")).toHaveLength(0),
+    );
+  });
+
+  it("tells the driver when the back rejects the change for good and shows the real status", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+      http.post(apiUrl("/orders/:id/status"), () =>
+        HttpResponse.json({ message: "Invalid transition" }, { status: 400 }),
+      ),
+    );
+    serveEta(null);
+    await renderScreen("order-1");
 
     await fireEvent.press(await nextButton(/Arrived at Pickup/));
 
     expect(
-      await screen.findByText("Order is already at pickup"),
+      await screen.findByText(/Your last changes were not sent/),
     ).toBeOnTheScreen();
-    expect(await nextButton("Start Loading")).toBeOnTheScreen();
+    expect(screen.queryAllByText("Pending sync")).toHaveLength(0);
+    expect(await screen.findByText("En route to pickup")).toBeOnTheScreen();
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("goes back to Home when the order was cancelled", async () => {
-    serveRejection("Order is cancelled", cancelledOrder);
-    await renderWithQuery(<ActiveOrderScreen orderId="order-1" />);
-
+  it("lets the driver dismiss the notice", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+      http.post(apiUrl("/orders/:id/status"), () =>
+        HttpResponse.json({ message: "Invalid transition" }, { status: 400 }),
+      ),
+    );
+    serveEta(null);
+    await renderScreen("order-1");
     await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await screen.findByText(/Your last changes were not sent/);
 
+    await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
+
+    expect(screen.queryByText(/Your last changes were not sent/)).toBeNull();
+  });
+
+  it("goes back to Home when the back says the order was cancelled", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () => HttpResponse.json(cancelledOrder)),
+      http.post(apiUrl("/orders/:id/status"), () =>
+        HttpResponse.json({ message: "Order is cancelled" }, { status: 400 }),
+      ),
+    );
+    serveEta(null);
+    await onlineManager.setOnline(false);
+    await renderScreen("order-1");
+    await goOnline();
+
+    await waitFor(() =>
+      expect(screen.queryAllByText("Pending sync")).toHaveLength(0),
+    );
     expect(
       await screen.findByText(/This order was cancelled/),
     ).toBeOnTheScreen();
@@ -468,15 +570,67 @@ describe("ActiveOrderScreen: when the back rejects a change", () => {
     expect(mockReplace).toHaveBeenCalledWith("/");
   });
 
-  it("says there is no connection and keeps the button usable", async () => {
-    await renderActive(enRoutePickupOrder);
-    const button = await nextButton(/Arrived at Pickup/);
-    onlineManager.setOnline(false);
+  it("takes a repeated step as done, with no notice", async () => {
+    // Otro teléfono ya había pasado la orden a LOADING.
+    let current: Order = atPickupOrder;
+    server.use(
+      http.get(apiUrl("/orders/:id"), () => HttpResponse.json(current)),
+      http.post(apiUrl("/orders/:id/status"), () => {
+        current = loadingOrder;
+        return HttpResponse.json({ message: "Already there" }, { status: 400 });
+      }),
+    );
+    serveEta(null);
+    await renderScreen("order-1");
 
-    await fireEvent.press(button);
+    await fireEvent.press(await nextButton("Start Loading"));
 
-    expect(await screen.findByText(/No connection/)).toBeOnTheScreen();
-    expect(await nextButton(/Arrived at Pickup/)).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryAllByText("Pending sync")).toHaveLength(0),
+    );
+    expect(screen.queryByText(/not sent/)).toBeNull();
+    expect(await screen.findByText("Loading")).toBeOnTheScreen();
+  });
+
+  it("still goes to the proof of delivery at AT_DELIVERY without signal", async () => {
+    serveBack();
+    server.use(
+      http.get(apiUrl("/orders/:id"), () => HttpResponse.json(inTransitOrder)),
+    );
+    await renderScreen(inTransitOrder.id);
+    await nextButton("Arrived at Delivery");
+    await goOffline();
+
+    await fireEvent.press(await nextButton("Arrived at Delivery"));
+    await fireEvent.press(await nextButton("Complete delivery"));
+
+    expect(mockPush).toHaveBeenCalledWith(`/orders/${inTransitOrder.id}/pod`);
+    expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
+  });
+
+  it("shows the time of the tap with the pending mark, then the time the back recorded", async () => {
+    serveBack();
+    await renderScreen("order-1");
+    await nextButton(/Arrived at Pickup/);
+    await goOffline();
+    // 9:15 AM en Melbourne.
+    jest.setSystemTime(new Date("2026-11-26T22:15:00.000Z"));
+
+    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+
+    expect(
+      await screen.findByLabelText(
+        "Reached pickup, current step, since 9:15 AM, Pending sync",
+      ),
+    ).toBeOnTheScreen();
+
+    await goOnline();
+
+    expect(
+      await screen.findByLabelText(
+        "Reached pickup, current step, since 9:20 AM",
+      ),
+    ).toBeOnTheScreen();
   });
 });
 
@@ -528,7 +682,7 @@ describe("ActiveOrderScreen: loading and failure", () => {
         return HttpResponse.json(enRoutePickupOrder);
       }),
     );
-    await renderWithQuery(<ActiveOrderScreen orderId="order-1" />);
+    await renderScreen("order-1");
 
     expect(screen.getByLabelText("Loading the order")).toBeOnTheScreen();
   });
@@ -543,7 +697,7 @@ describe("ActiveOrderScreen: loading and failure", () => {
       ),
     );
     serveEta(null);
-    await renderWithQuery(<ActiveOrderScreen orderId="order-1" />);
+    await renderScreen("order-1");
 
     expect(
       await screen.findByText(/Could not load this order/),

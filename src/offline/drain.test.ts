@@ -238,7 +238,9 @@ describe("drainQueue", () => {
       wait = Math.min(wait * 2, QUEUE_RETRY_MAX_MS);
     }
 
-    expect(waits).toEqual([5_000, 10_000, 20_000, 40_000, 80_000, 120_000, 120_000]);
+    expect(waits).toEqual([
+      5_000, 10_000, 20_000, 40_000, 80_000, 120_000, 120_000,
+    ]);
     expect(remainingIds()).toEqual([action.id]);
     expect(useQueueStore.getState().actions[0]?.attempts).toBe(8);
   });
@@ -294,9 +296,7 @@ describe("drainQueue", () => {
       driverId: DRIVER,
       senders: sendersReturning(
         (action) =>
-          action.orderId === "order-1"
-            ? { kind: "rejected", notice }
-            : DONE,
+          action.orderId === "order-1" ? { kind: "rejected", notice } : DONE,
         sent,
       ),
       isOnline: () => true,

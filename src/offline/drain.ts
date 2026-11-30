@@ -49,9 +49,11 @@ export type DrainDeps = {
 let isDraining = false;
 let generation = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let rerunWith: DrainDeps | null = null;
 
 export function cancelDrain(): void {
   generation += 1;
+  rerunWith = null;
   if (retryTimer !== null) clearTimeout(retryTimer);
   retryTimer = null;
 }
@@ -106,41 +108,61 @@ function scheduleRetry(deps: DrainDeps, attempts: number): void {
   }, retryDelayMs(attempts));
 }
 
-// Manda de a uno, en orden, solo lo del conductor de la sesión. Un segundo
-// disparo durante un drenado no arranca otro: el que corre vuelve a mirar la
-// cola después de cada envío y recoge lo que llegó entre tanto.
-export async function drainQueue(deps: DrainDeps): Promise<void> {
-  if (isDraining) return;
-  isDraining = true;
-  const runGeneration = generation;
+// Una pasada: manda de a uno lo que haya. Devuelve los intentos del reintento
+// más viejo si algo tuvo que esperar, o null.
+async function runPass(
+  deps: DrainDeps,
+  runGeneration: number,
+): Promise<number | null> {
   const waitingOrders = new Set<string>();
   let retriedAttempts: number | null = null;
-  try {
-    while (deps.isOnline() && runGeneration === generation) {
-      const action = nextSendable(
-        useQueueStore.getState().actions,
-        deps.driverId,
-        waitingOrders,
-      );
-      if (action === null) break;
-      const result = await sendAction(deps.senders, action);
-      if (runGeneration !== generation) return;
-      if (result.kind === "retry") {
-        waitingOrders.add(action.orderId);
-        retriedAttempts = Math.max(retriedAttempts ?? 0, action.attempts);
-        useQueueStore.getState().recordAttempt([action.id]);
-        continue;
-      }
-      if (result.kind === "rejected") {
-        dropRejected(action);
-        useQueueStore.getState().addNotice(result.notice);
-      } else {
-        useQueueStore.getState().remove([action.id]);
-      }
-      deps.onSettled?.();
+  while (deps.isOnline() && runGeneration === generation) {
+    const action = nextSendable(
+      useQueueStore.getState().actions,
+      deps.driverId,
+      waitingOrders,
+    );
+    if (action === null) break;
+    const result = await sendAction(deps.senders, action);
+    if (runGeneration !== generation) return null;
+    if (result.kind === "retry") {
+      waitingOrders.add(action.orderId);
+      retriedAttempts = Math.max(retriedAttempts ?? 0, action.attempts);
+      useQueueStore.getState().recordAttempt([action.id]);
+      continue;
     }
+    if (result.kind === "rejected") {
+      dropRejected(action);
+      useQueueStore.getState().addNotice(result.notice);
+    } else {
+      useQueueStore.getState().remove([action.id]);
+    }
+    deps.onSettled?.();
+  }
+  return retriedAttempts;
+}
+
+// Manda de a uno, en orden, solo lo del conductor de la sesión. Un disparo
+// durante un drenado no arranca otro: queda anotado y el que corre lo atiende
+// al terminar (así no se pierde si cambió el conductor).
+export async function drainQueue(deps: DrainDeps): Promise<void> {
+  if (isDraining) {
+    rerunWith = deps;
+    return;
+  }
+  isDraining = true;
+  const runGeneration = generation;
+  let retriedAttempts: number | null;
+  try {
+    retriedAttempts = await runPass(deps, runGeneration);
   } finally {
     isDraining = false;
+  }
+  if (rerunWith !== null) {
+    const next = rerunWith;
+    rerunWith = null;
+    await drainQueue(next);
+    return;
   }
   if (retriedAttempts !== null && runGeneration === generation) {
     scheduleRetry(deps, retriedAttempts);
