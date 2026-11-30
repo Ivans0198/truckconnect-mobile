@@ -8,7 +8,7 @@ import { CameraChrome } from "./camera-chrome";
 // y el disparador la devuelve (research R15).
 const TEST_PHOTO = require("../../assets/test/pod-photo.jpg") as number;
 
-type PodCameraProps = { onCaptured: (cacheUri: string) => void };
+type PodCameraProps = { onCaptured: (cacheUri: string) => Promise<void> };
 
 export function PodCamera({ onCaptured }: PodCameraProps): React.JSX.Element {
   const [isFlashOn, setIsFlashOn] = useState(false);
@@ -17,7 +17,7 @@ export function PodCamera({ onCaptured }: PodCameraProps): React.JSX.Element {
     <CameraChrome
       isFlashOn={isFlashOn}
       onToggleFlash={() => setIsFlashOn((on) => !on)}
-      onShutter={() => onCaptured(source.uri)}
+      onShutter={() => void onCaptured(source.uri)}
       errorMessage={null}
     >
       <Image

@@ -7,7 +7,7 @@ import { POD_PHOTO_QUALITY } from "./constants";
 
 const CAPTURE_ERROR = "The photo could not be taken. Try again.";
 
-type PodCameraProps = { onCaptured: (cacheUri: string) => void };
+type PodCameraProps = { onCaptured: (cacheUri: string) => Promise<void> };
 
 // La cámara trasera con el visor del mockup 15. La foto llega a la caché y
 // quien llama decide qué hacer con ella.
@@ -25,7 +25,7 @@ export function PodCamera({ onCaptured }: PodCameraProps): React.JSX.Element {
       const picture = await camera.current.takePictureAsync({
         quality: POD_PHOTO_QUALITY,
       });
-      onCaptured(picture.uri);
+      await onCaptured(picture.uri);
     } catch (cause) {
       console.error("The POD photo could not be taken", cause);
       setError(CAPTURE_ERROR);

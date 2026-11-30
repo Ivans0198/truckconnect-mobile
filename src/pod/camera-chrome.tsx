@@ -11,6 +11,10 @@ import {
 } from "@/theme/tokens";
 
 const SHUTTER_SIZE = 84;
+const SHUTTER_RING_WIDTH = 4;
+const SHUTTER_INNER_GAP = 20;
+const HINT_MAX_WIDTH = 260;
+const HAIRLINE = 1;
 const CORNER = 32;
 const CORNER_WIDTH = 4;
 const BOLT_PATH = "M13 2L4 14h7l-1 8 9-12h-7l1-8z";
@@ -149,7 +153,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   hint: {
-    maxWidth: 260,
+    maxWidth: HINT_MAX_WIDTH,
     alignItems: "center",
     gap: spacing.xs,
     padding: spacing.lg,
@@ -172,7 +176,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     padding: spacing.md,
     borderRadius: radius.xl,
-    borderWidth: 1,
+    borderWidth: HAIRLINE,
     borderColor: cameraColors.panelBorder,
     backgroundColor: cameraColors.panel,
   },
@@ -200,12 +204,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.full,
-    borderWidth: 4,
+    borderWidth: SHUTTER_RING_WIDTH,
     borderColor: cameraColors.shutterRing,
   },
   shutterCore: {
-    width: SHUTTER_SIZE - 20,
-    height: SHUTTER_SIZE - 20,
+    width: SHUTTER_SIZE - SHUTTER_INNER_GAP,
+    height: SHUTTER_SIZE - SHUTTER_INNER_GAP,
     borderRadius: radius.full,
     backgroundColor: cameraColors.shutterRing,
   },
@@ -215,7 +219,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.xl,
-    borderWidth: 1,
+    borderWidth: HAIRLINE,
     borderColor: cameraColors.panelBorder,
     backgroundColor: cameraColors.panel,
   },

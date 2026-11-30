@@ -46,14 +46,12 @@ function PhotoStep({ order }: { order: PodOrder }): React.JSX.Element {
 
   if (shot === null) {
     return (
-      <PodCamera
-        onCaptured={(uri) => {
-          void inspect(uri).then(setShot);
-        }}
-      />
+      <PodCamera onCaptured={async (uri) => setShot(await inspect(uri))} />
     );
   }
   return (
+    // La foto descartada se queda en la caché de la cámara, que el sistema
+    // vacía solo: no hay nada que limpiar a mano.
     <PhotoPreview order={order} shot={shot} onRetake={() => setShot(null)} />
   );
 }
