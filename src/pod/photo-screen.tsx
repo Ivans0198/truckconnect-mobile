@@ -83,7 +83,7 @@ function PhotoPreview({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function usePhoto(): Promise<void> {
+  async function savePhoto(): Promise<void> {
     setIsSaving(true);
     setError(null);
     try {
@@ -121,7 +121,7 @@ function PhotoPreview({
             label="Use photo"
             variant="primary"
             isBusy={isSaving}
-            onPress={() => void usePhoto()}
+            onPress={() => void savePhoto()}
           />
         )}
         <FormButton label="Retake" isDisabled={isSaving} onPress={onRetake} />

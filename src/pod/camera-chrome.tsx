@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     backgroundColor: cameraColors.background,
   },
   viewfinder: { flex: 1, overflow: "hidden" },
-  frame: { ...StyleSheet.absoluteFillObject, margin: spacing.lg },
+  frame: { ...StyleSheet.absoluteFill, margin: spacing.lg },
   corner,
   topLeft: {
     top: 0,
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     borderRightWidth: CORNER_WIDTH,
   },
   hintWrap: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
   },

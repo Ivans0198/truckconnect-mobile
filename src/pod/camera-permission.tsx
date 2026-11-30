@@ -3,6 +3,9 @@ import { Linking, StyleSheet, Text, View } from "react-native";
 import { FormButton } from "@/compliance/form-button";
 import { cameraColors, fontFamily, fontSize, spacing } from "@/theme/tokens";
 
+const DENIED_TEXT =
+  "Without the camera you can't complete the delivery. Allow the camera for TruckConnect in your phone settings, then come back.";
+
 // Antes del permiso: para qué se usa la cámara. El sistema lo pide después
 // de "Continue" (stack profile: permiso en contexto).
 export function CameraExplanation({
@@ -33,8 +36,7 @@ export function CameraDenied(): React.JSX.Element {
         Camera is turned off
       </Text>
       <Text accessibilityLiveRegion="polite" style={styles.text}>
-        Without the camera you can't complete the delivery. Allow the camera for
-        TruckConnect in your phone settings, then come back.
+        {DENIED_TEXT}
       </Text>
       <FormButton
         label="Open settings"
