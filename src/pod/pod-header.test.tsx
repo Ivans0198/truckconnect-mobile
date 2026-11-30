@@ -22,6 +22,7 @@ jest.mock("expo-router", () => ({
 
 // Lo que el sistema haría al tocar atrás: llama al último oyente registrado.
 type BackListener = () => boolean | null | undefined;
+type BackHandlerArgument = (event: never) => boolean | null | undefined;
 const backListeners: BackListener[] = [];
 
 beforeEach(() => {
@@ -29,7 +30,8 @@ beforeEach(() => {
   backListeners.length = 0;
   jest
     .spyOn(BackHandler, "addEventListener")
-    .mockImplementation((_event, listener: BackListener) => {
+    .mockImplementation((_event, handler: BackHandlerArgument) => {
+      const listener = handler as unknown as BackListener;
       backListeners.push(listener);
       return {
         remove: () => {

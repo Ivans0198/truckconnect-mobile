@@ -3,8 +3,14 @@ import { renderRouter, screen } from "expo-router/testing-library";
 
 import { queryClient } from "@/api/query-client";
 import { useSessionStore } from "@/auth/session-store";
+import { CURRENT_ACCOUNT_KEY } from "@/auth/use-current-account";
 import { orderKey } from "@/orders/queries";
-import { assignedOrder, enRoutePickupOrder } from "@/test/order-fixtures";
+import { driverAccountFixture } from "@/test/auth-fixtures";
+import {
+  assignedOrder,
+  deliveredOrder,
+  enRoutePickupOrder,
+} from "@/test/order-fixtures";
 
 import RootLayout from "../../app/_layout";
 import AuthLayout from "../../app/(auth)/_layout";
@@ -14,7 +20,8 @@ import NewDocument from "../../app/documents/new";
 import Notifications from "../../app/notifications";
 import ActiveOrder from "../../app/(tabs)/(home)/active/[id]";
 import OrderDetail from "../../app/orders/[id]/index";
-import OrderPod from "../../app/orders/[id]/pod";
+import OrderPod from "../../app/orders/[id]/pod/index";
+import OrderPodLayout from "../../app/orders/[id]/pod/_layout";
 import OrderReject from "../../app/orders/[id]/reject";
 import TabsLayout from "../../app/(tabs)/_layout";
 import HomeLayout from "../../app/(tabs)/(home)/_layout";
@@ -47,7 +54,8 @@ const routes = {
   "(tabs)/(home)/active/[id]": ActiveOrder,
   "orders/[id]/index": OrderDetail,
   "orders/[id]/reject": OrderReject,
-  "orders/[id]/pod": OrderPod,
+  "orders/[id]/pod/_layout": OrderPodLayout,
+  "orders/[id]/pod/index": OrderPod,
   "documents/new": NewDocument,
   notifications: Notifications,
 };
@@ -84,15 +92,26 @@ describe("protected routes", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(4);
   });
 
-  it.each([
-    ["/orders/o1/reject", "Reject order"],
-    ["/orders/o1/pod", "Proof of delivery"],
-  ])("shows %s with a session", async (url, heading) => {
+  it.each([["/orders/o1/reject", "Reject order"]])(
+    "shows %s with a session",
+    async (url, heading) => {
+      signedIn();
+
+      await renderRouter(routes, { initialUrl: url });
+
+      expect(await screen.findByText(heading)).toBeOnTheScreen();
+    },
+  );
+
+  it("shows the proof of delivery entry with a session", async () => {
     signedIn();
+    queryClient.setQueryData(orderKey("o1"), deliveredOrder);
+    queryClient.setQueryData(CURRENT_ACCOUNT_KEY, driverAccountFixture);
 
-    await renderRouter(routes, { initialUrl: url });
+    await renderRouter(routes, { initialUrl: "/orders/o1/pod" });
 
-    expect(await screen.findByText(heading)).toBeOnTheScreen();
+    expect(await screen.findByText("Proof of delivery")).toBeOnTheScreen();
+    queryClient.clear();
   });
 
   // renderRouter deja los timers de jest falsos y la respuesta de msw nunca

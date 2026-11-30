@@ -1,0 +1,41 @@
+import { StyleSheet, View } from "react-native";
+
+import { LoadError, Skeleton, Unavailable } from "@/orders/order-states";
+import { colors } from "@/theme/tokens";
+
+import { PodHeader } from "./pod-header";
+import { usePodOrder } from "./use-pod-order";
+import type { PodStep } from "./types";
+
+type PodStepFrameProps = {
+  orderId: string;
+  step: PodStep;
+  children: React.ReactNode;
+};
+
+// Lo común de los tres pasos: la carga y el error de la orden, y el
+// encabezado con su indicador. El contenido de cada paso va dentro.
+export function PodStepFrame({
+  orderId,
+  step,
+  children,
+}: PodStepFrameProps): React.JSX.Element {
+  const state = usePodOrder(orderId);
+  if (state.kind === "loading") return <Skeleton />;
+  if (state.kind === "unavailable") return <Unavailable />;
+  if (state.kind === "error") return <LoadError onRetry={state.retry} />;
+  return (
+    <View style={styles.screen}>
+      <PodHeader
+        orderNumber={state.order.orderNumber}
+        step={step}
+        order={{ driverId: state.driverId, orderId }}
+      />
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+});
