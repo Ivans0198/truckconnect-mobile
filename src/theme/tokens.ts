@@ -127,3 +127,19 @@ export const fontFamily = {
 } as const;
 
 export const fontSize = { body: 16, lead: 18, title: 24, display: 30 } as const;
+
+// La cámara del POD es oscura como la del mockup 15: el visor y sus textos
+// no usan la paleta clara de las demás pantallas.
+export const cameraColors = {
+  background: palette.slate900,
+  panel: "rgba(15, 23, 42, 0.80)",
+  panelBorder: "rgba(255, 255, 255, 0.20)",
+  text: palette.white,
+  textMuted: palette.slate200,
+  frame: palette.white,
+  shutterRing: palette.white,
+  idle: palette.slate700,
+  idleText: palette.slate200,
+  currentText: palette.blue200,
+  doneText: palette.emerald100,
+} as const;

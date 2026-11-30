@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 
 import {
+  cameraColors,
   colors,
   fontFamily,
   fontSize,
@@ -14,6 +15,9 @@ type FormButtonProps = {
   label: string;
   onPress: () => void;
   variant?: "primary" | "secondary";
+  // Sobre un fondo oscuro (la cámara del POD) el secundario no es una
+  // superficie blanca que compita con el principal.
+  isOnDark?: boolean;
   isBusy?: boolean;
   isDisabled?: boolean;
 };
@@ -22,6 +26,7 @@ export function FormButton({
   label,
   onPress,
   variant = "secondary",
+  isOnDark = false,
   isBusy = false,
   isDisabled = false,
 }: FormButtonProps): React.JSX.Element {
@@ -38,11 +43,18 @@ export function FormButton({
       style={({ pressed }) => [
         styles.button,
         isPrimary ? styles.primary : styles.secondary,
+        !isPrimary && isOnDark && styles.secondaryOnDark,
         pressed && styles.pressed,
         isInert && styles.busy,
       ]}
     >
-      <Text style={[styles.text, isPrimary && styles.primaryText]}>
+      <Text
+        style={[
+          styles.text,
+          isPrimary && styles.primaryText,
+          !isPrimary && isOnDark && styles.textOnDark,
+        ]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -63,6 +75,10 @@ const styles = StyleSheet.create({
     borderColor: semantic.info.accent,
     backgroundColor: colors.surface,
   },
+  secondaryOnDark: {
+    borderColor: cameraColors.panelBorder,
+    backgroundColor: "transparent",
+  },
   pressed: { opacity: 0.85 },
   busy: { opacity: 0.6 },
   text: {
@@ -70,5 +86,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize.lead,
     color: semantic.info.text,
   },
+  textOnDark: { color: cameraColors.text },
   primaryText: { color: colors.onPrimary },
 });

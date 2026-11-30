@@ -5,12 +5,16 @@ import { colors } from "@/theme/tokens";
 
 import { PodHeader } from "./pod-header";
 import { usePodOrder } from "./use-pod-order";
+import type { PodTone } from "./step-indicator";
 import type { PodStep } from "./types";
 
 type PodStepFrameProps = {
   orderId: string;
   step: PodStep;
-  children: React.ReactNode;
+  tone?: PodTone;
+  // Un paso que necesita al conductor recibe una función; el resto, nodos.
+  children:
+    React.ReactNode | ((context: { driverId: string }) => React.ReactNode);
 };
 
 // Lo común de los tres pasos: la carga y el error de la orden, y el
@@ -18,6 +22,7 @@ type PodStepFrameProps = {
 export function PodStepFrame({
   orderId,
   step,
+  tone,
   children,
 }: PodStepFrameProps): React.JSX.Element {
   const state = usePodOrder(orderId);
@@ -29,9 +34,12 @@ export function PodStepFrame({
       <PodHeader
         orderNumber={state.order.orderNumber}
         step={step}
+        tone={tone}
         order={{ driverId: state.driverId, orderId }}
       />
-      {children}
+      {typeof children === "function"
+        ? children({ driverId: state.driverId })
+        : children}
     </View>
   );
 }

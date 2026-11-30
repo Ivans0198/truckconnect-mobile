@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import {
+  cameraColors,
   colors,
   fontFamily,
   fontSize,
@@ -20,6 +21,8 @@ const STEP_LABELS: Record<PodStep, string> = {
   signature: "Signature",
   confirm: "Confirm",
 };
+
+export type PodTone = "light" | "dark";
 
 type StepState = "done" | "current" | "todo";
 
@@ -43,14 +46,17 @@ function stateOf(index: number, currentIndex: number): StepState {
 function Circle({
   state,
   number,
+  tone,
 }: {
   state: StepState;
   number: number;
+  tone: PodTone;
 }): React.JSX.Element {
   return (
     <View
       style={[
         styles.circle,
+        tone === "dark" && styles.circleIdleDark,
         state === "done" && styles.circleDone,
         state === "current" && styles.circleCurrent,
       ]}
@@ -72,7 +78,11 @@ function Circle({
         </Svg>
       ) : (
         <Text
-          style={[styles.number, state === "current" && styles.numberCurrent]}
+          style={[
+            styles.number,
+            tone === "dark" && styles.numberDark,
+            state === "current" && styles.numberCurrent,
+          ]}
         >
           {number}
         </Text>
@@ -84,7 +94,13 @@ function Circle({
 // Círculos numerados unidos por conectores, como en los mockups. Los pasos
 // hechos llevan un check y "✓" en su etiqueta: el estado nunca depende solo
 // del color. No son botones: no se tocan.
-export function StepIndicator({ step }: { step: PodStep }): React.JSX.Element {
+export function StepIndicator({
+  step,
+  tone = "light",
+}: {
+  step: PodStep;
+  tone?: PodTone;
+}): React.JSX.Element {
   const currentIndex = POD_STEPS.indexOf(step);
   return (
     <View style={styles.row}>
@@ -96,6 +112,7 @@ export function StepIndicator({ step }: { step: PodStep }): React.JSX.Element {
               <View
                 style={[
                   styles.connector,
+                  tone === "dark" && styles.connectorIdleDark,
                   index <= currentIndex && styles.connectorDone,
                 ]}
               />
@@ -109,13 +126,18 @@ export function StepIndicator({ step }: { step: PodStep }): React.JSX.Element {
                 index === POD_STEPS.length - 1 && styles.last,
               ]}
             >
-              <Circle state={state} number={index + 1} />
+              <Circle state={state} number={index + 1} tone={tone} />
               <Text
                 numberOfLines={1}
                 style={[
                   styles.label,
+                  tone === "dark" && styles.labelDark,
                   state === "done" && styles.labelDone,
                   state === "current" && styles.labelCurrent,
+                  tone === "dark" && state === "done" && styles.labelDoneDark,
+                  tone === "dark" &&
+                    state === "current" &&
+                    styles.labelCurrentDark,
                 ]}
               >
                 {state === "done"
@@ -141,6 +163,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.border,
   },
+  connectorIdleDark: { backgroundColor: cameraColors.idle },
   connectorDone: { backgroundColor: semantic.success.accent },
   step: { alignItems: "center", gap: spacing.xs },
   // Primero y último pegados a su borde, como en los mockups: así los círculos
@@ -155,6 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.border,
   },
+  circleIdleDark: { backgroundColor: cameraColors.idle },
   circleDone: { backgroundColor: semantic.success.accent },
   circleCurrent: { backgroundColor: semantic.info.accent },
   number: {
@@ -162,15 +186,19 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     color: palette.slate600,
   },
+  numberDark: { color: cameraColors.idleText },
   numberCurrent: { color: colors.onPrimary },
   label: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
     color: colors.textMuted,
   },
+  labelDark: { color: cameraColors.idleText },
   labelDone: { color: semantic.success.text },
   labelCurrent: {
     fontFamily: fontFamily.bold,
     color: semantic.info.text,
   },
+  labelDoneDark: { color: cameraColors.doneText },
+  labelCurrentDark: { color: cameraColors.currentText },
 });

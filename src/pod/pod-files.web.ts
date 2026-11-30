@@ -55,3 +55,7 @@ export async function writeSignature(
 export async function discardPodFiles(order: PodOrder): Promise<void> {
   folders.delete(folderKey(order));
 }
+
+export async function fileSize(uri: string): Promise<number> {
+  return (await (await fetch(uri)).blob()).size;
+}

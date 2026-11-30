@@ -307,3 +307,16 @@ export async function setWebTracking(
     ).__truckconnectTracking = value;
   }, state);
 }
+
+// La web no tiene permiso de cámara: fija el estado que vería el paso 1 del
+// POD (src/pod/use-camera-access.web.ts). Va antes de cargar.
+export async function setWebCamera(
+  page: Page,
+  state: { permission: "undetermined" | "denied" | "granted" },
+): Promise<void> {
+  await page.addInitScript((value) => {
+    (
+      globalThis as unknown as { __truckconnectCamera: unknown }
+    ).__truckconnectCamera = value;
+  }, state);
+}

@@ -44,6 +44,12 @@ export function createFileSystemDouble() {
       return files.has(this.uri);
     }
 
+    get size(): number {
+      const content = files.get(this.uri);
+      if (content === undefined) throw new Error(`${this.uri} does not exist`);
+      return content.length;
+    }
+
     async text(): Promise<string> {
       const content = files.get(this.uri);
       if (content === undefined) throw new Error(`${this.uri} does not exist`);

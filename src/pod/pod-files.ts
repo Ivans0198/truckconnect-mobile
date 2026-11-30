@@ -65,3 +65,8 @@ export async function discardPodFiles(order: PodOrder): Promise<void> {
   if (!folder.exists) return;
   await withPath(folder.uri, () => folder.delete());
 }
+
+// Lo que pesa un archivo, para rechazar una foto que el back no aceptaría.
+export function fileSize(uri: string): number {
+  return new File(uri).size;
+}
