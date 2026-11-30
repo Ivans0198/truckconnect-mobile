@@ -9,7 +9,7 @@ import {
   fatigueStatusFixture,
   weekSummaryFixture,
 } from "./fatigue-fixtures";
-import { ordersPage } from "./order-fixtures";
+import { atDeliveryOrder, ordersPage } from "./order-fixtures";
 import { emptyNotificationsPage } from "./notification-fixtures";
 import { driverStatsFixture, vehiclesFixture } from "./profile-fixtures";
 
@@ -78,10 +78,58 @@ export const orderHandlers = [
   http.get(apiUrl("/tracking/order/:id/eta"), () => HttpResponse.json(null)),
 ];
 
+export const POD_UPLOAD_URL = "https://r2.test/pod-upload";
+
+// Respuestas felices del POD: una URL prefirmada, el PUT a ella y el registro,
+// que deja la orden en DELIVERED con su `pod`. Cada test las pisa con
+// server.use() para los fallos.
+export const podHandlers = [
+  http.post(apiUrl("/orders/:id/pod/upload-url"), async ({ request }) => {
+    const { asset } = (await request.json()) as { asset: string };
+    return HttpResponse.json(
+      {
+        uploadUrl: POD_UPLOAD_URL,
+        fileKey: `pod/${asset}-key`,
+        expiresInSeconds: 900,
+      },
+      { status: 201 },
+    );
+  }),
+  http.put(POD_UPLOAD_URL, () => new HttpResponse(null, { status: 200 })),
+  http.post(apiUrl("/orders/:id/pod"), async ({ request, params }) => {
+    const body = (await request.json()) as {
+      signedByName: string;
+      signedByRole?: string;
+      notes?: string;
+    };
+    return HttpResponse.json({
+      ...atDeliveryOrder,
+      id: String(params.id),
+      status: "DELIVERED",
+      deliveredAt: "2026-11-27T01:40:00.000Z",
+      pod: {
+        id: "pod-1",
+        driverId: atDeliveryOrder.driverId,
+        photoUrl: "https://r2.test/pod/photo",
+        photoUploadedAt: "2026-11-27T01:40:00.000Z",
+        signatureUrl: "https://r2.test/pod/signature",
+        signedAt: "2026-11-27T01:40:00.000Z",
+        signedByName: body.signedByName,
+        signedByRole: body.signedByRole ?? null,
+        signatureLatitude: null,
+        signatureLongitude: null,
+        notes: body.notes ?? null,
+        createdAt: "2026-11-27T01:40:00.000Z",
+      },
+    });
+  }),
+];
+
 export const server = setupServer(
   healthOk,
   ...authHandlers,
   ...fatigueHandlers,
   ...complianceHandlers,
   ...orderHandlers,
+  ...podHandlers,
 );

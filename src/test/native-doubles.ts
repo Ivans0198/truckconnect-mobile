@@ -53,6 +53,8 @@ export const state = {
   batteryLevel: 0.8 as number,
   network: { isConnected: true, isInternetReachable: true } as NetworkState,
   networkListeners: new Set<(next: NetworkState) => void>(),
+  camera: "granted" as PermissionStatus,
+  pictureUri: "file:///cache/Camera/picture.jpg",
 };
 
 export function fix(latitude: number, longitude: number): FakeFix {
@@ -101,6 +103,14 @@ export async function emitLocations(
   await executor({ data: { locations }, error: null });
 }
 
+export function setCameraPermission(status: PermissionStatus): void {
+  state.camera = status;
+}
+
+export function setCameraPictureUri(uri: string): void {
+  state.pictureUri = uri;
+}
+
 export function resetNativeDoubles(): void {
   state.foreground = "granted";
   state.background = "granted";
@@ -111,6 +121,8 @@ export function resetNativeDoubles(): void {
   state.batteryLevel = 0.8;
   state.network = { isConnected: true, isInternetReachable: true };
   state.networkListeners.clear();
+  state.camera = "granted";
+  state.pictureUri = "file:///cache/Camera/picture.jpg";
 }
 
 export function createLocationDouble() {
@@ -168,4 +180,42 @@ export function createNetworkDouble() {
       return { remove: () => state.networkListeners.delete(listener) };
     }),
   };
+}
+
+// expo-camera: `CameraView` es una vista vacía que deja `takePictureAsync` en
+// su ref; `useCameraPermissions` lee y pide el permiso que el test fijó.
+export function createCameraDouble() {
+  const React = jest.requireActual<typeof import("react")>("react");
+  const { View } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+
+  const CameraView = React.forwardRef(function CameraView(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    React.useImperativeHandle(ref, () => ({
+      takePictureAsync: jest.fn(async () => ({
+        uri: state.pictureUri,
+        width: 1600,
+        height: 1200,
+      })),
+    }));
+    return React.createElement(View, { testID: "camera-view", ...props });
+  });
+
+  function useCameraPermissions(): [
+    PermissionResponse,
+    () => Promise<PermissionResponse>,
+  ] {
+    const [status, setStatus] = React.useState(state.camera);
+    return [
+      permission(status),
+      async () => {
+        setStatus(state.camera);
+        return permission(state.camera);
+      },
+    ];
+  }
+
+  return { CameraView, useCameraPermissions };
 }

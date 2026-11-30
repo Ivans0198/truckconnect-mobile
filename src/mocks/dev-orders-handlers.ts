@@ -20,6 +20,9 @@ const REASON_MAX = 500;
 const ETA_MINUTES = 18;
 const ETA_DISTANCE_KM = 9.2;
 const ETA_SPEED_KMH = 42;
+const UPLOAD_URL_LIFETIME_SECONDS = 900;
+const DEV_POD_UPLOADS_PATH = "__dev-pod-uploads";
+const RECEIVER_NAME_MIN = 2;
 
 const jsonResponse = (body: unknown, status = HTTP_OK): Response =>
   new Response(JSON.stringify(body), {
@@ -310,6 +313,67 @@ export function createDevOrdersRoutes(
     );
   }
 
+  let uploadsIssued = 0;
+
+  async function issueUploadUrl(request: Request): Promise<Response> {
+    const order = find(idOf(request));
+    if (order === undefined) return notFound();
+    const { asset } = await readJsonObject(request);
+    if (asset !== "photo" && asset !== "signature") {
+      return badRequest("asset must be photo or signature");
+    }
+    uploadsIssued += 1;
+    const fileKey = `pod/${order.id}/${asset}-${uploadsIssued}`;
+    return jsonResponse(
+      {
+        uploadUrl: `${baseUrl}/${DEV_POD_UPLOADS_PATH}/${fileKey}`,
+        fileKey,
+        expiresInSeconds: UPLOAD_URL_LIFETIME_SECONDS,
+      },
+      HTTP_CREATED,
+    );
+  }
+
+  // Registrar el POD deja la orden en DELIVERED, como hace el back.
+  async function registerPod(request: Request): Promise<Response> {
+    const order = find(idOf(request));
+    if (order === undefined) return notFound();
+    if (order.status !== "AT_DELIVERY") {
+      return badRequest(`Cannot deliver an order that is ${order.status}`);
+    }
+    const body = await readJsonObject(request);
+    const { photoKey, signatureKey, signedByName, signedByRole, notes } = body;
+    if (
+      typeof photoKey !== "string" ||
+      typeof signatureKey !== "string" ||
+      typeof signedByName !== "string" ||
+      signedByName.length < RECEIVER_NAME_MIN
+    ) {
+      return badRequest("photoKey, signatureKey and signedByName are required");
+    }
+    const stamp = now().toISOString();
+    return jsonResponse(
+      update(order, {
+        status: "DELIVERED",
+        deliveredAt: stamp,
+        pod: {
+          id: `dev-pod-${order.id}`,
+          driverId: driverAccountFixture.id,
+          photoUrl: `${baseUrl}/${DEV_POD_UPLOADS_PATH}/${photoKey}`,
+          photoUploadedAt: stamp,
+          signatureUrl: `${baseUrl}/${DEV_POD_UPLOADS_PATH}/${signatureKey}`,
+          signedAt: stamp,
+          signedByName,
+          signedByRole: typeof signedByRole === "string" ? signedByRole : null,
+          signatureLatitude: null,
+          signatureLongitude: null,
+          notes: typeof notes === "string" ? notes : null,
+          createdAt: stamp,
+        },
+      }),
+    );
+  }
+
   const escapedBase = escapeForRegExp(baseUrl);
   const orderPath = (suffix: string): RegExp =>
     new RegExp(`^${escapedBase}/orders/[^/]+${suffix}$`);
@@ -326,6 +390,17 @@ export function createDevOrdersRoutes(
     { method: "POST", url: orderPath("/accept"), handle: accept },
     { method: "POST", url: orderPath("/status"), handle: advance },
     { method: "POST", url: orderPath("/reject"), handle: reject },
+    {
+      method: "POST",
+      url: orderPath("/pod/upload-url"),
+      handle: issueUploadUrl,
+    },
+    { method: "POST", url: orderPath("/pod"), handle: registerPod },
+    {
+      method: "PUT",
+      url: new RegExp(`^${escapedBase}/${DEV_POD_UPLOADS_PATH}/.+`),
+      handle: () => new Response(null, { status: HTTP_OK }),
+    },
     {
       method: "GET",
       url: new RegExp(`^${escapedBase}/tracking/order/[^/]+/eta$`),

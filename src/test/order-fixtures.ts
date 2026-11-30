@@ -1,4 +1,5 @@
 import type { components } from "@/api/schema";
+import type { CapturedFile, PodDraft } from "@/pod/types";
 
 type Order = components["schemas"]["OrderResponseDto"];
 type OrderStatus = components["schemas"]["OrderStatus"];
@@ -103,7 +104,12 @@ export const enRoutePickupOrder = orderWithStatus("EN_ROUTE_PICKUP");
 export const atPickupOrder = orderWithStatus("AT_PICKUP");
 export const loadingOrder = orderWithStatus("LOADING");
 export const inTransitOrder = orderWithStatus("IN_TRANSIT");
-export const atDeliveryOrder = orderWithStatus("AT_DELIVERY");
+// Con su evento de llegada: de ahí sale la hora "Arrived" del resumen del POD.
+export const AT_DELIVERY_ARRIVED_AT = "2026-11-27T01:10:00.000Z";
+export const atDeliveryOrder: Order = {
+  ...orderWithStatus("AT_DELIVERY"),
+  events: [orderEvent("IN_TRANSIT", "AT_DELIVERY", AT_DELIVERY_ARRIVED_AT)],
+};
 export const deliveredOrder = orderWithStatus("DELIVERED");
 export const cancelledOrder: Order = {
   ...orderWithStatus("CANCELLED"),
@@ -180,3 +186,49 @@ export function ordersPage(items: Order[], limit = 100) {
     totalPages: 1,
   };
 }
+
+// Borradores del POD sembrados para las pruebas de los pasos. Los archivos
+// viven donde el doble de expo-file-system los espera.
+const POD_FOLDER =
+  "file:///documents/pod/11111111-1111-4111-8111-111111111111/order-AT_DELIVERY/";
+
+export const podPhotoFile: CapturedFile = {
+  uri: `${POD_FOLDER}photo.jpg`,
+  mimeType: "image/jpeg",
+  capturedAt: "2026-11-27T01:30:00.000Z",
+};
+
+export const podSignatureFile: CapturedFile = {
+  uri: `${POD_FOLDER}signature.png`,
+  mimeType: "image/png",
+  capturedAt: "2026-11-27T01:32:00.000Z",
+};
+
+const emptyDraft: PodDraft = {
+  driverId: orderFixture.driverId!,
+  orderId: "order-AT_DELIVERY",
+  step: "photo",
+  photo: null,
+  signature: null,
+  receiverName: "",
+  receiverRole: "",
+  notes: "",
+  expiresAt: null,
+};
+
+// Solo la foto: el conductor tocó "Use photo" y sigue con la firma.
+export const photoOnlyDraft: PodDraft = {
+  ...emptyDraft,
+  step: "signature",
+  photo: podPhotoFile,
+};
+
+// Foto y firma: lista para el paso de confirmación.
+export const photoAndSignatureDraft: PodDraft = {
+  ...emptyDraft,
+  step: "confirm",
+  photo: podPhotoFile,
+  signature: podSignatureFile,
+  receiverName: "Pat Receiving",
+  receiverRole: "Dock manager",
+};
