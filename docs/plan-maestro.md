@@ -16,15 +16,15 @@ con la primera épica que la usa, no como épica propia.
 
 ## Épicas
 
-| #   | Épica                               | Alcance                                                                                                                                                                                                                                       | Tamaño | Depende de | Spec                                 |
-| --- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- | ------------------------------------ |
-| E1  | Sesión y navegación                 | Login (mockup 09), tokens en secure store, refresh automático, guard de rutas, solo rol DRIVER, `GET /auth/me`, tab bar (Home, Fatigue, Docs, Profile), logout                                                                                | M      | (ninguna)  | `specs/3-sesion-navegacion/` (#3)    |
-| E2  | Órdenes y run activo                | Home/Today (10) con Start Day, detalle de orden (11) con accept/reject y navegación externa, orden activa (03) con avance de estado, cola offline, GPS en background, fila "Background location" en Preferences del perfil (E5 la deja fuera) | L      | E1         | `specs/84-ordenes-run-activo/` (#84) |
-| E3  | POD                                 | Foto (15), firma (04), confirmación y upload a R2 (16), POD encolado offline con archivos en disco y estado "pending sync"                                                                                                                    | M      | E2         |                                      |
-| E4  | Fatiga HVNL                         | Pantalla de fatiga (12): ring, stats, break y fin de día, timeline, resumen semanal; bloqueo de "Accept" cuando el conductor excede las horas                                                                                                 | M      | E1         | `specs/26-fatiga-hvnl/` (#26)        |
-| E5  | Compliance, perfil y notificaciones | Documentos (13) con renovación por upload y banner en Home, perfil (14) con stats y preferencias, logout, lista de notificaciones in-app                                                                                                      | M      | E1         | `specs/54-compliance-perfil/` (#54)  |
-| E6  | Incidentes                          | Reportar, mis reportes y detalle (sin mockup), evidencia por upload, `reasonOther` condicional, registros redactados por retención                                                                                                            | M      | E1, E2     |                                      |
-| E7  | Endurecimiento                      | Estados loading/empty/error parejos en todas las pantallas, auditoría del consumo contra `openapi.json`, accesibilidad (contraste, targets ≥60px, texto ≥16pt)                                                                                | S      | E2 a E6    |                                      |
+| #   | Épica                               | Alcance                                                                                                                                                                                                                                                                                                                                                      | Tamaño | Depende de | Spec                                 |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------- | ------------------------------------ |
+| E1  | Sesión y navegación                 | Login (mockup 09), tokens en secure store, refresh automático, guard de rutas, solo rol DRIVER, `GET /auth/me`, tab bar (Home, Fatigue, Docs, Profile), logout                                                                                                                                                                                               | M      | (ninguna)  | `specs/3-sesion-navegacion/` (#3)    |
+| E2  | Órdenes y run activo                | Home/Today (10) con Start Day, detalle de orden (11) con accept/reject y navegación externa, orden activa (03) con avance de estado, cola offline, GPS en background, fila "Background location" en Preferences del perfil (E5 la deja fuera). La cola nace en `src/offline/`; el hueco 1 quedó resuelto mandando solo la posición más reciente de cada lote | L      | E1         | `specs/84-ordenes-run-activo/` (#84) |
+| E3  | POD                                 | Foto (15), firma (04), confirmación y upload a R2 (16), POD encolado offline con archivos en disco y estado "pending sync"                                                                                                                                                                                                                                   | M      | E2         |                                      |
+| E4  | Fatiga HVNL                         | Pantalla de fatiga (12): ring, stats, break y fin de día, timeline, resumen semanal; bloqueo de "Accept" cuando el conductor excede las horas                                                                                                                                                                                                                | M      | E1         | `specs/26-fatiga-hvnl/` (#26)        |
+| E5  | Compliance, perfil y notificaciones | Documentos (13) con renovación por upload y banner en Home, perfil (14) con stats y preferencias, logout, lista de notificaciones in-app                                                                                                                                                                                                                     | M      | E1         | `specs/54-compliance-perfil/` (#54)  |
+| E6  | Incidentes                          | Reportar, mis reportes y detalle (sin mockup), evidencia por upload, `reasonOther` condicional, registros redactados por retención                                                                                                                                                                                                                           | M      | E1, E2     |                                      |
+| E7  | Endurecimiento                      | Estados loading/empty/error parejos en todas las pantallas, auditoría del consumo contra `openapi.json`, accesibilidad (contraste, targets ≥60px, texto ≥16pt)                                                                                                                                                                                               | S      | E2 a E6    |                                      |
 
 **Traspaso de E5 a E2.** E5 ya dejó tres piezas que E2 usa:
 
@@ -36,6 +36,19 @@ con la primera épica que la usa, no como épica propia.
   `ComplianceBanner`. "Your day" se arma alrededor de ellos.
 - El helper de subidas con URL prefirmada vive en `src/uploads/`
   (`uploadWithPresignedUrl`). E3 y E6 lo reutilizan para fotos y evidencia.
+
+**Traspaso de E2 a E3 y E6.** E2 deja la cola offline lista para reusar:
+
+- La cola vive en `src/offline/` y es la única de la app. Su contrato está en
+  `specs/84-ordenes-run-activo/contracts/offline-queue.md`: E3 (POD) y E6
+  (incidentes) suman su propio `kind` y registran su sender, sin crear otra
+  cola.
+- El orden por orden, el reintento con espera creciente, el drenado de a uno y
+  la persistencia en `offline-queue.json` ya están resueltos. Los archivos
+  encolados (fotos, firma, evidencia) viven en el sistema de archivos; la cola
+  guarda solo la referencia.
+- El hueco 6 sigue abierto: un POD encolado queda con la hora de sincronización
+  en el historial hasta que el back acepte la hora del evento.
 
 Fuera de las épicas, porque no hay código que un worker escriba:
 
