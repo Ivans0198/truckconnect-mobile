@@ -122,6 +122,25 @@ describe("order status sender", () => {
     });
   });
 
+  it("names the real status in lowercase inside the notice sentence", async () => {
+    serveStatus(() =>
+      HttpResponse.json({ message: "Invalid transition" }, { status: 400 }),
+    );
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+    );
+
+    const result = await setup().send(action("LOADING"));
+
+    expect(result).toMatchObject({
+      notice: {
+        message: `Order ${enRoutePickupOrder.orderNumber} is now en route to pickup, so your change did not apply. Your last changes were not sent.`,
+      },
+    });
+  });
+
   it("asks to retry when the real status cannot be read after a rejection", async () => {
     serveStatus(() =>
       HttpResponse.json({ message: "Invalid transition" }, { status: 400 }),

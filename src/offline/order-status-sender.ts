@@ -22,7 +22,7 @@ function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
   const reason =
     order.status === "CANCELLED"
       ? `was cancelled${order.cancellationReason ? `: ${order.cancellationReason}` : "."}`
-      : `is now ${tripStepOf(order.status)?.label ?? order.status}, so your change did not apply.`;
+      : `is now ${(tripStepOf(order.status)?.label ?? order.status).toLowerCase()}, so your change did not apply.`;
   return {
     orderId: action.orderId,
     orderNumber: order.orderNumber,

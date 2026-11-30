@@ -108,6 +108,11 @@ async function openActiveAndTapArrived(page: Page): Promise<void> {
   await page.getByTestId("order-card-o1").click();
   await expect(page.getByText("Active order", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Arrived at Pickup" }).click();
+  // El botón descansa 1,5 s tras el toque: se espera a que vuelva a estar
+  // habilitado para que cada captura salga siempre con el mismo estado.
+  await expect(
+    page.getByRole("button", { name: /Start Loading|Arrived at Pickup/ }),
+  ).toBeEnabled();
 }
 
 test.beforeEach(async ({ page }) => {
