@@ -100,7 +100,6 @@ export function PodHeader({
           </Text>
           <Text style={styles.number}>{orderNumber}</Text>
         </View>
-        <View style={styles.close} />
       </View>
       <StepIndicator step={step} />
       {error === null ? null : (
@@ -136,16 +135,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   pressed: { opacity: 0.6 },
-  titles: { flex: 1, alignItems: "center" },
+  titles: { flex: 1, marginLeft: spacing.sm },
   title: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  number: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
     color: colors.text,
-  },
-  number: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
+    fontVariant: ["tabular-nums"],
   },
   error: {
     fontFamily: fontFamily.semibold,

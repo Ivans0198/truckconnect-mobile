@@ -1,9 +1,12 @@
+import { Fragment } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import {
   colors,
   fontFamily,
   fontSize,
+  palette,
   radius,
   semantic,
   spacing,
@@ -26,13 +29,61 @@ const STATE_TEXT: Record<StepState, string> = {
   todo: "to do",
 };
 
+const CIRCLE_SIZE = 32;
+const CONNECTOR_HEIGHT = 3;
+const CHECK_PATH = "M5 12.5l4.5 4.5L19 7.5";
+const CHECK_SIZE = 18;
+const CHECK_STROKE = 3;
+
 function stateOf(index: number, currentIndex: number): StepState {
   if (index < currentIndex) return "done";
   return index === currentIndex ? "current" : "todo";
 }
 
-// Photo, Signature, Confirm. Los hechos dicen "Done" con texto y el actual va
-// en negrita: el estado nunca depende solo del color.
+function Circle({
+  state,
+  number,
+}: {
+  state: StepState;
+  number: number;
+}): React.JSX.Element {
+  return (
+    <View
+      style={[
+        styles.circle,
+        state === "done" && styles.circleDone,
+        state === "current" && styles.circleCurrent,
+      ]}
+    >
+      {state === "done" ? (
+        <Svg
+          width={CHECK_SIZE}
+          height={CHECK_SIZE}
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <Path
+            d={CHECK_PATH}
+            stroke={colors.onPrimary}
+            strokeWidth={CHECK_STROKE}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      ) : (
+        <Text
+          style={[styles.number, state === "current" && styles.numberCurrent]}
+        >
+          {number}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+// Círculos numerados unidos por conectores, como en los mockups. Los pasos
+// hechos llevan un check y "✓" en su etiqueta: el estado nunca depende solo
+// del color. No son botones: no se tocan.
 export function StepIndicator({ step }: { step: PodStep }): React.JSX.Element {
   const currentIndex = POD_STEPS.indexOf(step);
   return (
@@ -40,24 +91,35 @@ export function StepIndicator({ step }: { step: PodStep }): React.JSX.Element {
       {POD_STEPS.map((name, index) => {
         const state = stateOf(index, currentIndex);
         return (
-          <View
-            key={name}
-            accessible
-            accessibilityLabel={`${STEP_LABELS[name]}, ${STATE_TEXT[state]}`}
-            accessibilityState={{ selected: state === "current" }}
-            style={[
-              styles.step,
-              state === "done" && styles.done,
-              state === "current" && styles.current,
-            ]}
-          >
-            <Text style={[styles.label, state === "current" && styles.bold]}>
-              {STEP_LABELS[name]}
-            </Text>
-            {state === "done" ? (
-              <Text style={styles.doneText}>✓ Done</Text>
+          <Fragment key={name}>
+            {index > 0 ? (
+              <View
+                style={[
+                  styles.connector,
+                  index <= currentIndex && styles.connectorDone,
+                ]}
+              />
             ) : null}
-          </View>
+            <View
+              accessible
+              accessibilityLabel={`${STEP_LABELS[name]}, ${STATE_TEXT[state]}`}
+              style={styles.step}
+            >
+              <Circle state={state} number={index + 1} />
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.label,
+                  state === "done" && styles.labelDone,
+                  state === "current" && styles.labelCurrent,
+                ]}
+              >
+                {state === "done"
+                  ? `${STEP_LABELS[name]} ✓`
+                  : STEP_LABELS[name]}
+              </Text>
+            </View>
+          </Fragment>
         );
       })}
     </View>
@@ -65,33 +127,42 @@ export function StepIndicator({ step }: { step: PodStep }): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: spacing.sm },
-  step: {
+  row: { flexDirection: "row", alignItems: "flex-start" },
+  // El conector se alinea con el centro de los círculos.
+  connector: {
     flex: 1,
+    height: CONNECTOR_HEIGHT,
+    marginTop: (CIRCLE_SIZE - CONNECTOR_HEIGHT) / 2,
+    marginHorizontal: spacing.xs,
+    borderRadius: radius.full,
+    backgroundColor: colors.border,
+  },
+  connectorDone: { backgroundColor: semantic.success.accent },
+  step: { alignItems: "center", gap: spacing.xs },
+  circle: {
+    width: CIRCLE_SIZE,
+    height: CIRCLE_SIZE,
     alignItems: "center",
-    paddingVertical: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    justifyContent: "center",
+    borderRadius: radius.full,
+    backgroundColor: colors.border,
   },
-  done: {
-    borderColor: semantic.success.accent,
-    backgroundColor: semantic.success.background,
+  circleDone: { backgroundColor: semantic.success.accent },
+  circleCurrent: { backgroundColor: semantic.info.accent },
+  number: {
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.body,
+    color: palette.slate600,
   },
-  current: {
-    borderColor: semantic.info.accent,
-    backgroundColor: semantic.info.background,
-  },
+  numberCurrent: { color: colors.onPrimary },
   label: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
-    color: colors.text,
+    color: colors.textMuted,
   },
-  bold: { fontFamily: fontFamily.bold },
-  doneText: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: semantic.success.text,
+  labelDone: { color: semantic.success.text },
+  labelCurrent: {
+    fontFamily: fontFamily.bold,
+    color: semantic.info.text,
   },
 });

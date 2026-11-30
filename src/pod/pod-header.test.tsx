@@ -78,7 +78,9 @@ describe("PodHeader", () => {
     expect(stepNamed(/^Photo, done/)).toBeOnTheScreen();
     expect(stepNamed(/^Signature, done/)).toBeOnTheScreen();
     expect(stepNamed(/^Confirm, current step/)).toBeOnTheScreen();
-    expect(screen.getAllByText(/Done/)).toHaveLength(2);
+    expect(screen.getByText("Photo ✓")).toBeOnTheScreen();
+    expect(screen.getByText("Signature ✓")).toBeOnTheScreen();
+    expect(screen.queryByText("Confirm ✓")).toBeNull();
   });
 
   it("has nothing done on the first step and the rest still to do", async () => {
@@ -87,7 +89,7 @@ describe("PodHeader", () => {
     expect(stepNamed(/^Photo, current step/)).toBeOnTheScreen();
     expect(stepNamed(/^Signature, to do/)).toBeOnTheScreen();
     expect(stepNamed(/^Confirm, to do/)).toBeOnTheScreen();
-    expect(screen.queryByText(/Done/)).toBeNull();
+    expect(screen.queryByText(/✓/)).toBeNull();
   });
 
   it("makes the close button big enough and the text readable", async () => {
