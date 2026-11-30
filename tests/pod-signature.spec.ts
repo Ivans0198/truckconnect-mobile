@@ -42,6 +42,7 @@ const atDelivery = {
   deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
   totalPallets: 6,
   totalSpaces: 6,
+  driverPayoutCents: 33600,
   totalWeightKg: 2400,
   requiresTailLift: true,
   acceptedAt: "2026-11-26T21:42:00.000Z",
@@ -154,6 +155,10 @@ for (const vp of viewports) {
       await expect(page.getByText("10:46 AM · Mulgrave VIC")).toBeVisible();
       await expect(page.getByLabel("Signature pad")).toBeVisible();
       await expect(page.getByLabel("Receiver's name")).toBeVisible();
+      await expect(page.getByLabel("Role or title (optional)")).toBeAttached();
+      await expect(
+        page.getByText("$336.00 to payout", { exact: false }),
+      ).toBeVisible();
       await expect(
         page.getByText("Order TC-2026-00342 · 6 pallets", { exact: false }),
       ).toBeVisible();
