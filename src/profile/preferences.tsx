@@ -19,12 +19,16 @@ const ICON_SIZE = 20;
 // los ajustes del teléfono, a los que lleva la fila (FR-032).
 export function Preferences(): React.JSX.Element {
   const permission = useBackgroundPermission();
-  const value = permission === "granted" ? "On" : "Off";
+  // Mientras se lee no se dice nada: un "Off" falso asustaría al conductor.
+  const value =
+    permission === null ? "" : permission === "granted" ? "On" : "Off";
   return (
     <View style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Background location, ${value}`}
+        accessibilityLabel={
+          value === "" ? "Background location" : `Background location, ${value}`
+        }
         accessibilityHint="Opens the app settings"
         onPress={() => void Linking.openSettings()}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}

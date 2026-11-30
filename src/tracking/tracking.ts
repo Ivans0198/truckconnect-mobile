@@ -95,8 +95,11 @@ export async function stopTracking(): Promise<void> {
     }
   } catch (error) {
     console.error("Location tracking could not stop", error);
-  } finally {
+  }
+  try {
     await clearPending();
+  } catch (error) {
+    console.error("The pending location could not be dropped", error);
   }
 }
 
