@@ -2,8 +2,10 @@ import { useMemo, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { queueStorage } from "./queue-storage";
+import { createFileStorage } from "./file-storage";
 import type { QueuedAction, QueuedPayload, QueueNotice } from "./types";
+
+const QUEUE_FILE_NAME = "offline-queue.json";
 
 type QueueState = {
   actions: QueuedAction[];
@@ -51,7 +53,7 @@ export const useQueueStore = create<QueueState & QueueMutations>()(
     }),
     {
       name: "offline-queue",
-      storage: createJSONStorage(() => queueStorage),
+      storage: createJSONStorage(() => createFileStorage(QUEUE_FILE_NAME)),
       // Los avisos viven hasta que el conductor los lee, no más allá.
       partialize: (state) => ({ actions: state.actions }),
     },

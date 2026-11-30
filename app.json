@@ -23,9 +23,16 @@
       "expo-splash-screen",
       "@react-native-community/datetimepicker",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "TruckConnect uses the camera to photograph deliveries and your compliance documents.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
-          "cameraPermission": "TruckConnect uses the camera to photograph your compliance documents."
+          "cameraPermission": "TruckConnect uses the camera to photograph deliveries and your compliance documents."
         }
       ],
       [
