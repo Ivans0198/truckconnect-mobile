@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
   order: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
-    color: palette.blue100,
+    color: colors.onPrimary,
   },
 });
