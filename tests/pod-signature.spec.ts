@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 import {
   FIXED_NOW,
@@ -9,6 +9,7 @@ import {
   mockDriverLogin,
   mockEmptyLists,
   mockWorkingFatigue,
+  setWebTracking,
   signInAsDriver,
   viewports,
 } from "./support/app";
@@ -112,6 +113,18 @@ async function openSignatureStep(page: Page): Promise<void> {
   await expect(page.getByText("Customer signature")).toBeVisible();
 }
 
+// El contenido del paso 2 hace scroll por dentro: lo de abajo (el error del
+// nombre, el rol, la fila de ubicación) queda fuera del primer pantallazo.
+async function scrollToBottom(page: Page, last: Locator): Promise<void> {
+  await last.scrollIntoViewIfNeeded();
+  await page
+    .getByTestId("signature-scroll")
+    .evaluate((element) => element.scrollTo(0, element.scrollHeight));
+}
+
+const NEAR_DELIVERY = { lat: -37.9205, lng: 145.2 };
+const FAR_FROM_DELIVERY = { lat: -37.8, lng: 144.78 };
+
 async function signWithMouse(page: Page): Promise<void> {
   const box = await page.getByLabel("Signature pad").boundingBox();
   if (box === null) throw new Error("The signature pad is not visible");
@@ -191,6 +204,51 @@ for (const vp of viewports) {
         page.getByText("Enter the name of the person who signs"),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `pod-errors-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the name error and the role field at the bottom", async ({
+      page,
+    }) => {
+      await openSignatureStep(page);
+
+      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await scrollToBottom(page, page.getByLabel("Role or title (optional)"));
+
+      await expect(
+        page.getByText("Enter the name of the person who signs"),
+      ).toBeInViewport();
+      await expect(
+        page.getByLabel("Role or title (optional)"),
+      ).toBeInViewport();
+      await expectFullPageScreenshot(page, `pod-errors-bottom-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the verified location row at the bottom", async ({ page }) => {
+      await setWebTracking(page, { position: NEAR_DELIVERY });
+      await openSignatureStep(page);
+
+      await expect(page.getByText("Location verified")).toBeAttached();
+      await scrollToBottom(page, page.getByText(/Within \d+ m/));
+
+      await expect(page.getByText("Location verified")).toBeInViewport();
+      await expect(page.getByText(/Within \d+ m/)).toBeInViewport();
+      await expectFullPageScreenshot(page, `pod-location-near-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the far location row at the bottom", async ({ page }) => {
+      await setWebTracking(page, { position: FAR_FROM_DELIVERY });
+      await openSignatureStep(page);
+
+      await expect(page.getByText("Check the location")).toBeAttached();
+      await scrollToBottom(page, page.getByText(/km from the delivery/));
+
+      await expect(
+        page.getByText(/km from the delivery address/),
+      ).toBeInViewport();
+      await expectFullPageScreenshot(page, `pod-location-far-${vp.name}.png`);
       await expectNoAxeViolations(page);
     });
 

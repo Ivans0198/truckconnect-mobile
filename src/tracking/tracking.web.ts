@@ -23,5 +23,5 @@ export function isTrackingRunning(): Promise<boolean> {
 }
 
 export function lastKnownLocation(): LocationPayload | null {
-  return null;
+  return webTrackingOverride().position ?? null;
 }

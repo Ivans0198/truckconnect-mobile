@@ -299,7 +299,11 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
 // el aviso de ubicación (src/tracking/web-override.ts). Va antes de cargar.
 export async function setWebTracking(
   page: Page,
-  state: { following?: boolean; permission?: string },
+  state: {
+    following?: boolean;
+    permission?: string;
+    position?: { lat: number; lng: number };
+  },
 ): Promise<void> {
   await page.addInitScript((value) => {
     (

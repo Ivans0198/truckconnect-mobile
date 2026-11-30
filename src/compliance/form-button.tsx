@@ -20,6 +20,7 @@ type FormButtonProps = {
   isOnDark?: boolean;
   isBusy?: boolean;
   isDisabled?: boolean;
+  testID?: string;
 };
 
 export function FormButton({
@@ -29,6 +30,7 @@ export function FormButton({
   isOnDark = false,
   isBusy = false,
   isDisabled = false,
+  testID,
 }: FormButtonProps): React.JSX.Element {
   // "success" (verde) es el cierre de un flujo; se lee como el primario.
   const isSuccess = variant === "success";
@@ -36,6 +38,7 @@ export function FormButton({
   const isInert = isBusy || isDisabled;
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ busy: isBusy, disabled: isInert }}

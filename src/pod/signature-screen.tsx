@@ -239,6 +239,7 @@ function SignatureForm({
         )}
         <FormButton
           label="Complete delivery"
+          testID="complete-delivery"
           variant="success"
           isBusy={isBusy}
           onPress={complete}
