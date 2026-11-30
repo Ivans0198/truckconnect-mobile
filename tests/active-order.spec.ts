@@ -276,9 +276,22 @@ for (const vp of viewports) {
 
       await page.getByRole("button", { name: "Complete delivery" }).click();
       await expect(
-        page.getByRole("heading", { name: "Proof of delivery" }),
+        page.getByRole("heading", { name: "Complete Delivery" }),
       ).toBeVisible();
+      await expect(page.getByText("TC-2026-00342").last()).toBeVisible();
+      await expect(page.getByLabel("Photo, current step")).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-photo-step-${vp.name}.png`);
       await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+
+      await page.getByRole("button", { name: "Close" }).click();
+      await expect(page.getByText("Discard this delivery?")).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-discard-dialog-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+
+      await page.getByRole("button", { name: "Keep editing" }).click();
+      await expect(page.getByText("Discard this delivery?")).toBeHidden();
     });
   });
 }
