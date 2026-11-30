@@ -32,7 +32,15 @@ export const queueStorage: StateStorage = {
       JSON.parse(text);
       return text;
     } catch (error) {
-      await setAside(file, error);
+      try {
+        await setAside(file, error);
+      } catch (moveError) {
+        // Sin esto la lectura falla y la app no pasaría de la splash.
+        console.error(
+          "The unreadable offline queue could not be set aside",
+          moveError,
+        );
+      }
       return null;
     }
   },

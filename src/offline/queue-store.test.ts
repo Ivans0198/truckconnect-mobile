@@ -87,4 +87,20 @@ describe("queue store", () => {
 
     expect(files.get(QUEUE_FILE)).not.toContain("Cancelled");
   });
+
+  it("starts with an empty queue even when the unreadable file cannot be set aside", async () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    files.set(QUEUE_FILE, "{ not json");
+    const { File } = jest.requireMock("expo-file-system");
+    const move = jest
+      .spyOn(File.prototype, "move")
+      .mockRejectedValue(new Error("disk full"));
+
+    await useQueueStore.persist.rehydrate();
+
+    expect(useQueueStore.getState().actions).toEqual([]);
+    expect(useQueueStore.persist.hasHydrated()).toBe(true);
+    move.mockRestore();
+    logged.mockRestore();
+  });
 });
