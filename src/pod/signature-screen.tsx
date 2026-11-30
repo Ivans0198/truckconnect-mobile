@@ -94,6 +94,7 @@ function SignatureForm({
   const insets = useSafeAreaInsets();
   const drafts = usePodDraftStore.getState;
   const svgRef = useRef<Svg | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const padSize = useRef({ width: 0, height: SIGNATURE_PAD_HEIGHT });
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [savedUri, setSavedUri] = useState(draft.signature?.uri ?? null);
@@ -157,7 +158,13 @@ function SignatureForm({
 
   function complete(): void {
     setShowErrors(true);
-    if (hasFormErrors(errors)) return;
+    if (hasFormErrors(errors)) {
+      // Los campos están al final: sin firma pendiente se llevan a la vista.
+      if (errors.signature === null) {
+        requestAnimationFrame(() => scrollRef.current?.scrollToEnd());
+      }
+      return;
+    }
     void run(() => {
       drafts().setReceiver(podOrder, { name: name.trim(), role: role.trim() });
       drafts().setStep(podOrder, "confirm");
@@ -179,6 +186,7 @@ function SignatureForm({
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={scrollRef}
         testID="signature-scroll"
         scrollEnabled={!isDrawing}
         keyboardShouldPersistTaps="handled"
