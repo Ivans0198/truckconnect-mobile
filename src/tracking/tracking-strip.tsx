@@ -14,7 +14,9 @@ export function TrackingStrip({
   return (
     <View style={styles.strip}>
       <View style={styles.dot} />
-      <Text style={styles.title}>TruckConnect tracking</Text>
+      <Text numberOfLines={1} style={styles.title}>
+        TruckConnect tracking
+      </Text>
       <Text style={styles.order}>{`Order ${orderNumber}`}</Text>
     </View>
   );
