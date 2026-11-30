@@ -7,8 +7,10 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
+import { Linking } from "react-native";
 
 import { fatigueStatusFixture } from "@/test/fatigue-fixtures";
+import { setLocationPermission } from "@/test/native-doubles";
 import {
   acceptedOrder,
   assignedOrder,
@@ -28,6 +30,7 @@ import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 
 import { QUEUE_RETRY_BASE_MS } from "@/offline/drain";
+import { startTracking, stopTracking } from "@/tracking/tracking";
 import { useQueueStore } from "@/offline/queue-store";
 
 import { ActiveOrderScreen } from "./active-order-screen";
@@ -759,5 +762,51 @@ describe("ActiveOrderScreen: loading and failure", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
 
     expect(await nextButton(/Arrived at Pickup/)).toBeOnTheScreen();
+  });
+});
+
+describe("ActiveOrderScreen: location sharing", () => {
+  afterEach(() => stopTracking());
+
+  it("shows the TruckConnect tracking strip with the order number while tracking runs", async () => {
+    await startTracking({ id: enRoutePickupOrder.id, orderNumber: "TC-1001" });
+
+    await renderActive(enRoutePickupOrder);
+
+    expect(await screen.findByText("TruckConnect tracking")).toBeOnTheScreen();
+    expect(screen.getByText("Order TC-1001")).toBeOnTheScreen();
+    expect(screen.queryByText("Location isn't being shared")).toBeNull();
+  });
+
+  it("shows no strip when tracking is not running", async () => {
+    await renderActive(enRoutePickupOrder);
+    await screen.findByText("Active order");
+
+    expect(screen.queryByText("TruckConnect tracking")).toBeNull();
+  });
+
+  it("says the location is not shared and opens the settings when the permission is denied", async () => {
+    setLocationPermission("denied");
+    const openSettings = jest
+      .spyOn(Linking, "openSettings")
+      .mockResolvedValue(undefined);
+
+    await renderActive(enRoutePickupOrder);
+
+    expect(
+      await screen.findByText("Location isn't being shared"),
+    ).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Open settings" }),
+    );
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("TruckConnect tracking")).toBeNull();
+  });
+
+  it("does not warn when the permission is given", async () => {
+    await renderActive(enRoutePickupOrder);
+    await screen.findByText("Active order");
+
+    expect(screen.queryByText("Location isn't being shared")).toBeNull();
   });
 });

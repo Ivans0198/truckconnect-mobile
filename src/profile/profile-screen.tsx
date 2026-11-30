@@ -15,6 +15,7 @@ import { SectionError } from "@/fatigue/section-error";
 import { useNow } from "@/fatigue/use-now";
 import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
 
+import { Preferences } from "./preferences";
 import { PersonalInfo } from "./personal-info";
 import { ProfileHeader } from "./profile-header";
 import { useActiveVehicles, useDriverStats } from "./queries";
@@ -112,6 +113,8 @@ export function ProfileScreen(): React.JSX.Element {
         vehicles={vehicles}
         onRetry={() => void refetchVehicles()}
       />
+      <SectionTitle>Preferences</SectionTitle>
+      <Preferences />
       <View style={styles.footer}>
         <SignOutButton />
         <Text style={styles.version}>

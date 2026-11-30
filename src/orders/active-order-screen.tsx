@@ -7,6 +7,11 @@ import { useCurrentAccount } from "@/auth/use-current-account";
 import { applyPendingChanges, type PendingStep } from "@/offline/pending";
 import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
 
+import { LocationNotice } from "@/tracking/location-notice";
+import { useBackgroundPermission } from "@/tracking/use-background-permission";
+import { TrackingStrip } from "@/tracking/tracking-strip";
+import { useTrackingState } from "@/tracking/tracking-state";
+
 import { ActiveStopCard } from "./active-stop-card";
 import { useAdvanceOrder } from "./advance-order";
 import { tripStepOf, type TripStep } from "./lifecycle";
@@ -151,9 +156,15 @@ function TripScreen({
   const eta = useOrderEta(order.id, ETA_STATUSES.includes(order.status));
   const advance = useAdvanceOrder(order);
   const isPod = step.nextAction.kind === "pod";
+  const isTracking =
+    useTrackingState((state) => state.orderNumber) === order.orderNumber;
+  const permission = useBackgroundPermission();
+  const isLocationOff =
+    permission === "denied" || permission === "undetermined";
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {isTracking && <TrackingStrip orderNumber={order.orderNumber} />}
       <OrderHeader kicker="Active order" orderNumber={order.orderNumber} />
       <ScrollView
         testID="active-order-scroll"
@@ -162,6 +173,7 @@ function TripScreen({
           { paddingBottom: insets.bottom + spacing.xl },
         ]}
       >
+        {isLocationOff && <LocationNotice />}
         <TripStatusCard
           statusLabel={step.label}
           destination={destinationOf(order, step)}

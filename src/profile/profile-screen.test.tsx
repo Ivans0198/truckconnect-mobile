@@ -1,9 +1,10 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
-import { StyleSheet } from "react-native";
+import { AppState, Linking, StyleSheet } from "react-native";
 
 import { useSessionStore } from "@/auth/session-store";
 import { driverAccountFixture } from "@/test/auth-fixtures";
+import { setLocationPermission } from "@/test/native-doubles";
 import {
   activeVehicleFixture,
   driverStatsFixture,
@@ -317,12 +318,11 @@ describe("ProfileScreen", () => {
     await waitFor(() => expect(vehicleCalls).toBe(2));
   });
 
-  it("is read only: no chevrons, Edit, Preferences or Support", async () => {
+  it("keeps the personal info read only: no chevrons, Edit or Support", async () => {
     await openProfile();
     await screen.findByText("1AB-2CD");
 
     expect(screen.queryByText("Edit")).not.toBeOnTheScreen();
-    expect(screen.queryByText(/Preferences/)).not.toBeOnTheScreen();
     expect(screen.queryByText(/Support/)).not.toBeOnTheScreen();
     expect(screen.queryByTestId("row-chevron")).not.toBeOnTheScreen();
     expect(
@@ -352,5 +352,63 @@ describe("ProfileScreen", () => {
       .map((text) => StyleSheet.flatten(text.props.style)?.fontSize);
     for (const size of sizes)
       expect(size).toBeGreaterThanOrEqual(fontSize.body);
+  });
+});
+
+describe("ProfileScreen: Preferences", () => {
+  it.each([
+    ["granted", "On"],
+    ["denied", "Off"],
+  ] as const)(
+    "shows Background location %s as %s",
+    async (permission, label) => {
+      setLocationPermission("granted", permission);
+
+      await openProfile();
+
+      expect(screen.getByText("Preferences")).toBeOnTheScreen();
+      expect(
+        await screen.findByRole("button", {
+          name: `Background location, ${label}`,
+        }),
+      ).toBeOnTheScreen();
+    },
+  );
+
+  it("opens the app settings when the row is tapped", async () => {
+    setLocationPermission("granted", "denied");
+    const openSettings = jest
+      .spyOn(Linking, "openSettings")
+      .mockResolvedValue(undefined);
+    await openProfile();
+
+    await fireEvent.press(
+      await screen.findByRole("button", {
+        name: "Background location, Off",
+      }),
+    );
+
+    expect(openSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the new state when the app comes back to the front", async () => {
+    setLocationPermission("granted", "denied");
+    let onChange: (status: string) => void = () => undefined;
+    jest.spyOn(AppState, "addEventListener").mockImplementation(((
+      _type: string,
+      listener: (status: string) => void,
+    ) => {
+      onChange = listener;
+      return { remove: jest.fn() };
+    }) as typeof AppState.addEventListener);
+    await openProfile();
+    await screen.findByRole("button", { name: "Background location, Off" });
+
+    setLocationPermission("granted", "granted");
+    await act(async () => onChange("active"));
+
+    expect(
+      await screen.findByRole("button", { name: "Background location, On" }),
+    ).toBeOnTheScreen();
   });
 });
