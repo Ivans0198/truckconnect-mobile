@@ -69,8 +69,9 @@ env:
 # plano la franja de la pantalla no se ve: lo que aparece es la notificación.
 - pressKey: Home
 - swipe:
-    start: 50%, 0%
-    end: 50%, 70%
+    start: 50%, 1%
+    end: 50%, 60%
+    duration: 1200
 - extendedWaitUntil:
     visible: "TruckConnect tracking"
     timeout: 15000
