@@ -15,6 +15,8 @@ export const TITLE_ID = "confirm-dialog-title";
 export type ConfirmDialogProps = {
   visible: boolean;
   title: string;
+  // Lo que el conductor tiene que saber antes de confirmar.
+  message?: string;
   confirmLabel: string;
   cancelLabel: string;
   onConfirm: () => void;
@@ -27,6 +29,7 @@ type ConfirmDialogCardProps = Omit<ConfirmDialogProps, "visible">;
 // Modal nativo y el overlay web, que solo difieren en el contenedor.
 export function ConfirmDialogCard({
   title,
+  message,
   confirmLabel,
   cancelLabel,
   onConfirm,
@@ -44,6 +47,9 @@ export function ConfirmDialogCard({
       <Text nativeID={TITLE_ID} accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
+      {message === undefined ? null : (
+        <Text style={styles.message}>{message}</Text>
+      )}
       <Pressable
         accessibilityRole="button"
         onPress={onConfirm}
@@ -80,6 +86,11 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.title,
+    color: colors.text,
+  },
+  message: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.lead,
     color: colors.text,
   },
   button: {

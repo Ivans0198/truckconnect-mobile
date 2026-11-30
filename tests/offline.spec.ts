@@ -1,0 +1,220 @@
+import { test, expect, type Page } from "@playwright/test";
+
+import {
+  FIXED_NOW,
+  driverAccount,
+  expectNoAxeViolations,
+  fulfillJson,
+  mockDriverLogin,
+  mockEmptyLists,
+  expectFullPageScreenshot,
+  mockWorkingFatigue,
+  signInAsDriver,
+  viewports,
+} from "./support/app";
+
+function activeOrder(status: string, overrides: Record<string, unknown> = {}) {
+  return {
+    id: "o1",
+    orderNumber: "TC-2026-00342",
+    status,
+    driverId: driverAccount.id,
+    pickupAddress: "42 Boundary Rd",
+    pickupSuburb: "Laverton North",
+    pickupPostcode: "3026",
+    pickupLat: -37.8,
+    pickupLng: 144.78,
+    pickupContactName: "Mark",
+    pickupContactPhone: "0412555901",
+    pickupInstructions: null,
+    deliveryAddress: "Woolworths DC Mulgrave",
+    deliverySuburb: "Mulgrave",
+    deliveryPostcode: "3170",
+    deliveryLat: -37.92,
+    deliveryLng: 145.2,
+    deliveryContactName: "Reception bay 4",
+    deliveryContactPhone: "0390000002",
+    deliveryInstructions: "Strict window, late means rejected.",
+    pickupWindowStart: "2026-11-26T22:00:00.000Z",
+    pickupWindowEnd: "2026-11-26T23:00:00.000Z",
+    deliveryWindowStart: "2026-11-27T00:30:00.000Z",
+    deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
+    totalPallets: 6,
+    totalSpaces: 6,
+    totalWeightKg: 2400,
+    requiresTailLift: true,
+    acceptedAt: "2026-11-26T21:42:00.000Z",
+    cancellationReason: null,
+    events: [
+      {
+        id: "e1",
+        eventType: "STATUS_CHANGED",
+        fromStatus: "ASSIGNED",
+        toStatus: "ACCEPTED",
+        actorId: driverAccount.id,
+        actorRole: "DRIVER",
+        notes: null,
+        createdAt: "2026-11-26T21:42:00.000Z",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function page1(items: unknown[]) {
+  return { items, total: items.length, page: 1, limit: 100, totalPages: 1 };
+}
+
+// El back responde las lecturas y la red falla solo en los cambios de estado.
+async function serveOrderWithoutSignalOnStatus(page: Page): Promise<void> {
+  const order = activeOrder("EN_ROUTE_PICKUP");
+  await page.route("**/orders**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (route.request().method() === "POST" && pathname.endsWith("/status")) {
+      return route.abort("connectionfailed");
+    }
+    if (pathname.endsWith(`/orders/${order.id}`)) {
+      return route.fulfill(fulfillJson(order));
+    }
+    return route.fulfill(fulfillJson(page1([order])));
+  });
+  await page.route("**/tracking/**", (route) =>
+    route.fulfill(fulfillJson(null)),
+  );
+}
+
+// El back rechaza el cambio para siempre (409): la cola lo suelta y avisa.
+async function serveOrderRejectingStatus(page: Page): Promise<void> {
+  const order = activeOrder("EN_ROUTE_PICKUP");
+  await page.route("**/orders**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (route.request().method() === "POST" && pathname.endsWith("/status")) {
+      return route.fulfill(
+        fulfillJson({ message: "Order status cannot change" }, 409),
+      );
+    }
+    if (pathname.endsWith(`/orders/${order.id}`)) {
+      return route.fulfill(fulfillJson(order));
+    }
+    return route.fulfill(fulfillJson(page1([order])));
+  });
+  await page.route("**/tracking/**", (route) =>
+    route.fulfill(fulfillJson(null)),
+  );
+}
+
+async function openActiveAndTapArrived(page: Page): Promise<void> {
+  await signInAsDriver(page);
+  await page.getByTestId("order-card-o1").click();
+  await expect(page.getByText("Active order", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Arrived at Pickup" }).click();
+  // El botón descansa 1,5 s tras el toque: se espera a que vuelva a estar
+  // habilitado para que cada captura salga siempre con el mismo estado.
+  await expect(
+    page.getByRole("button", { name: /Start Loading|Arrived at Pickup/ }),
+  ).toBeEnabled();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await mockEmptyLists(page);
+  await mockWorkingFatigue(page);
+  await mockDriverLogin(page);
+});
+
+test.describe("offline queue", () => {
+  test.beforeEach(async ({ page }) => {
+    await serveOrderWithoutSignalOnStatus(page);
+  });
+
+  test("keeps the change on the phone and shows Pending sync", async ({
+    page,
+  }) => {
+    await signInAsDriver(page);
+    await page.getByTestId("order-card-o1").click();
+    await expect(page.getByText("Active order", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Arrived at Pickup" }).click();
+
+    await expect(
+      page.getByRole("button", { name: "Start Loading" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Pending sync, 1 change")).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+});
+
+for (const vp of viewports) {
+  test.describe(`offline queue states @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test("active order with Pending sync and the time of the tap", async ({
+      page,
+    }) => {
+      await serveOrderWithoutSignalOnStatus(page);
+      await openActiveAndTapArrived(page);
+
+      await expect(page.getByLabel("Pending sync, 1 change")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-active-pending-${vp.name}.png`,
+      );
+      await page.getByText("Fatigue status").scrollIntoViewIfNeeded();
+      await expect(page.getByText("Today's progress")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-active-progress-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("Home card with Pending sync", async ({ page }) => {
+      await serveOrderWithoutSignalOnStatus(page);
+      await openActiveAndTapArrived(page);
+      await expect(page.getByLabel("Pending sync, 1 change")).toBeVisible();
+
+      await page.getByRole("button", { name: "Back" }).click();
+
+      await expect(page.getByTestId("order-card-o1")).toContainText(
+        "Pending sync",
+      );
+      await expectFullPageScreenshot(
+        page,
+        `offline-home-pending-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("rejection notice with Dismiss", async ({ page }) => {
+      await serveOrderRejectingStatus(page);
+      await openActiveAndTapArrived(page);
+
+      await expect(page.getByRole("button", { name: "Dismiss" })).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-rejection-notice-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("Log out dialog with changes that have not synced", async ({
+      page,
+    }) => {
+      await serveOrderWithoutSignalOnStatus(page);
+      await openActiveAndTapArrived(page);
+      await expect(page.getByLabel("Pending sync, 1 change")).toBeVisible();
+      await page.getByRole("button", { name: "Back" }).click();
+      await page.getByRole("tab", { name: /Profile/ }).click();
+
+      await page.getByRole("button", { name: "Log out" }).click();
+
+      await expect(page.getByText("Log out?")).toBeVisible();
+      await expect(page.getByText(/1 change hasn't synced yet/)).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `offline-logout-pending-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+  });
+}

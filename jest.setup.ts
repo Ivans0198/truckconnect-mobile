@@ -65,3 +65,20 @@ jest.mock("expo-network", () =>
 afterEach(() => {
   jest.requireActual("@/test/native-doubles").resetNativeDoubles();
 });
+
+// expo-file-system es nativo: la cola offline escribe en este doble en
+// memoria, que se vacía entre tests, y la cola misma también.
+jest.mock("expo-file-system", () =>
+  jest.requireActual("@/test/file-system-double").createFileSystemDouble(),
+);
+afterEach(() => {
+  jest.requireActual("@/test/file-system-double").resetFileSystemDouble();
+});
+
+// La cola offline es un store global: cada test arranca con ella vacía, antes
+// de montar nada (así ninguna pantalla vea el cambio fuera de act).
+beforeEach(() => {
+  jest
+    .requireActual("@/offline/queue-store")
+    .useQueueStore.setState({ actions: [], notices: [] });
+});

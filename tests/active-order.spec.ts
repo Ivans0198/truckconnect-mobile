@@ -197,7 +197,9 @@ for (const vp of viewports) {
 
       await page.getByText("Fatigue status").scrollIntoViewIfNeeded();
       await expect(page.getByText("Today's progress")).toBeVisible();
-      await expect(page.getByLabel("Left for pickup, done at 9:05 AM")).toBeVisible();
+      await expect(
+        page.getByLabel("Left for pickup, done at 9:05 AM"),
+      ).toBeVisible();
       await expect(page.getByText("Fatigue status")).toBeVisible();
       await expectFullPageScreenshot(
         page,

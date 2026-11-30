@@ -13,6 +13,7 @@ import { FATIGUE_NOW, fatigueStatusFixture } from "@/test/fatigue-fixtures";
 import {
   atPickupOrder,
   cancelledOrder,
+  enRoutePickupOrder,
   deliveredOrder,
   orderFixture,
   ordersPage,
@@ -20,6 +21,8 @@ import {
 } from "@/test/order-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
+import { enqueue } from "@/offline/queue-store";
+import { driverAccountFixture } from "@/test/auth-fixtures";
 import { fontSize } from "@/theme/tokens";
 
 import { HomeScreen } from "./home-screen";
@@ -497,5 +500,60 @@ describe("HomeScreen: what stays in place", () => {
 
     expect(screen.getByRole("header", { name: "Home" })).toBeOnTheScreen();
     expect(await screen.findByTestId("compliance-banner")).toBeOnTheScreen();
+  });
+});
+
+describe("HomeScreen: changes waiting to sync", () => {
+  it("shows the local status and Pending sync on the card of the order", async () => {
+    serveDay("working");
+    serveOrders([enRoutePickupOrder]);
+    enqueue(
+      {
+        kind: "order-status",
+        orderId: enRoutePickupOrder.id,
+        status: "AT_PICKUP",
+      },
+      driverAccountFixture.id,
+    );
+
+    await renderWithQuery(<HomeScreen />);
+
+    const card = await screen.findByTestId(
+      `order-card-${enRoutePickupOrder.id}`,
+    );
+    expect(await within(card).findByText("At pickup")).toBeOnTheScreen();
+    expect(within(card).getByText("Pending sync")).toBeOnTheScreen();
+    expect(card.props.accessibilityLabel).toMatch(/At pickup, Pending sync/);
+  });
+
+  it("shows no mark on the orders without pending changes", async () => {
+    serveDay("working");
+    serveOrders([atPickupOrder]);
+
+    await renderWithQuery(<HomeScreen />);
+
+    await screen.findByTestId(`order-card-${atPickupOrder.id}`);
+    expect(screen.queryByText("Pending sync")).toBeNull();
+  });
+
+  it("ignores the changes another driver left on the phone", async () => {
+    serveDay("working");
+    serveOrders([enRoutePickupOrder]);
+    enqueue(
+      {
+        kind: "order-status",
+        orderId: enRoutePickupOrder.id,
+        status: "AT_PICKUP",
+      },
+      "another-driver",
+    );
+
+    await renderWithQuery(<HomeScreen />);
+
+    const card = await screen.findByTestId(
+      `order-card-${enRoutePickupOrder.id}`,
+    );
+    expect(within(card).getByText("En route to pickup")).toBeOnTheScreen();
+    expect(screen.queryByText("Pending sync")).toBeNull();
   });
 });

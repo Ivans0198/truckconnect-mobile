@@ -1,4 +1,6 @@
 import type { FatigueState } from "@/fatigue/types";
+import { applyPendingChanges } from "@/offline/pending";
+import type { QueuedAction } from "@/offline/types";
 
 import { isInProgress } from "./lifecycle";
 import type { Order } from "./types";
@@ -6,7 +8,11 @@ import type { Order } from "./types";
 export type OrderBadge =
   "next-up" | "scheduled" | "in-progress" | "delivered" | "cancelled";
 
-export type TodayOrder = { order: Order; badge: OrderBadge };
+export type TodayOrder = {
+  order: Order;
+  badge: OrderBadge;
+  hasPendingSync: boolean;
+};
 
 export type DayCard =
   | {
@@ -35,19 +41,32 @@ function isFinished(order: Order): boolean {
 export function buildTodayList(
   today: readonly Order[],
   inProgress: readonly Order[],
+  pending: readonly QueuedAction[] = [],
 ): TodayOrder[] {
   const byId = new Map<string, Order>();
   for (const order of [...today, ...inProgress]) byId.set(order.id, order);
-  const sorted = [...byId.values()].sort(byPickupStart);
+  // Cada orden con su último cambio pendiente aplicado: Home muestra el
+  // estado local del conductor, no el que el back todavía no recibió.
+  const applied = [...byId.values()]
+    .map((order) => {
+      const { hasPendingSync, status } = applyPendingChanges(order, pending);
+      return { order: { ...order, status }, hasPendingSync };
+    })
+    .sort((a, b) => byPickupStart(a.order, b.order));
 
   let nextUpTaken = false;
-  return sorted.map((order): TodayOrder => {
-    if (order.status === "DELIVERED") return { order, badge: "delivered" };
-    if (order.status === "CANCELLED") return { order, badge: "cancelled" };
-    if (isInProgress(order.status)) return { order, badge: "in-progress" };
-    if (nextUpTaken) return { order, badge: "scheduled" };
+  return applied.map(({ order, hasPendingSync }): TodayOrder => {
+    const entry = (badge: OrderBadge): TodayOrder => ({
+      order,
+      badge,
+      hasPendingSync,
+    });
+    if (order.status === "DELIVERED") return entry("delivered");
+    if (order.status === "CANCELLED") return entry("cancelled");
+    if (isInProgress(order.status)) return entry("in-progress");
+    if (nextUpTaken) return entry("scheduled");
     nextUpTaken = true;
-    return { order, badge: "next-up" };
+    return entry("next-up");
   });
 }
 

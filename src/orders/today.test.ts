@@ -7,6 +7,8 @@ import {
   yesterdayInProgressOrder,
 } from "@/test/order-fixtures";
 
+import { queuedStatus } from "@/test/queue-fixtures";
+
 import { activeOrderOf, buildTodayList, dayCardFor } from "./today";
 import type { Order } from "./types";
 
@@ -181,5 +183,33 @@ describe("dayCardFor", () => {
     expect(dayCardFor("working", buildTodayList(today, []))).toEqual({
       kind: "done",
     });
+  });
+});
+
+describe("buildTodayList with pending changes", () => {
+  it("applies the local status and marks the order pending", () => {
+    const waiting = order("waiting", 0, { status: "ACCEPTED" });
+    const pending = [
+      queuedStatus({ orderId: "waiting", status: "EN_ROUTE_PICKUP" }),
+    ];
+
+    const [entry] = buildTodayList([waiting], [], pending);
+
+    expect(entry?.order.status).toBe("EN_ROUTE_PICKUP");
+    expect(entry?.badge).toBe("in-progress");
+    expect(entry?.hasPendingSync).toBe(true);
+  });
+
+  it("leaves the other orders as the back sent them", () => {
+    const other = order("other", 0, { status: "ACCEPTED" });
+
+    const [entry] = buildTodayList(
+      [other],
+      [],
+      [queuedStatus({ orderId: "waiting" })],
+    );
+
+    expect(entry?.order.status).toBe("ACCEPTED");
+    expect(entry?.hasPendingSync).toBe(false);
   });
 });

@@ -1,0 +1,85 @@
+# Cambios de estado sin señal: acepta TC-2001 hasta llegar a la orden activa,
+# apaga la red (modo avión), toca "Arrived at Pickup", ve "Pending sync" y
+# el estado local, vuelve la red y el aviso desaparece cuando la cola se
+# vacía. Es lo único que Playwright no puede probar: el archivo de la cola, el
+# modo avión y el reintento al volver la red son nativos.
+#
+# Corre con `pnpm e2e:android` (emulador, dev build instalado con
+# `pnpm android`, Metro corriendo con `pnpm start`). Sin EXPO_PUBLIC_API_URL
+# los mocks de src/mocks dan las órdenes de hoy (TC-2001, asignada) y aceptan
+# los cambios de estado. Fuera del gate a propósito: ver CLAUDE.md → Testing
+# layers. No se ha corrido en un emulador desde esta rama.
+appId: au.com.truckconnect.driver
+env:
+  DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
+---
+- launchApp:
+    # launchApp concede todos los permisos por defecto, también con
+    # clearState. `unset` deja la ubicación sin decidir para que la explicación
+    # y el diálogo del sistema aparezcan de verdad.
+    clearState: true
+    permissions:
+      location: unset
+- extendedWaitUntil:
+    visible: "Development Build"
+    timeout: 60000
+- openLink: ${DEV_CLIENT_LINK}
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 180000
+- tapOn: "Email"
+- inputText: driver@truckconnect.test
+- tapOn: "Password"
+- inputText: driver-password
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: ".*TC-2001.*"
+    timeout: 60000
+- tapOn: ".*TC-2001.*"
+# "Assigned order" solo está en el detalle de una orden asignada.
+- extendedWaitUntil:
+    visible: "Assigned order"
+    timeout: 30000
+# El botón se habilita cuando la regla de aceptar terminó de cargar.
+- extendedWaitUntil:
+    visible: "Starts your day"
+    timeout: 30000
+- tapOn: ".*Accept & Start.*"
+- extendedWaitUntil:
+    visible: "TruckConnect needs your location.*"
+    timeout: 15000
+- tapOn: "Continue"
+- tapOn:
+    text: "While using the app"
+    optional: true
+# En Android 11 o más, el segundo plano se da desde los ajustes de la app.
+- runFlow:
+    when:
+      visible: "Allow all the time"
+    commands:
+      - tapOn: "Allow all the time"
+      - back
+- extendedWaitUntil:
+    visible: "Active order"
+    timeout: 30000
+# "Accept & Start" ya pasa la orden a EN_ROUTE_PICKUP: el siguiente paso es
+# "Arrived at Pickup".
+- extendedWaitUntil:
+    visible: "Arrived at Pickup"
+    timeout: 30000
+- setAirplaneMode: enabled
+- tapOn: "Arrived at Pickup"
+# El paso avanza sin red y la pantalla lo marca como pendiente.
+- extendedWaitUntil:
+    visible: "Pending sync"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Start Loading"
+    timeout: 15000
+- setAirplaneMode: disabled
+# Con la red de vuelta la cola se vacía sola y la marca desaparece.
+- extendedWaitUntil:
+    notVisible: "Pending sync"
+    timeout: 90000
+- assertVisible: "Start Loading"

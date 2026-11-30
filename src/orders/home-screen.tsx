@@ -9,10 +9,12 @@ import {
   View,
 } from "react-native";
 
+import { useCurrentAccount } from "@/auth/use-current-account";
 import { ComplianceBanner } from "@/compliance/compliance-banner";
 import { useFatigueStatus } from "@/fatigue/queries";
 import { formatMelbourneLongDate } from "@/format/time";
 import { HomeHeader } from "@/home/home-header";
+import { usePendingActions } from "@/offline/queue-store";
 import {
   colors,
   fontFamily,
@@ -36,6 +38,7 @@ export function HomeScreen(): React.JSX.Element {
   const today = useTodayOrders();
   const inProgress = useInProgressOrders();
   const fatigue = useFatigueStatus();
+  const pending = usePendingActions(useCurrentAccount().data?.id);
   const [isPulling, setIsPulling] = useState(false);
 
   const { refetch: refetchToday } = today;
@@ -74,9 +77,9 @@ export function HomeScreen(): React.JSX.Element {
   const list = useMemo(
     () =>
       todayData && inProgressData
-        ? buildTodayList(todayData, inProgressData)
+        ? buildTodayList(todayData, inProgressData, pending)
         : null,
-    [todayData, inProgressData],
+    [todayData, inProgressData, pending],
   );
   const hasError = today.isError || inProgress.isError || fatigue.isError;
 

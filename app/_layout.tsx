@@ -17,6 +17,7 @@ import { connectNetworkState } from "@/api/network";
 import { queryClient } from "@/api/query-client";
 import { restoreSession } from "@/auth/restore-session";
 import { useSessionStore } from "@/auth/session-store";
+import { useQueueHydrated } from "@/offline/queue-store";
 
 // La splash sigue a la vista hasta tener fuentes y saber si hay sesión: así el
 // conductor con sesión guardada nunca ve un destello del login.
@@ -25,6 +26,7 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout(): React.JSX.Element | null {
   const isSignedIn = useSessionStore((s) => s.session.status === "signedIn");
   const isRestoring = useSessionStore((s) => s.session.status === "restoring");
+  const isQueueReady = useQueueHydrated();
   // Inter viaja dentro de la app: nada de CDN, que en un dock sin señal no carga.
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -34,7 +36,8 @@ export default function RootLayout(): React.JSX.Element | null {
     Inter_800ExtraBold,
   });
 
-  const isReady = (fontsLoaded || fontError) && !isRestoring;
+  // La cola se lee del archivo antes de montar las pestañas.
+  const isReady = (fontsLoaded || fontError) && !isRestoring && isQueueReady;
 
   useEffect(() => {
     // Solo la primera vez: si la sesión ya se resolvió, no hay nada que leer.
