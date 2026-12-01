@@ -475,7 +475,12 @@ for (const vp of viewports) {
       const noticeBox = await page
         .getByText(/kept on this phone for 7 days/)
         .boundingBox();
-      expect(noticeBox!.y).toBeGreaterThan(0);
+      const headingBox = await page
+        .getByText("This order is no longer assigned to you")
+        .boundingBox();
+      expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(
+        headingBox!.y,
+      );
       await expectFullPageScreenshot(
         page,
         `pod-confirm-notice-unavailable-${vp.name}.png`,
