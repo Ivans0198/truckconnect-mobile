@@ -354,7 +354,28 @@ describe("submitting with a connection", () => {
     expect(files.has(PHOTO.uri)).toBe(true);
     expect(
       screen.getByRole("button", { name: "Submit & Mark Delivered" }),
-    ).toBeEnabled();
+    ).toBeDisabled();
+  });
+
+  it("does not send again after a rejection and offers the order and Home", async () => {
+    server.use(registerReturning(403));
+    await renderStep();
+    await submit();
+    await screen.findByText(/not assigned to you/);
+
+    await submit();
+    await submit();
+
+    expect(registerCalls).toBe(1);
+    expect(
+      screen.queryByRole("button", { name: "← Edit signature" }),
+    ).not.toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Back to order" }),
+    );
+    expect(mockDismissTo).toHaveBeenCalledWith(`/orders/${ORDER_ID}`);
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Home" }));
+    expect(mockDismissTo).toHaveBeenCalledWith("/");
   });
 
   it("keeps the draft and says so when the failure can be retried", async () => {

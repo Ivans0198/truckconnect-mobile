@@ -14,6 +14,7 @@ import {
 } from "./support/app";
 
 const MIN_TARGET = 60;
+const NOTE = "Left at bay 4, two pallets wrapped again.";
 const UPLOAD_URL = "https://r2.test/pod-upload";
 const DRAFTS_KEY = "pod-drafts.json";
 
@@ -67,6 +68,10 @@ const atDelivery = {
 const IMAGE_URI =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
+// Una firma de prueba: trazos oscuros sobre fondo claro, no la foto.
+const SIGNATURE_URI =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAB4CAAAAABtfpD8AAADUklEQVR42u3cW5bbIBAEUFZS+98lOfnJyYwBdRUNRlLxmWgMfYV4NLJLdQmXYgJjGctYxjKWsUxgLGMZy1jGMpYJjGUsYxnLWMYygbGMZSxjGctYJjCWse6Ehb/FWHErYzFYMJaxcrFgrMJaBbQea7oA67k90FgLsICw1nMHt8JbGSsPi5gJ8sqe+hQsHIe1qcLCNea6UcTzmm21vMLC3bjDsXAgFpKmgnSrxTWSWJddC/uxcBTW/+3gsLDbam2VhbO6fA5/zgQvx7roWr+mzQ1a/yraoLUEa+PSBx+Tz8I6C2k1RviYCZiWK4H+AFquVUircdf6nArAxi13rA270hVYUsulboHWELGOS8VCdHQDaUU/uK3GfQmrUTmJBdIqHin6WPgGVqvqKyxlFJKWSujeyVmtzkfIWLi+mDvhoLXaF89r9T9BwKpjLGGCkxaWvUsntUa3rAjTeeej0MNC/FaC742p2a1x/y7C0if+z1wemop0cJ2KdTkYKFiVxQLRRchMf1ouMDJupmPRy3K091PcH832rdgUU5QNCMIuiKV0mpMolAFLGrais3GRNmvxOTKKxYUavwd5UplYFxM5FRTmnzL6kDNy+QwW4uMbuJDGbaeOLzMXw0VLmcR3jKFpi+oYWWe9/L6haOklYrGuRT34v4SVmLjDmsICQ0L2EEAbBal+Sy4xRKxKpASvmszFKuwekUPVx4oeeQUuv2oyFSukLFkKVRcruiyM5Jqr2kNGsWrZlhmpCaxKZJDlHtJf3Su5qUmpTViD5A20nsHvjxOoeljxux54Chsx0okYqJkqdEpeDp6469IIV4Wdm5yoypLajQUh39RIoyan9PZhhV7aar+Jk5w/EVPFs1jUeMJn+NQTLznetIPqIltV4kXTxpuWchpTCDLr3HUaC9yphHT28o2XepOxKoM19zCdYdXHqmux1GHnSKz8aSZlkK63xaobsY74xufU7zpAW17e9vtixtqFRcZ/+y8iJmHdZ5C+C9btv5Y/+cM97/qxhxysaixj5WK962eijLUR61Xl3VgYlSdjIbvcBQsnlG9g4eyybsx6UOBZA/wrAj8W68lLh1cE7nWWsYxlLGO5GMtYxjKWsYzlYixjGctYxjKWi7GU8gdQthilhuUGdAAAAABJRU5ErkJggg==";
+
 function seededDraft(receiverRole: string) {
   return {
     state: {
@@ -81,7 +86,7 @@ function seededDraft(receiverRole: string) {
             capturedAt: "2026-11-26T23:46:00.000Z",
           },
           signature: {
-            uri: IMAGE_URI,
+            uri: SIGNATURE_URI,
             mimeType: "image/png",
             capturedAt: "2026-11-26T23:47:00.000Z",
           },
@@ -210,6 +215,32 @@ for (const vp of viewports) {
       await expectTargetsAtLeast60(page);
     });
 
+    test("shows the bottom of the step with the notes, the earnings and Edit signature", async ({
+      page,
+    }) => {
+      await openConfirmStep(page);
+      await page.getByLabel("Delivery notes").fill(NOTE);
+      await expect(page.getByText(`${NOTE.length}/1000`)).toBeVisible();
+
+      // El contenido del paso hace scroll por dentro: la captura de página
+      // completa lo devolvería al inicio. react-native-web pisa scrollTo.
+      await page.getByTestId("confirm-scroll").evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+
+      await expect(page.getByText("Earnings for this order")).toBeInViewport();
+      await expect(page.getByText("Delivery notes").first()).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "← Edit signature" }),
+      ).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-bottom-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectNoAxeViolations(page);
+    });
+
     test("leaves the Role row out when there is no role", async ({ page }) => {
       await openConfirmStep(page, { role: "" });
 
@@ -271,12 +302,19 @@ for (const vp of viewports) {
       await submitButton(page).click();
 
       await expect(page.getByText(/not assigned to you/)).toBeVisible();
-      await expect(submitButton(page)).toBeEnabled();
+      await expect(submitButton(page)).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Back to order" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Back to Home" }),
+      ).toBeVisible();
       await expectFullPageScreenshot(
         page,
         `pod-confirm-rejected-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
     });
 
     test("says it could not send when the failure can be retried", async ({

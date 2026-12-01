@@ -99,6 +99,8 @@ function ConfirmForm({
   const insets = useSafeAreaInsets();
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // Un rechazo que no se arregla reintentando (FR-024): no se vuelve a enviar.
+  const [isRejected, setIsRejected] = useState(false);
   const { isSubmitting, submit } = useSubmitPod({
     order: podOrder,
     orderView: order,
@@ -113,6 +115,7 @@ function ConfirmForm({
     if (outcome === null) return;
     if (outcome.kind === "delivered" || outcome.kind === "queued") return;
     setMessage(outcome.message);
+    if (outcome.kind === "rejected") setIsRejected(true);
   }
 
   function editSignature(): void {
@@ -123,6 +126,7 @@ function ConfirmForm({
   return (
     <View style={styles.screen}>
       <ScrollView
+        testID="confirm-scroll"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
@@ -162,17 +166,31 @@ function ConfirmForm({
           label="Submit & Mark Delivered"
           variant="success"
           isBusy={isSubmitting}
+          isDisabled={isRejected}
           onPress={() => void send()}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="← Edit signature"
-          disabled={isSubmitting}
-          onPress={editSignature}
-          style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
-        >
-          <Text style={styles.editText}>← Edit signature</Text>
-        </Pressable>
+        {isRejected ? (
+          <>
+            <FormButton
+              label="Back to order"
+              onPress={() => router.dismissTo(`/orders/${podOrder.orderId}`)}
+            />
+            <FormButton
+              label="Back to Home"
+              onPress={() => router.dismissTo("/")}
+            />
+          </>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="← Edit signature"
+            disabled={isSubmitting}
+            onPress={editSignature}
+            style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+          >
+            <Text style={styles.editText}>← Edit signature</Text>
+          </Pressable>
+        )}
       </View>
       {isPhotoOpen ? (
         <FullPhoto photo={draft.photo} onClose={() => setIsPhotoOpen(false)} />
