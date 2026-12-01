@@ -55,20 +55,21 @@ export function noticeKeyOf(notice: QueueNotice): string {
 export type SendResult =
   | { kind: "done" }
   | { kind: "retry" }
-  // `order` es la orden real que el sender leyó, si la pudo leer.
-  | { kind: "rejected"; notice: QueueNotice; order: Order | null };
+  // `order` es la orden real que el sender leyó, si la pudo leer. `message` es
+  // lo que dijo el back, para quien recupera el cambio como borrador.
+  | {
+      kind: "rejected";
+      notice: QueueNotice;
+      order: Order | null;
+      message?: string;
+    };
 
 export type Sender<K extends QueuedPayload["kind"]> = (
   action: Extract<QueuedAction, { kind: K }>,
 ) => Promise<SendResult>;
 
 // Un sender por kind: el tipo obliga a registrar el de cada variante nueva.
-// El de `incident` es opcional hasta que setup-4 lo escribe; sin él, un
-// incidente en la cola espera (como un reintento).
-type RegisteredKind = Exclude<QueuedPayload["kind"], "incident">;
-export type Senders = { [K in RegisteredKind]: Sender<K> } & {
-  incident?: Sender<"incident">;
-};
+export type Senders = { [K in QueuedPayload["kind"]]: Sender<K> };
 
 // Lo que se sabe de un envío para clasificarlo.
 export type SendOutcome =

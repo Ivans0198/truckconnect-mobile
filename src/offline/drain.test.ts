@@ -335,7 +335,11 @@ describe("drainQueue", () => {
     });
 
     expect(onDropped).toHaveBeenCalledTimes(1);
-    expect(onDropped).toHaveBeenCalledWith([rejected, dragged], order);
+    expect(onDropped).toHaveBeenCalledWith(
+      [rejected, dragged],
+      order,
+      undefined,
+    );
   });
 
   it("does not call onDropped for a change that was sent", async () => {

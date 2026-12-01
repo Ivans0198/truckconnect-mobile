@@ -5,13 +5,17 @@ import { AppState } from "react-native";
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { ORDERS_KEY } from "@/orders/queries";
 import type { Order } from "@/orders/types";
+import { restoreRejectedIncident } from "@/incidents/draft-store";
 import { restoreRejectedPod } from "@/pod/draft-store";
 
 import { cancelDrain, drainQueue } from "./drain";
+import { createIncidentSender } from "./incident-sender";
 import { createOrderStatusSender } from "./order-status-sender";
 import { createPodSender } from "./pod-sender";
 import { useQueueStore } from "./queue-store";
 import type { QueuedAction } from "./types";
+
+const REJECTED_FALLBACK = "The report was not accepted.";
 
 // Manda la cola del conductor de la sesión. Dispara el drenado al montar (el
 // mismo conductor vuelve a entrar), al encolar, al volver la red y al volver
@@ -27,14 +31,23 @@ export function useQueueDrain(): void {
       senders: {
         "order-status": createOrderStatusSender(queryClient),
         pod: createPodSender(queryClient),
+        incident: createIncidentSender(queryClient),
       },
       isOnline: () => onlineManager.isOnline(),
       onSettled: () =>
         void queryClient.invalidateQueries({ queryKey: ORDERS_KEY }),
-      // Un POD que sale de la cola sin registrarse vuelve a ser el borrador.
-      onDropped: (actions: QueuedAction[], order: Order | null) => {
+      // Un POD o un incidente que sale de la cola sin registrarse vuelve a ser
+      // el borrador.
+      onDropped: (
+        actions: QueuedAction[],
+        order: Order | null,
+        message?: string,
+      ) => {
         for (const action of actions) {
           if (action.kind === "pod") restoreRejectedPod(action, order);
+          if (action.kind === "incident") {
+            restoreRejectedIncident(action, message ?? REJECTED_FALLBACK);
+          }
         }
       },
     };

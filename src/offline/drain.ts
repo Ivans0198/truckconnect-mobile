@@ -48,7 +48,11 @@ export type DrainDeps = {
   // Lo que sale de la cola sin mandarse por un rechazo (el rechazado y lo que
   // iba detrás de él en el mismo carril), con la orden real si se pudo leer.
   // Así un POD que no se registró se recupera como borrador.
-  onDropped?: (actions: QueuedAction[], order: Order | null) => void;
+  onDropped?: (
+    actions: QueuedAction[],
+    order: Order | null,
+    message?: string,
+  ) => void;
 };
 
 // Estado del único drenado de la app. `generation` invalida el que está en
@@ -145,7 +149,7 @@ async function runPass(
     if (result.kind === "rejected") {
       const dropped = dropRejected(action);
       useQueueStore.getState().addNotice(result.notice);
-      deps.onDropped?.(dropped, result.order);
+      deps.onDropped?.(dropped, result.order, result.message);
     } else {
       useQueueStore.getState().remove([action.id]);
     }
