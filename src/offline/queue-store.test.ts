@@ -1,7 +1,7 @@
 import { waitFor } from "@testing-library/react-native";
 
 import { files } from "@/test/file-system-double";
-import { DRIVER_ID } from "@/test/queue-fixtures";
+import { DRIVER_ID, queuedPod } from "@/test/queue-fixtures";
 
 import { enqueue, useQueueStore } from "./queue-store";
 
@@ -102,5 +102,40 @@ describe("queue store", () => {
     expect(useQueueStore.persist.hasHydrated()).toBe(true);
     move.mockRestore();
     logged.mockRestore();
+  });
+
+  describe("patch", () => {
+    it("changes one action without mutating the list or the action", () => {
+      const pod = queuedPod();
+      const other = queuedPod({ orderId: "order-2" });
+      useQueueStore.setState({ actions: [pod, other] });
+      const before = useQueueStore.getState().actions;
+
+      useQueueStore
+        .getState()
+        .patch(pod.id, { keys: { photo: "pod/photo-key", signature: null } });
+
+      const after = useQueueStore.getState().actions;
+      expect(after).not.toBe(before);
+      expect(after[0]).toMatchObject({
+        id: pod.id,
+        keys: { photo: "pod/photo-key", signature: null },
+      });
+      expect(pod.keys).toEqual({ photo: null, signature: null });
+      expect(after[1]).toBe(other);
+    });
+
+    it("keeps the patched keys in the file", async () => {
+      const pod = queuedPod();
+      useQueueStore.setState({ actions: [pod] });
+
+      useQueueStore
+        .getState()
+        .patch(pod.id, { keys: { photo: "pod/photo-key", signature: null } });
+
+      await waitFor(() =>
+        expect(files.get(QUEUE_FILE)).toContain("pod/photo-key"),
+      );
+    });
   });
 });

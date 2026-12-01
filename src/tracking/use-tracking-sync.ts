@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 
+import { useCurrentAccount } from "@/auth/use-current-account";
+import { applyPendingChanges } from "@/offline/pending";
+import { usePendingActions } from "@/offline/queue-store";
 import { isInProgress } from "@/orders/lifecycle";
 import { useInProgressOrders } from "@/orders/queries";
 
@@ -11,7 +14,14 @@ import { useTrackingState } from "./tracking-state";
 // reales (research R9): con una orden en curso arranca (o se reanuda al
 // reabrir la app), sin ninguna para. `startTracking` no hace nada sin permiso.
 export function useTrackingSync(): void {
-  const orders = useInProgressOrders().data;
+  const serverOrders = useInProgressOrders().data;
+  const pending = usePendingActions(useCurrentAccount().data?.id);
+  // Con un POD en la cola la orden ya está entregada para el conductor: el
+  // seguimiento se detiene sin esperar al back.
+  const orders = useMemo(
+    () => serverOrders?.map((order) => applyPendingChanges(order, pending)),
+    [serverOrders, pending],
+  );
   const trackedNumber = useTrackingState((state) => state.orderNumber);
   // Al volver al frente se vuelve a intentar: pudo darse el permiso en ajustes.
   const [foregrounds, setForegrounds] = useState(0);

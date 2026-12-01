@@ -1,12 +1,16 @@
 import type { TripStatus } from "@/orders/lifecycle";
+import type { Order } from "@/orders/types";
+import type { PodPayload } from "@/pod/types";
 
-// Lo que cada tipo de cambio necesita para mandarse. E3 (POD) y E6
-// (incidentes) suman su variante aquí, sin crear otra cola.
-export type QueuedPayload = {
-  kind: "order-status";
-  orderId: string;
-  status: TripStatus;
-};
+// Lo que cada tipo de cambio necesita para mandarse. E3 (POD) sumó la suya;
+// E6 (incidentes) suma la suya aquí, sin crear otra cola.
+export type QueuedPayload =
+  | {
+      kind: "order-status";
+      orderId: string;
+      status: TripStatus;
+    }
+  | PodPayload;
 
 export type QueuedAction = {
   id: string; // generado en el teléfono
@@ -26,7 +30,8 @@ export type QueueNotice = {
 export type SendResult =
   | { kind: "done" }
   | { kind: "retry" }
-  | { kind: "rejected"; notice: QueueNotice };
+  // `order` es la orden real que el sender leyó, si la pudo leer.
+  | { kind: "rejected"; notice: QueueNotice; order: Order | null };
 
 export type Sender<K extends QueuedPayload["kind"]> = (
   action: Extract<QueuedAction, { kind: K }>,

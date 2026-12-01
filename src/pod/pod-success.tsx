@@ -20,10 +20,15 @@ const CHECK_STROKE = 3;
 
 // Sin confeti: una confirmación clara y un botón grande para volver a Home
 // (research R12).
+export const QUEUED_MESSAGE = "Saved. It will sync when you're back online";
+
+// Con el POD en la cola la entrega no se registró todavía: el mensaje lo dice.
 export function PodSuccess({
   orderNumber,
+  isQueued = false,
 }: {
   orderNumber: string;
+  isQueued?: boolean;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
@@ -55,7 +60,7 @@ export function PodSuccess({
           accessibilityLiveRegion="polite"
           style={styles.title}
         >
-          Delivery complete
+          {isQueued ? QUEUED_MESSAGE : "Delivery complete"}
         </Text>
         <Text style={styles.order}>{orderNumber}</Text>
       </View>
@@ -92,6 +97,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     fontSize: fontSize.title,
     color: colors.text,
+    textAlign: "center",
   },
   order: {
     fontFamily: fontFamily.semibold,

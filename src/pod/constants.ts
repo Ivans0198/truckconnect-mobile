@@ -12,6 +12,10 @@ export const RECEIVER_NAME_MAX = 120;
 export const RECEIVER_ROLE_MAX = 100;
 export const DELIVERY_NOTES_MAX = 1000;
 
+// Cuánto se guardan la foto y la firma de un POD que el back no aceptó con la
+// orden fuera de AT_DELIVERY (FR-028).
+export const POD_REJECTED_DRAFT_RETENTION_DAYS = 7;
+
 export const POD_FILES_DIRECTORY = "pod";
 export const POD_DRAFTS_FILE_NAME = "pod-drafts.json";
 

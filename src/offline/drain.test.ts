@@ -1,4 +1,5 @@
-import { queuedStatus } from "@/test/queue-fixtures";
+import { cancelledOrder } from "@/test/order-fixtures";
+import { queuedPod, queuedStatus } from "@/test/queue-fixtures";
 
 import {
   cancelDrain,
@@ -25,12 +26,11 @@ function sendersReturning(
   respond: (action: QueuedAction) => SendResult | Promise<SendResult>,
   sent: QueuedAction[] = [],
 ): Senders {
-  return {
-    "order-status": async (action) => {
-      sent.push(action);
-      return respond(action);
-    },
+  const send = async (action: QueuedAction): Promise<SendResult> => {
+    sent.push(action);
+    return respond(action);
   };
+  return { "order-status": send, pod: send };
 }
 
 afterEach(() => {
@@ -157,10 +157,9 @@ describe("drainQueue", () => {
 
     await drainQueue({ driverId: DRIVER, senders, isOnline: () => true });
 
-    expect(sent.map((action) => action.status)).toEqual([
-      "AT_PICKUP",
-      "LOADING",
-    ]);
+    expect(
+      sent.map((action) => action.kind === "order-status" && action.status),
+    ).toEqual(["AT_PICKUP", "LOADING"]);
   });
 
   it("keeps a change that fails for a temporary reason and counts the attempt", async () => {
@@ -296,7 +295,9 @@ describe("drainQueue", () => {
       driverId: DRIVER,
       senders: sendersReturning(
         (action) =>
-          action.orderId === "order-1" ? { kind: "rejected", notice } : DONE,
+          action.orderId === "order-1"
+            ? { kind: "rejected", notice, order: null }
+            : DONE,
         sent,
       ),
       isOnline: () => true,
@@ -305,6 +306,48 @@ describe("drainQueue", () => {
     expect(sent.map((action) => action.id)).toEqual([rejected.id, other.id]);
     expect(remainingIds()).toEqual([]);
     expect(useQueueStore.getState().notices).toEqual([notice]);
+  });
+
+  it("hands the dropped changes and the real order to onDropped", async () => {
+    const rejected = queuedStatus({ driverId: DRIVER, orderId: "order-1" });
+    const dragged = queuedPod({ driverId: DRIVER, orderId: "order-1" });
+    const other = queuedPod({ driverId: DRIVER, orderId: "order-2" });
+    seed(rejected, dragged, other);
+    const notice = {
+      orderId: "order-1",
+      orderNumber: "TC-1001",
+      message: "Order TC-1001 was cancelled.",
+    };
+    const order = { ...cancelledOrder, id: "order-1" };
+    const onDropped = jest.fn();
+
+    await drainQueue({
+      driverId: DRIVER,
+      senders: sendersReturning((action) =>
+        action.orderId === "order-1"
+          ? { kind: "rejected", notice, order }
+          : DONE,
+      ),
+      isOnline: () => true,
+      onDropped,
+    });
+
+    expect(onDropped).toHaveBeenCalledTimes(1);
+    expect(onDropped).toHaveBeenCalledWith([rejected, dragged], order);
+  });
+
+  it("does not call onDropped for a change that was sent", async () => {
+    seed(queuedStatus({ driverId: DRIVER }));
+    const onDropped = jest.fn();
+
+    await drainQueue({
+      driverId: DRIVER,
+      senders: sendersReturning(() => DONE),
+      isOnline: () => true,
+      onDropped,
+    });
+
+    expect(onDropped).not.toHaveBeenCalled();
   });
 
   it("calls onSettled after each change leaves the queue", async () => {

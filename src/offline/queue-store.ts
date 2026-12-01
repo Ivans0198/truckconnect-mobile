@@ -3,6 +3,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { createFileStorage } from "./file-storage";
+import type { PodPayload } from "@/pod/types";
+
 import type { QueuedAction, QueuedPayload, QueueNotice } from "./types";
 
 const QUEUE_FILE_NAME = "offline-queue.json";
@@ -15,6 +17,8 @@ type QueueState = {
 type QueueMutations = {
   add: (action: QueuedAction) => void;
   remove: (ids: readonly string[]) => void;
+  // Cambia un elemento sin mutarlo (las claves de subida de un POD).
+  patch: (id: string, changes: Partial<PodPayload>) => void;
   recordAttempt: (ids: readonly string[]) => void;
   addNotice: (notice: QueueNotice) => void;
   dismissNotice: (orderId: string) => void;
@@ -30,6 +34,14 @@ export const useQueueStore = create<QueueState & QueueMutations>()(
       remove: (ids) =>
         set((s) => ({
           actions: s.actions.filter((action) => !ids.includes(action.id)),
+        })),
+      patch: (id, changes) =>
+        set((s) => ({
+          actions: s.actions.map((action) =>
+            action.id === id
+              ? ({ ...action, ...changes } as QueuedAction)
+              : action,
+          ),
         })),
       recordAttempt: (ids) =>
         set((s) => ({

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useComplianceAttention } from "@/compliance/queries";
 import { useQueueDrain } from "@/offline/use-queue-drain";
 import { TabBar } from "@/navigation/tab-bar";
+import { usePurgeExpiredDrafts } from "@/pod/use-purge-expired-drafts";
 import { colors } from "@/theme/tokens";
 import { useTrackingSync } from "@/tracking/use-tracking-sync";
 
@@ -16,6 +17,8 @@ export default function TabsLayout(): React.JSX.Element {
   useQueueDrain();
   // El seguimiento corre mientras haya una orden en curso, no por pantalla.
   useTrackingSync();
+  // Un POD rechazado que nadie retomó en 7 días se borra del teléfono.
+  usePurgeExpiredDrafts();
   const needsAttention = (useComplianceAttention()?.attentionCount ?? 0) > 0;
 
   return (
