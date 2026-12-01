@@ -18,11 +18,11 @@ const BADGE_SIZE = 96;
 const CHECK_SIZE = 56;
 const CHECK_STROKE = 3;
 
-// Sin confeti: una confirmación clara y un botón grande para volver a Home
-// (research R12).
 export const QUEUED_MESSAGE = "Saved. It will sync when you're back online";
 
-// Con el POD en la cola la entrega no se registró todavía: el mensaje lo dice.
+// Sin confeti: una confirmación clara y un botón grande para volver a Home
+// (research R12). Con el POD en la cola la entrega no se registró todavía: el
+// título lo dice.
 export function PodSuccess({
   orderNumber,
   isQueued = false,

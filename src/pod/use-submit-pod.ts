@@ -120,8 +120,8 @@ async function expireIfOutOfDelivery(order: PodOrder): Promise<void> {
 }
 
 // "Submit & Mark Delivered": con red sube y registra; sin red, o si el envío
-// falla por la red o el servidor, el POD entra en la cola (regla 3). sube, registra y deja la orden entregada
-// en la caché. Un segundo toque mientras envía no hace nada.
+// falla por la red o el servidor, el POD entra en la cola (regla 3). Un segundo
+// toque mientras envía no hace nada.
 export function useSubmitPod({
   order,
   orderView,

@@ -2,9 +2,9 @@ import { useMemo, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { createFileStorage } from "./file-storage";
 import type { PodPayload } from "@/pod/types";
 
+import { createFileStorage } from "./file-storage";
 import type { QueuedAction, QueuedPayload, QueueNotice } from "./types";
 
 const QUEUE_FILE_NAME = "offline-queue.json";

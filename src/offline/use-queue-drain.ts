@@ -5,10 +5,9 @@ import { AppState } from "react-native";
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { ORDERS_KEY } from "@/orders/queries";
 import type { Order } from "@/orders/types";
-
-import { cancelDrain, drainQueue } from "./drain";
 import { restoreRejectedPod } from "@/pod/draft-store";
 
+import { cancelDrain, drainQueue } from "./drain";
 import { createOrderStatusSender } from "./order-status-sender";
 import { createPodSender } from "./pod-sender";
 import { useQueueStore } from "./queue-store";
