@@ -23,7 +23,7 @@ con la primera épica que la usa, no como épica propia.
 | E3  | POD                                 | Foto (15), firma (04), confirmación y upload a R2 (16), POD encolado offline con archivos en disco y estado "pending sync"                                                                                                                                                                                                                                   | M      | E2         | `specs/104-pod/` (#104)              |
 | E4  | Fatiga HVNL                         | Pantalla de fatiga (12): ring, stats, break y fin de día, timeline, resumen semanal; bloqueo de "Accept" cuando el conductor excede las horas                                                                                                                                                                                                                | M      | E1         | `specs/26-fatiga-hvnl/` (#26)        |
 | E5  | Compliance, perfil y notificaciones | Documentos (13) con renovación por upload y banner en Home, perfil (14) con stats y preferencias, logout, lista de notificaciones in-app                                                                                                                                                                                                                     | M      | E1         | `specs/54-compliance-perfil/` (#54)  |
-| E6  | Incidentes                          | Reportar, mis reportes y detalle (sin mockup), evidencia por upload, `reasonOther` condicional, registros redactados por retención                                                                                                                                                                                                                           | M      | E1, E2     |                                      |
+| E6  | Incidentes                          | Reportar, mis reportes y detalle (sin mockup), evidencia por upload, `reasonOther` condicional, registros redactados por retención                                                                                                                                                                                                                           | M      | E1, E2     | `specs/123-incidentes/` (#123)       |
 | E7  | Endurecimiento                      | Estados loading/empty/error parejos en todas las pantallas, auditoría del consumo contra `openapi.json`, accesibilidad (contraste, targets ≥60px, texto ≥16pt)                                                                                                                                                                                               | S      | E2 a E6    |                                      |
 
 **Traspaso de E5 a E2.** E5 ya dejó tres piezas que E2 usa:
@@ -163,7 +163,13 @@ E2.
    que traiga push.
 4. **Incidentes**: offline sí o no, dónde vive "Report incident" en la
    navegación y cuántos adjuntos por reporte. Son las preguntas abiertas del
-   requerimiento; se cierran en la spec de E6.
+   requerimiento; se cierran en la spec de E6. Resuelto en la spec de E6
+   (2026-12-01): un reporte sin red entra en la cola offline de E2 y, si el
+   back lo rechaza, vuelve a ser borrador; "Report incident" es un botón en
+   Home y en la orden en curso, y "My incidents" una fila del perfil (la tab
+   bar no cambia); hasta 5 archivos de evidencia por reporte (revisión de la
+   spec, 2026-12-01). Un reporte rechazado vuelve a borrador y vence a los 15
+   días, plazo configurable con `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS`.
 5. **Los eventos de fatiga no llevan hora** (`POST /fatigue/start-day`,
    `/start-break`, `/end-break`, `/end-day` no tienen body): el servidor usa la
    hora en que recibe el pedido. Por eso E4 no encola estas acciones sin red.
