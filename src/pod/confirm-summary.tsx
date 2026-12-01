@@ -198,7 +198,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     padding: spacing.lg,
-    backgroundColor: semantic.success.accent,
+    // emerald-700: el blanco del texto pasa 4.5:1 solo sobre este verde.
+    backgroundColor: semantic.success.text,
   },
   checkBadge: {
     width: TOUCH_TARGET_MIN - spacing.md,
