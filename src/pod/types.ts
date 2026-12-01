@@ -49,4 +49,28 @@ export type SubmitOutcome =
   | { kind: "delivered"; orderNumber: string }
   | { kind: "queued"; orderNumber: string }
   | { kind: "rejected"; message: string }
-  | { kind: "not-saved"; message: string }; // ni siquiera se pudo encolar
+  | { kind: "not-saved"; message: string } // ni siquiera se pudo encolar
+  // Sin cola (hasta que llegue con US4): el envío no salió y el borrador queda.
+  | { kind: "not-sent"; message: string };
+
+// El borrador que llegó al paso 3: ya tiene la foto y la firma.
+export type CompletePodDraft = PodDraft & {
+  photo: CapturedFile;
+  signature: CapturedFile;
+};
+
+// Lo que la tarjeta y las miniaturas del paso 3 muestran, derivado de la orden
+// y del borrador.
+export type PodSummary = {
+  deliverySuburb: string;
+  deliveryAddress: string;
+  arrivedAt: string | null;
+  unloadedAt: string;
+  // Desde la llegada hasta la foto; sin llegada conocida, null.
+  timeOnSite: string | null;
+  signedByName: string;
+  signedByRole: string | null;
+  signedAt: string;
+  pallets: number;
+  payoutCents: number;
+};
