@@ -320,9 +320,13 @@ for (const vp of viewports) {
       await expect(
         page.getByText("Other reason must be 3 to 120 characters."),
       ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Reason", exact: true })
+        .scrollIntoViewIfNeeded();
       await expectFullPageScreenshot(
         page,
         `incident-form-other-${vp.name}.png`,
+        { fullPage: false },
       );
       await expectNoAxeViolations(page);
 
@@ -359,9 +363,14 @@ for (const vp of viewports) {
       await expect(
         page.getByText(/TruckConnect needs the camera to photograph/),
       ).toBeVisible();
+      // El último control del formulario: con él a la vista, la explicación
+      // se ve entera, con "Not now", sobre la barra de envío.
       await page
-        .getByText("Evidence", { exact: true })
+        .getByRole("button", { name: "Choose file" })
         .scrollIntoViewIfNeeded();
+      await expect(
+        page.getByRole("button", { name: "Not now" }),
+      ).toBeInViewport();
       await expectFullPageScreenshot(page, `incident-camera-${vp.name}.png`, {
         fullPage: false,
       });
