@@ -2,7 +2,11 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 
+import { useIncidentDraftStore } from "@/incidents/draft-store";
 import { driverAccountFixture } from "@/test/auth-fixtures";
+import { directories, files } from "@/test/file-system-double";
+import { incident } from "@/test/incident-fixtures";
+import { queuedIncident } from "@/test/queue-fixtures";
 import { enRoutePickupOrder } from "@/test/order-fixtures";
 import { QueueDrainHost } from "@/test/queue-drain-host";
 import { renderWithQuery } from "@/test/render";
@@ -75,5 +79,74 @@ describe("useQueueDrain", () => {
     await act(async () => onlineManager.setOnline(true));
 
     await waitFor(() => expect(sent).toEqual(["AT_PICKUP"]));
+  });
+});
+
+describe("useQueueDrain with incidents", () => {
+  const FOLDER = `file:///documents/incidents/${driverAccountFixture.id}/report-1/`;
+
+  function queueIncident(overrides: Parameters<typeof queuedIncident>[0] = {}) {
+    const action = queuedIncident({
+      id: "report-1",
+      driverId: driverAccountFixture.id,
+      files: [],
+      ...overrides,
+    });
+    useQueueStore.setState({ actions: [action], notices: [] });
+    return action;
+  }
+
+  it("sends a queued incident, takes it out and deletes its folder", async () => {
+    directories.add(FOLDER);
+    files.set(`${FOLDER}note.txt`, "x");
+    server.use(
+      http.post(apiUrl("/incidents"), () =>
+        HttpResponse.json(incident({ id: "inc-1" }), { status: 201 }),
+      ),
+    );
+    queueIncident();
+
+    await renderWithQuery(<QueueDrainHost />);
+
+    await waitFor(() => expect(useQueueStore.getState().actions).toEqual([]));
+    expect(files.has(`${FOLDER}note.txt`)).toBe(false);
+  });
+
+  it("turns a rejected incident into a draft and a notice, keeping its folder and the order's changes", async () => {
+    directories.add(FOLDER);
+    files.set(`${FOLDER}note.txt`, "x");
+    server.use(
+      http.post(apiUrl("/incidents"), () =>
+        HttpResponse.json(
+          { statusCode: 400, message: "Not valid", error: "x" },
+          { status: 400 },
+        ),
+      ),
+    );
+    const sent = serveStatus();
+    const incidentAction = queueIncident({ orderId: enRoutePickupOrder.id });
+    useQueueStore.getState().add({
+      id: "status-1",
+      driverId: driverAccountFixture.id,
+      createdAt: new Date(Date.now() + 1_000).toISOString(),
+      attempts: 0,
+      ...status,
+    });
+
+    await renderWithQuery(<QueueDrainHost />);
+
+    await waitFor(() =>
+      expect(
+        useIncidentDraftStore.getState().drafts[incidentAction.id],
+      ).toMatchObject({ message: "Not valid" }),
+    );
+    await waitFor(() => expect(sent).toEqual(["AT_PICKUP"]));
+    expect(useQueueStore.getState().notices).toEqual([
+      expect.objectContaining({
+        subject: "incident",
+        draftId: incidentAction.id,
+      }),
+    ]);
+    expect(files.has(`${FOLDER}note.txt`)).toBe(true);
   });
 });

@@ -76,6 +76,9 @@ export default function RootLayout(): React.JSX.Element | null {
             name="documents/new"
             options={{ presentation: "modal" }}
           />
+          <Stack.Screen name="incidents/new" />
+          <Stack.Screen name="incidents/index" />
+          <Stack.Screen name="incidents/[id]" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="orders/[id]/index" />
           <Stack.Screen
