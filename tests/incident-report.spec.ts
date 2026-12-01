@@ -161,9 +161,12 @@ async function fillValidForm(page: Page): Promise<void> {
     .fill("Nobody answering at the gate after 20 minutes.");
 }
 
-async function takePhoto(page: Page): Promise<void> {
+// `count` es cuántos archivos debe haber después: la foto fija se baja antes
+// de llegar al formulario y un envío temprano la dejaría fuera.
+async function takePhoto(page: Page, count: number): Promise<void> {
   await page.getByRole("button", { name: "Take photo" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText(`${count} of 5`)).toBeVisible();
 }
 
 async function choosePdf(page: Page): Promise<void> {
@@ -333,7 +336,7 @@ for (const vp of viewports) {
       await serveBackend(page);
       await openForm(page);
 
-      await takePhoto(page);
+      await takePhoto(page, 1);
       await choosePdf(page);
 
       await expect(page.getByText("2 of 5")).toBeVisible();
@@ -369,7 +372,7 @@ for (const vp of viewports) {
       await serveBackend(page);
       await openForm(page);
 
-      for (let shot = 0; shot < 4; shot += 1) await takePhoto(page);
+      for (let shot = 1; shot <= 4; shot += 1) await takePhoto(page, shot);
       await choosePdf(page);
 
       await expect(page.getByText("5 of 5")).toBeVisible();
@@ -412,7 +415,7 @@ for (const vp of viewports) {
       const backend = await serveBackend(page);
       await openForm(page);
       await fillValidForm(page);
-      await takePhoto(page);
+      await takePhoto(page, 1);
 
       await page.getByRole("button", { name: "Submit report" }).click();
 
