@@ -1,7 +1,8 @@
 # Paso 1 del POD: lleva la orden de prueba TC-2001 hasta AT_DELIVERY, toca
 # "Complete delivery", ve la explicación de la cámara, concede el permiso del
 # sistema, captura con la cámara virtual del emulador, toca "Use photo" y
-# llega al paso 2 (firma), firma, escribe el nombre y llega al paso 3. El pie
+# llega al paso 2 (firma), firma, escribe el nombre, llega al paso 3, envía el
+# POD y vuelve a Home con la orden entregada. El pie
 # "Tap to capture" queda sobre la barra de navegación de Android (área segura
 # inferior); en CI lo tapaba. Es lo único que Playwright no puede probar: el
 # permiso y la cámara son nativos.
@@ -121,3 +122,18 @@ env:
 - extendedWaitUntil:
     visible: "Confirm"
     timeout: 15000
+# Paso 3: el resumen, el envío con las URLs de subida simuladas del dev build
+# y la confirmación. Vuelve a Home, donde la orden figura entregada.
+- extendedWaitUntil:
+    visible: "Review & confirm"
+    timeout: 15000
+- assertVisible: "Delivered to .*"
+- assertVisible: "Proof of delivery"
+- tapOn: "Submit & Mark Delivered"
+- extendedWaitUntil:
+    visible: "Delivery complete"
+    timeout: 30000
+- tapOn: "Back to Home"
+- extendedWaitUntil:
+    visible: "Delivered"
+    timeout: 30000
