@@ -20,7 +20,10 @@ export function applyPendingChanges(
   order: Order,
   pending: readonly QueuedAction[],
 ): OrderWithPending {
-  const own = pending.filter((action) => action.orderId === order.id);
+  // Un incidente con esta orden no es un cambio de ella (contracts, regla 2).
+  const own = pending.filter(
+    (action) => action.kind !== "incident" && action.orderId === order.id,
+  );
   const pendingSteps = own
     .flatMap((action) =>
       action.kind === "order-status"

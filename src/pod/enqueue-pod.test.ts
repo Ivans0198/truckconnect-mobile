@@ -51,12 +51,13 @@ describe("enqueuePod", () => {
   it("keeps the notices when a notice is closed: the files are not touched", () => {
     const action = enqueuePod(input, DRIVER_ID);
     useQueueStore.getState().addNotice({
+      subject: "order",
       orderId: input.orderId,
       orderNumber: "TC-1",
       message: "m",
     });
 
-    useQueueStore.getState().dismissNotice(input.orderId);
+    useQueueStore.getState().dismissNotice(`order:${input.orderId}`);
 
     expect(useQueueStore.getState().actions).toEqual([action]);
     expect(action.files.photo.uri).toBe(podPhotoFile.uri);

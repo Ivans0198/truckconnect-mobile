@@ -5,7 +5,13 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { PodPayload } from "@/pod/types";
 
 import { createFileStorage } from "./file-storage";
-import type { QueuedAction, QueuedPayload, QueueNotice } from "./types";
+import {
+  noticeKeyOf,
+  type IncidentPayload,
+  type QueuedAction,
+  type QueuedPayload,
+  type QueueNotice,
+} from "./types";
 
 const QUEUE_FILE_NAME = "offline-queue.json";
 
@@ -17,11 +23,15 @@ type QueueState = {
 type QueueMutations = {
   add: (action: QueuedAction) => void;
   remove: (ids: readonly string[]) => void;
-  // Cambia un elemento sin mutarlo (las claves de subida de un POD).
-  patch: (id: string, changes: Partial<PodPayload>) => void;
+  // Cambia un elemento sin mutarlo (las claves de subida de un POD o de un
+  // incidente).
+  patch: (
+    id: string,
+    changes: Partial<PodPayload> | Partial<IncidentPayload>,
+  ) => void;
   recordAttempt: (ids: readonly string[]) => void;
   addNotice: (notice: QueueNotice) => void;
-  dismissNotice: (orderId: string) => void;
+  dismissNotice: (key: string) => void;
 };
 
 // Todo cambio devuelve listas nuevas: nada del estado se muta.
@@ -54,13 +64,13 @@ export const useQueueStore = create<QueueState & QueueMutations>()(
       addNotice: (notice) =>
         set((s) => ({
           notices: [
-            ...s.notices.filter((n) => n.orderId !== notice.orderId),
+            ...s.notices.filter((n) => noticeKeyOf(n) !== noticeKeyOf(notice)),
             notice,
           ],
         })),
-      dismissNotice: (orderId) =>
+      dismissNotice: (key) =>
         set((s) => ({
-          notices: s.notices.filter((n) => n.orderId !== orderId),
+          notices: s.notices.filter((n) => noticeKeyOf(n) !== key),
         })),
     }),
     {
@@ -120,7 +130,7 @@ export function usePendingCount(driverId: string | undefined): number {
 
 export function useQueueNotices(): {
   notices: QueueNotice[];
-  dismiss: (orderId: string) => void;
+  dismiss: (key: string) => void;
 } {
   const notices = useQueueStore((s) => s.notices);
   const dismiss = useQueueStore((s) => s.dismissNotice);

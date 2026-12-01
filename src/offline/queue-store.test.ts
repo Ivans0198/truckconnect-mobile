@@ -4,6 +4,7 @@ import { files } from "@/test/file-system-double";
 import { DRIVER_ID, queuedPod } from "@/test/queue-fixtures";
 
 import { enqueue, useQueueStore } from "./queue-store";
+import { noticeKeyOf } from "./types";
 
 const QUEUE_FILE = "file:///documents/offline-queue.json";
 
@@ -78,6 +79,7 @@ describe("queue store", () => {
 
   it("does not persist the notices", async () => {
     useQueueStore.getState().addNotice({
+      subject: "order",
       orderId: "order-1",
       orderNumber: "TC-1001",
       message: "Cancelled",
@@ -137,5 +139,57 @@ describe("queue store", () => {
         expect(files.get(QUEUE_FILE)).toContain("pod/photo-key"),
       );
     });
+  });
+});
+
+describe("queue notices", () => {
+  const orderNotice = (message: string) => ({
+    subject: "order" as const,
+    orderId: "order-1",
+    orderNumber: "TC-1001",
+    message,
+  });
+  const incidentNotice = (message: string) => ({
+    subject: "incident" as const,
+    draftId: "draft-1",
+    message,
+  });
+
+  beforeEach(() => useQueueStore.setState({ notices: [] }));
+
+  it("derives the key from the subject", () => {
+    expect(noticeKeyOf(orderNotice("m"))).toBe("order:order-1");
+    expect(noticeKeyOf(incidentNotice("m"))).toBe("incident:draft-1");
+  });
+
+  it("replaces the notice with the same key", () => {
+    const { addNotice } = useQueueStore.getState();
+    addNotice(orderNotice("first"));
+    addNotice(incidentNotice("other"));
+
+    addNotice(orderNotice("second"));
+
+    expect(useQueueStore.getState().notices).toEqual([
+      incidentNotice("other"),
+      orderNotice("second"),
+    ]);
+  });
+
+  it("keeps an order notice and an incident notice that share an id apart", () => {
+    const { addNotice } = useQueueStore.getState();
+    addNotice(orderNotice("order"));
+    addNotice({ subject: "incident", draftId: "order-1", message: "incident" });
+
+    expect(useQueueStore.getState().notices).toHaveLength(2);
+  });
+
+  it("dismisses only the notice of that key", () => {
+    const { addNotice, dismissNotice } = useQueueStore.getState();
+    addNotice(orderNotice("order"));
+    addNotice(incidentNotice("incident"));
+
+    dismissNotice("incident:draft-1");
+
+    expect(useQueueStore.getState().notices).toEqual([orderNotice("order")]);
   });
 });

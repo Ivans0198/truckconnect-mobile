@@ -44,3 +44,33 @@ export function queuedPod(
     ...overrides,
   };
 }
+
+// Un incidente en la cola, con un archivo sin subir. El id es el del reporte.
+export function queuedIncident(
+  overrides: Partial<Extract<QueuedAction, { kind: "incident" }>> = {},
+): Extract<QueuedAction, { kind: "incident" }> {
+  counter += 1;
+  return {
+    id: `incident-action-${counter}`,
+    driverId: DRIVER_ID,
+    createdAt: new Date(Date.UTC(2026, 10, 26, 23, 30, counter)).toISOString(),
+    attempts: 0,
+    kind: "incident",
+    orderId: null,
+    body: {
+      title: "Flat tyre",
+      reason: "VEHICLE_BREAKDOWN",
+      description: "The rear tyre blew out on the freeway.",
+    },
+    files: [
+      {
+        uri: "file:///docs/incidents/driver/report/photo.jpg",
+        name: "photo.jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 1024,
+        fileKey: null,
+      },
+    ],
+    ...overrides,
+  };
+}

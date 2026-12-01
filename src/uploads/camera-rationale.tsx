@@ -8,24 +8,23 @@ import {
   spacing,
 } from "@/theme/tokens";
 
-import { FormButton } from "./form-button";
+import { FormButton } from "@/compliance/form-button";
 
 type CameraRationaleProps = {
+  text: string;
   onContinue: () => void;
   onCancel: () => void;
 };
 
 // Explica el permiso antes de que el sistema lo pida (stack profile).
 export function CameraRationale({
+  text,
   onContinue,
   onCancel,
 }: CameraRationaleProps): React.JSX.Element {
   return (
     <View style={styles.box}>
-      <Text style={styles.text}>
-        TruckConnect needs the camera to photograph your document. Your phone
-        will ask you to allow it next.
-      </Text>
+      <Text style={styles.text}>{text}</Text>
       <FormButton label="Continue" variant="primary" onPress={onContinue} />
       <FormButton label="Not now" onPress={onCancel} />
     </View>

@@ -12,7 +12,7 @@ import { apiUrl, server } from "@/test/server";
 import { fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
 
 import { DocumentForm } from "./document-form";
-import { chooseFile, takePhoto } from "./pick-file";
+import { chooseFile, takePhoto } from "@/uploads/pick-file";
 import { useComplianceDocuments } from "./queries";
 
 const mockBack = jest.fn();
@@ -20,7 +20,7 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ back: mockBack }),
 }));
 
-jest.mock("./pick-file", () => ({
+jest.mock("@/uploads/pick-file", () => ({
   takePhoto: jest.fn(),
   chooseFile: jest.fn(),
 }));
@@ -44,11 +44,13 @@ const PDF = {
   uri: "file:///tmp/policy.pdf",
   name: "policy.pdf",
   mimeType: "application/pdf",
+  sizeBytes: 9,
 };
 const PHOTO = {
   uri: "file:///tmp/photo.jpg",
   name: "photo.jpg",
   mimeType: "image/jpeg",
+  sizeBytes: 9,
 };
 
 const mockChooseFile = jest.mocked(chooseFile);
@@ -262,7 +264,12 @@ describe("DocumentForm: validation", () => {
   it("rejects a file that is not a PDF, JPEG or PNG", async () => {
     mockChooseFile.mockResolvedValueOnce({
       kind: "picked",
-      file: { uri: "file:///tmp/a.txt", name: "a.txt", mimeType: "text/plain" },
+      file: {
+        uri: "file:///tmp/a.txt",
+        name: "a.txt",
+        mimeType: "text/plain",
+        sizeBytes: 9,
+      },
     });
     await renderWithQuery(<DocumentForm initialType="PUBLIC_LIABILITY" />);
     await fireEvent.press(screen.getByRole("button", { name: "Choose file" }));

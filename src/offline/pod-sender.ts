@@ -38,6 +38,7 @@ function noticeFor(
   const orderNumber = order?.orderNumber ?? knownNumber ?? action.orderId;
   if (order?.status === "AT_DELIVERY") {
     return {
+      subject: "order",
       orderId: action.orderId,
       orderNumber,
       message: `Order ${orderNumber}: your proof of delivery was not accepted. ${SENT_AGAIN_HINT}`,
@@ -52,6 +53,7 @@ function noticeFor(
           )
         : `is now ${statusText(order.status)}.`;
   return {
+    subject: "order",
     orderId: action.orderId,
     orderNumber,
     message: `Order ${orderNumber} ${reason} Your proof of delivery was not sent. The photo and signature are kept on this phone for ${POD_REJECTED_DRAFT_RETENTION_DAYS} days.`,
