@@ -40,7 +40,7 @@ jest.mock("@/uploads/pick-file", () => ({
   chooseFile: jest.fn(),
 }));
 
-const TITLE_PLACEHOLDER = "e.g. Gate locked at Braeside, nobody answering";
+const TITLE_PLACEHOLDER = "e.g. Gate locked at Braeside";
 const VALID_TITLE = "Gate locked at Braeside";
 const VALID_DESCRIPTION = "Nobody answering at the gate after 20 minutes.";
 

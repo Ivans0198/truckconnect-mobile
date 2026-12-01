@@ -42,7 +42,10 @@ function createdIncident(id: string) {
 }
 
 // El back y el almacenamiento simulados de los reportes (contracts/api-usage.md).
-async function serveBackend(page: Page): Promise<Backend> {
+async function serveBackend(
+  page: Page,
+  options: { rejectWith?: string } = {},
+): Promise<Backend> {
   const backend: Backend = { registered: [], uploadUrlRequests: 0 };
   await page.route("**/incidents**", async (route) => {
     const request = route.request();
@@ -58,6 +61,18 @@ async function serveBackend(page: Page): Promise<Backend> {
             expiresInSeconds: 900,
           },
           201,
+        ),
+      );
+    }
+    if (request.method() === "POST" && options.rejectWith !== undefined) {
+      return route.fulfill(
+        fulfillJson(
+          {
+            statusCode: 400,
+            message: options.rejectWith,
+            error: "Bad Request",
+          },
+          400,
         ),
       );
     }
@@ -262,7 +277,7 @@ for (const vp of viewports) {
       await openForm(page);
 
       await expect(
-        page.getByPlaceholder("e.g. Gate locked at Braeside, nobody answering"),
+        page.getByPlaceholder("e.g. Gate locked at Braeside"),
       ).toBeVisible();
       await expect(page.getByText("0 of 5")).toBeVisible();
       await expectFullPageScreenshot(
@@ -431,6 +446,9 @@ for (const vp of viewports) {
       await expect(
         page.getByText("Report sent. The office has been notified"),
       ).toBeVisible();
+      await expectFullPageScreenshot(page, `incident-sent-${vp.name}.png`, {
+        fullPage: false,
+      });
       await expect(page).toHaveURL(/\/incidents\/inc-new$/);
       expect(backend.uploadUrlRequests).toBe(1);
       expect(backend.registered).toEqual([
@@ -446,6 +464,30 @@ for (const vp of viewports) {
           ],
         },
       ]);
+    });
+
+    test("the back rejects the report and the form is kept", async ({
+      page,
+    }) => {
+      const reason = "The title contains words the office cannot accept";
+      const backend = await serveBackend(page, { rejectWith: reason });
+      await openForm(page);
+      await fillValidForm(page);
+      await takePhoto(page, 1);
+
+      await page.getByRole("button", { name: "Submit report" }).click();
+
+      await expect(page.getByText(reason)).toBeVisible();
+      await expect(page).toHaveURL(/\/incidents\/new/);
+      await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+        "Gate locked at Braeside",
+      );
+      await expect(page.getByText("1 of 5")).toBeVisible();
+      expect(backend.registered).toEqual([]);
+      await expectFullPageScreenshot(page, `incident-rejected-${vp.name}.png`, {
+        fullPage: false,
+      });
+      await expectNoAxeViolations(page);
     });
   });
 }

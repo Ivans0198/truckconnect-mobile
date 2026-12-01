@@ -31,7 +31,7 @@ import { validateIncidentForm } from "./validation";
 
 // El aviso de "enviado" se lee antes de pasar al detalle.
 export const SENT_NOTICE_MS = 1500;
-const TITLE_PLACEHOLDER = "e.g. Gate locked at Braeside, nobody answering";
+const TITLE_PLACEHOLDER = "e.g. Gate locked at Braeside";
 const SENT_TEXT = "Report sent. The office has been notified";
 const SENDING_TEXT = "Sending your report...";
 

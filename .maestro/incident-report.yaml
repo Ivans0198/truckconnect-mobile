@@ -41,7 +41,7 @@ env:
 - extendedWaitUntil:
     visible: "Submit report"
     timeout: 15000
-- assertVisible: "e.g. Gate locked at Braeside, nobody answering"
+- assertVisible: "e.g. Gate locked at Braeside"
 - tapOn:
     id: "incident-title"
 - inputText: "Gate locked at Braeside"
