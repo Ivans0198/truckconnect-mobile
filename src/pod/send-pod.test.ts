@@ -215,6 +215,17 @@ describe("sendPod", () => {
     });
   });
 
+  it("asks to retry when the storage rejects the file twice", async () => {
+    server.use(
+      http.put(POD_UPLOAD_URL, () => new HttpResponse(null, { status: 403 })),
+    );
+
+    expect(await sendPod(pod())).toEqual({
+      kind: "retry",
+      keys: { photo: null, signature: null },
+    });
+  });
+
   it("asks to retry when the upload URL request hits a server error", async () => {
     server.use(
       http.post(apiUrl("/orders/:id/pod/upload-url"), () =>

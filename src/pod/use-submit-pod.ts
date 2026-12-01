@@ -47,6 +47,7 @@ type Options = {
 function payloadOf(
   order: PodOrder,
   location: PodPayload["location"],
+  keys: PodPayload["keys"],
 ): PodPayload {
   const draft = usePodDraftStore.getState().drafts[draftKeyOf(order)];
   if (draft?.photo == null || draft.signature == null) {
@@ -64,7 +65,7 @@ function payloadOf(
     },
     notes: notes === "" ? null : notes,
     location,
-    keys: { photo: null, signature: null },
+    keys,
   };
 }
 
@@ -88,11 +89,23 @@ export function useSubmitPod({
 }: Options): SubmitPod {
   const queryClient = useQueryClient();
   const isSending = useRef(false);
+  // Las claves de lo ya subido: un reintento no sube de nuevo ese archivo.
+  const uploadedKeys = useRef<PodPayload["keys"]>({
+    photo: null,
+    signature: null,
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function run(): Promise<SubmitOutcome> {
     const position = await podLocation();
-    const result = await sendPod(payloadOf(order, position));
+    const result = await sendPod(
+      payloadOf(order, position, uploadedKeys.current),
+      {
+        onKey: (asset, key) => {
+          uploadedKeys.current = { ...uploadedKeys.current, [asset]: key };
+        },
+      },
+    );
     if (result.kind === "rejected") {
       return {
         kind: "rejected",

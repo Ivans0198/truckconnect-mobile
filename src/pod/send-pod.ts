@@ -17,8 +17,6 @@ type SendOptions = {
   onKey?: (asset: Asset, key: string) => void;
 };
 
-const HTTP_FORBIDDEN = 403;
-
 // Pide la URL prefirmada de un archivo. Un 4xx que no se arregla reintentando
 // avisa su estado por `rejection`: `uploadWithPresignedUrl` solo conoce tipos
 // de fallo, no códigos.
@@ -75,11 +73,15 @@ async function uploadMissingFiles(
     } catch (error) {
       // Un archivo que falta no se arregla reintentando: sube con su nombre.
       if (!isUploadError(error)) throw error;
-      if (error.kind !== "rejected") {
+      // Solo un 4xx del back al pedir la URL es un rechazo del POD; un PUT que
+      // la tienda rechaza dos veces es un fallo del archivo, que se reintenta.
+      if (error.kind !== "rejected" || rejection.status === null) {
         return { keys, failure: { kind: "retry", keys } };
       }
-      const status = rejection.status ?? HTTP_FORBIDDEN;
-      return { keys, failure: { kind: "rejected", status } };
+      return {
+        keys,
+        failure: { kind: "rejected", status: rejection.status },
+      };
     }
   }
   return { keys, failure: null };

@@ -370,6 +370,26 @@ describe("submitting with a connection", () => {
     ).toBeEnabled();
   });
 
+  it("does not upload again the files that already went up when the driver retries", async () => {
+    let attempt = 0;
+    server.use(
+      http.post(apiUrl("/orders/:id/pod"), () => {
+        attempt += 1;
+        return attempt === 1
+          ? HttpResponse.json({ message: "later" }, { status: 503 })
+          : HttpResponse.json({ ...atDeliveryOrder, status: "DELIVERED" });
+      }),
+    );
+    await renderStep();
+    await submit();
+    await screen.findByText(ERROR_RETRYABLE);
+
+    await submit();
+
+    await screen.findByText("Delivery complete");
+    expect(uploadUrlCalls).toBe(2);
+  });
+
   it("keeps the draft and says so when there is no network", async () => {
     server.use(
       http.post(apiUrl("/orders/:id/pod/upload-url"), () =>
