@@ -1,4 +1,8 @@
-import { queuedPod, queuedStatus as queued } from "@/test/queue-fixtures";
+import {
+  queuedIncident,
+  queuedPod,
+  queuedStatus as queued,
+} from "@/test/queue-fixtures";
 import { enRoutePickupOrder } from "@/test/order-fixtures";
 
 import { applyPendingChanges, pendingCountFor } from "./pending";
@@ -116,5 +120,18 @@ describe("pendingCountFor", () => {
 
     expect(pendingCountFor("driver-a", queue)).toBe(2);
     expect(pendingCountFor("driver-c", queue)).toBe(0);
+  });
+});
+
+describe("applyPendingChanges: incidents", () => {
+  it("ignores a queued incident that references the order", () => {
+    const incident = queuedIncident({ orderId: enRoutePickupOrder.id });
+
+    const result = applyPendingChanges(enRoutePickupOrder, [incident]);
+
+    expect(result.status).toBe("EN_ROUTE_PICKUP");
+    expect(result.hasPendingSync).toBe(false);
+    expect(result.pendingSteps).toEqual([]);
+    expect(result.pendingDelivery).toBeNull();
   });
 });

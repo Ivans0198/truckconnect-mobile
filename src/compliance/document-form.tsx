@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useActiveVehicles } from "@/profile/queries";
+import { CameraRationale } from "@/uploads/camera-rationale";
+import { chooseFile, takePhoto, type PickResult } from "@/uploads/pick-file";
 import { DateField } from "@/ui/date-field";
 import {
   colors,
@@ -13,8 +15,8 @@ import {
   spacing,
 } from "@/theme/tokens";
 
-import { CameraRationale } from "./camera-rationale";
 import {
+  ALLOWED_MIME_TYPES,
   needsVehicle,
   toSubmission,
   validateDraft,
@@ -23,7 +25,6 @@ import {
   type PickedFile,
 } from "./draft";
 import { FormButton } from "./form-button";
-import { chooseFile, takePhoto, type PickResult } from "./pick-file";
 import { submitFailureMessage, useSubmitDocument } from "./submit-document";
 import { TypePicker } from "./type-picker";
 import { VehicleSection } from "./vehicle-section";
@@ -44,6 +45,8 @@ const DRAFT_ERROR_MESSAGES: Record<DraftError, string> = {
 };
 const PICKER_FAILED_MESSAGE =
   "Could not open that. Try again or choose a file instead.";
+const CAMERA_RATIONALE =
+  "TruckConnect needs the camera to photograph your document. Your phone will ask you to allow it next.";
 const PREVIEW_SIZE = 160;
 
 export function DocumentForm({
@@ -158,6 +161,7 @@ export function DocumentForm({
           {draft.file ? <FilePreview file={draft.file} /> : null}
           {camera === "explaining" ? (
             <CameraRationale
+              text={CAMERA_RATIONALE}
               onContinue={onTakePhoto}
               onCancel={() => setCamera("idle")}
             />
@@ -176,7 +180,7 @@ export function DocumentForm({
           ) : null}
           <FormButton
             label="Choose file"
-            onPress={() => void pick(chooseFile)}
+            onPress={() => void pick(() => chooseFile(ALLOWED_MIME_TYPES))}
           />
           {pickerError ? (
             <Text accessibilityLiveRegion="polite" style={styles.error}>

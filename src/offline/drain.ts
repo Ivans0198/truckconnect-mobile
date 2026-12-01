@@ -1,5 +1,6 @@
 import type { Order } from "@/orders/types";
 
+import { laneOf } from "./lane";
 import { useQueueStore } from "./queue-store";
 import type {
   QueuedAction,
@@ -45,7 +46,7 @@ export type DrainDeps = {
   // Algo salió de la cola: la pantalla tiene que ponerse al día.
   onSettled?: () => void;
   // Lo que sale de la cola sin mandarse por un rechazo (el rechazado y lo que
-  // iba detrás de él en la misma orden), con la orden real si se pudo leer.
+  // iba detrás de él en el mismo carril), con la orden real si se pudo leer.
   // Así un POD que no se registró se recupera como borrador.
   onDropped?: (actions: QueuedAction[], order: Order | null) => void;
 };
@@ -64,18 +65,18 @@ export function cancelDrain(): void {
   retryTimer = null;
 }
 
-// El elemento más antiguo del conductor cuya orden no espera un reintento. Un
-// elemento nunca sale si otro anterior de su orden sigue en la cola, porque el
-// anterior es siempre el más antiguo de esa orden.
+// El elemento más antiguo del conductor cuyo carril no espera un reintento. Un
+// elemento nunca sale si otro anterior de su carril sigue en la cola, porque el
+// anterior es siempre el más antiguo de ese carril.
 function nextSendable(
   actions: readonly QueuedAction[],
   driverId: string,
-  waitingOrders: ReadonlySet<string>,
+  waitingLanes: ReadonlySet<string>,
 ): QueuedAction | null {
   const candidates = actions
     .filter(
       (action) =>
-        action.driverId === driverId && !waitingOrders.has(action.orderId),
+        action.driverId === driverId && !waitingLanes.has(laneOf(action)),
     )
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   return candidates[0] ?? null;
@@ -87,9 +88,10 @@ async function sendAction(
 ): Promise<SendResult> {
   try {
     // Cada kind tiene su sender; TypeScript no correlaciona la unión.
-    const send = senders[action.kind] as (
-      a: QueuedAction,
-    ) => Promise<SendResult>;
+    const send = senders[action.kind] as
+      ((a: QueuedAction) => Promise<SendResult>) | undefined;
+    // Sin sender para este kind no hay nada que probar: se queda en la cola.
+    if (send === undefined) return { kind: "retry" };
     return await send(action);
   } catch (error) {
     // Un sender que lanza no probó nada sobre el cambio: se queda en la cola.
@@ -103,7 +105,7 @@ function dropRejected(rejected: QueuedAction): QueuedAction[] {
   const dropped = actions.filter(
     (action) =>
       action.driverId === rejected.driverId &&
-      action.orderId === rejected.orderId,
+      laneOf(action) === laneOf(rejected),
   );
   useQueueStore.getState().remove(dropped.map((action) => action.id));
   return dropped;
@@ -123,19 +125,19 @@ async function runPass(
   deps: DrainDeps,
   runGeneration: number,
 ): Promise<number | null> {
-  const waitingOrders = new Set<string>();
+  const waitingLanes = new Set<string>();
   let retriedAttempts: number | null = null;
   while (deps.isOnline() && runGeneration === generation) {
     const action = nextSendable(
       useQueueStore.getState().actions,
       deps.driverId,
-      waitingOrders,
+      waitingLanes,
     );
     if (action === null) break;
     const result = await sendAction(deps.senders, action);
     if (runGeneration !== generation) return null;
     if (result.kind === "retry") {
-      waitingOrders.add(action.orderId);
+      waitingLanes.add(laneOf(action));
       retriedAttempts = Math.max(retriedAttempts ?? 0, action.attempts);
       useQueueStore.getState().recordAttempt([action.id]);
       continue;

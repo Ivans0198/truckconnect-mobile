@@ -1,5 +1,5 @@
 import { cancelledOrder } from "@/test/order-fixtures";
-import { queuedPod, queuedStatus } from "@/test/queue-fixtures";
+import { queuedIncident, queuedPod, queuedStatus } from "@/test/queue-fixtures";
 
 import {
   cancelDrain,
@@ -30,7 +30,7 @@ function sendersReturning(
     sent.push(action);
     return respond(action);
   };
-  return { "order-status": send, pod: send };
+  return { "order-status": send, pod: send, incident: send };
 }
 
 afterEach(() => {
@@ -285,6 +285,7 @@ describe("drainQueue", () => {
     const other = queuedStatus({ driverId: DRIVER, orderId: "order-2" });
     seed(rejected, later, other);
     const notice = {
+      subject: "order" as const,
       orderId: "order-1",
       orderNumber: "TC-1001",
       message: "Order TC-1001 was cancelled.",
@@ -314,6 +315,7 @@ describe("drainQueue", () => {
     const other = queuedPod({ driverId: DRIVER, orderId: "order-2" });
     seed(rejected, dragged, other);
     const notice = {
+      subject: "order" as const,
       orderId: "order-1",
       orderNumber: "TC-1001",
       message: "Order TC-1001 was cancelled.",
@@ -362,5 +364,112 @@ describe("drainQueue", () => {
     });
 
     expect(onSettled).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("drainQueue: lanes", () => {
+  const REJECTED_INCIDENT: SendResult = {
+    kind: "rejected",
+    notice: { subject: "incident", draftId: "x", message: "Not accepted" },
+    order: null,
+  };
+
+  it("keeps the status change of order X when an incident of order X is rejected", async () => {
+    const incident = queuedIncident({
+      driverId: DRIVER,
+      orderId: "order-X",
+      createdAt: "2026-11-26T22:00:00.000Z",
+    });
+    const status = queuedStatus({
+      driverId: DRIVER,
+      orderId: "order-X",
+      createdAt: "2026-11-26T22:10:00.000Z",
+    });
+    seed(incident, status);
+    const sent: QueuedAction[] = [];
+
+    await drainQueue({
+      driverId: DRIVER,
+      senders: sendersReturning(
+        (action) => (action.kind === "incident" ? REJECTED_INCIDENT : RETRY),
+        sent,
+      ),
+      isOnline: () => true,
+    });
+
+    expect(remainingIds()).toEqual([status.id]);
+  });
+
+  it("sends an incident of order X while a status change of X is retrying", async () => {
+    const status = queuedStatus({
+      driverId: DRIVER,
+      orderId: "order-X",
+      createdAt: "2026-11-26T22:00:00.000Z",
+    });
+    const incident = queuedIncident({
+      driverId: DRIVER,
+      orderId: "order-X",
+      createdAt: "2026-11-26T22:10:00.000Z",
+    });
+    seed(status, incident);
+    const sent: QueuedAction[] = [];
+
+    await drainQueue({
+      driverId: DRIVER,
+      senders: sendersReturning(
+        (action) => (action.kind === "incident" ? DONE : RETRY),
+        sent,
+      ),
+      isOnline: () => true,
+    });
+
+    expect(sent.map((action) => action.id)).toEqual([status.id, incident.id]);
+    expect(remainingIds()).toEqual([status.id]);
+  });
+
+  it("does not make an incident wait for another incident that is retrying", async () => {
+    const first = queuedIncident({
+      driverId: DRIVER,
+      createdAt: "2026-11-26T22:00:00.000Z",
+    });
+    const second = queuedIncident({
+      driverId: DRIVER,
+      createdAt: "2026-11-26T22:10:00.000Z",
+    });
+    seed(first, second);
+
+    await drainQueue({
+      driverId: DRIVER,
+      senders: sendersReturning((action) =>
+        action.id === first.id ? RETRY : DONE,
+      ),
+      isOnline: () => true,
+    });
+
+    expect(remainingIds()).toEqual([first.id]);
+  });
+
+  it("does not drop another incident when one is rejected", async () => {
+    const first = queuedIncident({
+      driverId: DRIVER,
+      orderId: "order-X",
+      createdAt: "2026-11-26T22:00:00.000Z",
+    });
+    const second = queuedIncident({
+      driverId: DRIVER,
+      orderId: "order-X",
+      createdAt: "2026-11-26T22:10:00.000Z",
+    });
+    seed(first, second);
+
+    await drainQueue({
+      driverId: DRIVER,
+      senders: sendersReturning((action) =>
+        action.id === first.id ? REJECTED_INCIDENT : RETRY,
+      ),
+      isOnline: () => true,
+    });
+
+    expect(remainingIds()).toEqual([second.id]);
   });
 });

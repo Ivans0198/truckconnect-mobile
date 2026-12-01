@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { applyPendingChanges, type PendingStep } from "@/offline/pending";
 import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
+import { noticeKeyOf } from "@/offline/types";
 
 import { LocationNotice } from "@/tracking/location-notice";
 import { useBackgroundPermission } from "@/tracking/use-background-permission";
@@ -72,10 +73,17 @@ function RejectionNotice({
   orderId: string;
 }): React.JSX.Element | null {
   const { notices, dismiss } = useQueueNotices();
-  const notice = notices.find((candidate) => candidate.orderId === orderId);
+  // Solo el aviso `order` de su orden: uno `incident` no es de esta pantalla.
+  const notice = notices.find(
+    (candidate) =>
+      candidate.subject === "order" && candidate.orderId === orderId,
+  );
   if (notice === undefined) return null;
   return (
-    <QueueNoticeBanner notice={notice} onDismiss={() => dismiss(orderId)} />
+    <QueueNoticeBanner
+      notice={notice}
+      onDismiss={() => dismiss(noticeKeyOf(notice))}
+    />
   );
 }
 

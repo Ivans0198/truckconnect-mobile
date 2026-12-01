@@ -834,6 +834,7 @@ describe("ActiveOrderScreen: location sharing", () => {
 describe("ActiveOrderScreen: where the queue notice sits", () => {
   const NOTICE = "Your last changes were not sent";
   const noticeFor = (orderId: string) => ({
+    subject: "order" as const,
     orderId,
     orderNumber: "TC-1001",
     message: `${NOTICE}. Check the order.`,
@@ -923,5 +924,29 @@ describe("ActiveOrderScreen: where the queue notice sits", () => {
       await screen.findByRole("button", { name: "Dismiss" }),
     );
     expect(screen.queryByText(/Your last changes were not sent/)).toBeNull();
+  });
+
+  it("shows only the order notice of its order, never an incident notice", async () => {
+    await renderActive(atDeliveryOrder);
+    await screen.findByText("Active order");
+
+    await act(async () => {
+      useQueueStore.getState().addNotice(noticeFor("another-order"));
+      useQueueStore.getState().addNotice({
+        subject: "incident",
+        draftId: atDeliveryOrder.id,
+        message: "Your report was not accepted",
+      });
+    });
+    expect(screen.queryByText(/Your last changes were not sent/)).toBeNull();
+    expect(screen.queryByText(/Your report was not accepted/)).toBeNull();
+
+    await act(async () => {
+      useQueueStore.getState().addNotice(noticeFor(atDeliveryOrder.id));
+    });
+    expect(
+      await screen.findByText(/Your last changes were not sent/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Your report was not accepted/)).toBeNull();
   });
 });

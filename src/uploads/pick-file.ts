@@ -1,7 +1,14 @@
 import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 
-import { ALLOWED_MIME_TYPES, type PickedFile } from "./draft";
+// Un archivo elegido, con el tamaño que el contrato de subida pide.
+export type PickedFile = {
+  uri: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+};
 
 export type PickResult =
   | { kind: "picked"; file: PickedFile }
@@ -12,6 +19,11 @@ const PHOTO_QUALITY = 0.8;
 const FALLBACK_PHOTO_NAME = "photo.jpg";
 const FALLBACK_PHOTO_MIME_TYPE = "image/jpeg";
 const FALLBACK_FILE_MIME_TYPE = "application/octet-stream";
+
+// El selector no siempre trae el tamaño: `File` lo sabe (research R7).
+function sizeOf(reported: number | undefined, uri: string): number {
+  return reported ?? new File(uri).size;
+}
 
 // Pide el permiso de cámara y abre la cámara del sistema. Quien la llama ya
 // explicó por qué (CameraRationale): este es el único lugar que lo pide.
@@ -31,13 +43,16 @@ export async function takePhoto(): Promise<PickResult> {
       uri: asset.uri,
       name: asset.fileName ?? FALLBACK_PHOTO_NAME,
       mimeType: asset.mimeType ?? FALLBACK_PHOTO_MIME_TYPE,
+      sizeBytes: sizeOf(asset.fileSize, asset.uri),
     },
   };
 }
 
-export async function chooseFile(): Promise<PickResult> {
+export async function chooseFile(
+  types: readonly string[],
+): Promise<PickResult> {
   const result = await DocumentPicker.getDocumentAsync({
-    type: [...ALLOWED_MIME_TYPES],
+    type: [...types],
     copyToCacheDirectory: true,
   });
   const asset = result.assets?.[0];
@@ -48,6 +63,7 @@ export async function chooseFile(): Promise<PickResult> {
       uri: asset.uri,
       name: asset.name,
       mimeType: asset.mimeType ?? FALLBACK_FILE_MIME_TYPE,
+      sizeBytes: sizeOf(asset.size, asset.uri),
     },
   };
 }

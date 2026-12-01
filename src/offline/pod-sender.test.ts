@@ -174,6 +174,7 @@ describe("the POD sender", () => {
       kind: "rejected",
       order: atDeliveryOrder,
       notice: {
+        subject: "order",
         orderId: ORDER_ID,
         orderNumber: atDeliveryOrder.orderNumber,
         message: `Order ${atDeliveryOrder.orderNumber}: your proof of delivery was not accepted. Open the order to send it again.`,
@@ -223,6 +224,7 @@ describe("the POD sender", () => {
         kind: "rejected",
         order: null,
         notice: {
+          subject: "order",
           orderId: ORDER_ID,
           orderNumber: atDeliveryOrder.orderNumber,
           message: `Order ${atDeliveryOrder.orderNumber} is no longer assigned to you. ${SAVED_FOR_A_WEEK}`,

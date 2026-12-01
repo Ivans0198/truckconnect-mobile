@@ -101,6 +101,7 @@ describe("order status sender", () => {
     expect(result).toEqual({
       kind: "rejected",
       notice: {
+        subject: "order",
         orderId: enRoutePickupOrder.id,
         orderNumber: cancelledOrder.orderNumber,
         message: `Order ${cancelledOrder.orderNumber} was cancelled: ${cancelledOrder.cancellationReason} Your last changes were not sent.`,

@@ -14,6 +14,7 @@ type StatusAction = Extract<QueuedAction, { kind: "order-status" }>;
 function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
   if (order === null) {
     return {
+      subject: "order",
       orderId: action.orderId,
       orderNumber: action.orderId,
       message:
@@ -25,6 +26,7 @@ function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
       ? `was cancelled${order.cancellationReason ? `: ${order.cancellationReason}` : "."}`
       : `is now ${(tripStepOf(order.status)?.label ?? order.status).toLowerCase()}, so your change did not apply.`;
   return {
+    subject: "order",
     orderId: action.orderId,
     orderNumber: order.orderNumber,
     message: `Order ${order.orderNumber} ${reason} Your last changes were not sent.`,
