@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 
 import { SectionError } from "@/fatigue/section-error";
 import {
@@ -29,6 +30,9 @@ const LOAD_ERROR = "Could not load your reports. Check your connection.";
 const SKELETON_ROWS = [0, 1, 2];
 const SKELETON_ROW_HEIGHT = 96;
 const END_REACHED_THRESHOLD = 0.5;
+const BACK_ARROW_PATH = "M15 19l-7-7 7-7";
+const ICON_SIZE = 28;
+const ICON_STROKE_WIDTH = 2;
 
 export function MyIncidentsScreen(): React.JSX.Element {
   const router = useRouter();
@@ -51,14 +55,45 @@ export function MyIncidentsScreen(): React.JSX.Element {
     [router],
   );
 
+  const goBack = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }, [router]);
+
   const items: Incident[] =
     list.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <Text accessibilityRole="header" style={styles.title}>
-        My incidents
-      </Text>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={goBack}
+          style={({ pressed }) => [
+            styles.iconButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Svg
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <Path
+              d={BACK_ARROW_PATH}
+              stroke={colors.text}
+              strokeWidth={ICON_STROKE_WIDTH}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
+        </Pressable>
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          My incidents
+        </Text>
+      </View>
       {list.isError && !list.data ? (
         <View style={styles.padded}>
           <SectionError message={LOAD_ERROR} onRetry={() => void refetch()} />
@@ -90,10 +125,12 @@ export function MyIncidentsScreen(): React.JSX.Element {
                 style={styles.footer}
               />
             ) : list.isFetchNextPageError ? (
-              <SectionError
-                message={LOAD_ERROR}
-                onRetry={() => void list.fetchNextPage()}
-              />
+              <View style={styles.footerError}>
+                <SectionError
+                  message={LOAD_ERROR}
+                  onRetry={() => void list.fetchNextPage()}
+                />
+              </View>
             ) : undefined
           }
           ListEmptyComponent={
@@ -143,11 +180,24 @@ function Separator(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  title: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.md,
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.xl,
     backgroundColor: colors.surface,
+  },
+  iconButton: {
+    width: TOUCH_TARGET_MIN,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: fontFamily.bold,
     fontSize: fontSize.title,
     color: colors.text,
@@ -156,6 +206,7 @@ const styles = StyleSheet.create({
   listContent: { flexGrow: 1, padding: spacing.xl },
   separator: { height: spacing.md },
   footer: { paddingVertical: spacing.lg },
+  footerError: { marginTop: spacing.md },
   skeleton: { gap: spacing.md },
   skeletonRow: {
     height: SKELETON_ROW_HEIGHT,
@@ -179,6 +230,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   button: {
+    marginTop: spacing.lg,
     minHeight: TOUCH_TARGET_MIN,
     alignSelf: "stretch",
     alignItems: "center",

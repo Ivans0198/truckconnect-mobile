@@ -14,11 +14,20 @@ import { MyIncidentsScreen } from "./my-incidents-screen";
 import type { Incident, IncidentPage } from "./types";
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({
+    push: mockPush,
+    back: mockBack,
+    canGoBack: () => true,
+    replace: jest.fn(),
+  }),
 }));
 
-beforeEach(() => mockPush.mockClear());
+beforeEach(() => {
+  mockPush.mockClear();
+  mockBack.mockClear();
+});
 
 function servePages(pages: IncidentPage[]): { requested: string[] } {
   const requested: string[] = [];
@@ -52,6 +61,15 @@ async function scrollToEnd(): Promise<void> {
 }
 
 describe("MyIncidentsScreen", () => {
+  it("goes back from the Back button", async () => {
+    serveItems([]);
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    fireEvent.press(await screen.findByRole("button", { name: "Back" }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
   it("lists title, reason, Melbourne date and status in the order of the back", async () => {
     serveItems([
       // 13:30 UTC del 30 oct = 00:30 del 31 oct en Melbourne.

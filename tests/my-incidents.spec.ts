@@ -120,6 +120,7 @@ for (const vp of viewports) {
       await serveIncidents(page, reports);
       await openMyIncidents(page);
 
+      await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
       await expect(page.getByText("Flat tyre on the Monash")).toBeVisible();
       await expect(page.getByText("Dock door jammed")).toBeVisible();
       await expect(page.getByText("Details cleared")).toBeVisible();
@@ -170,6 +171,74 @@ for (const vp of viewports) {
         {
           fullPage: false,
         },
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the loading skeleton before the first page arrives", async ({
+      page,
+    }) => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/incidents**", async (route) => {
+        await gate;
+        await route.fulfill(
+          fulfillJson({
+            items: [],
+            total: 0,
+            page: 1,
+            limit: 20,
+            totalPages: 1,
+          }),
+        );
+      });
+      await signInAsDriver(page);
+      await page.getByRole("tab", { name: /Profile/ }).click();
+      const row = page.getByRole("button", { name: "My incidents" });
+      await row.scrollIntoViewIfNeeded();
+      await row.click();
+
+      await expect(page.getByLabel("Loading your reports")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `my-incidents-loading-${vp.name}.png`,
+        { fullPage: false },
+      );
+      release();
+    });
+
+    test("keeps the loaded rows and offers Try again when page 2 fails", async ({
+      page,
+    }) => {
+      await page.route("**/incidents**", (route) => {
+        const requested = new URL(route.request().url()).searchParams.get(
+          "page",
+        );
+        if (requested === "2") {
+          return route.fulfill(fulfillJson({ message: "boom" }, 500));
+        }
+        return route.fulfill(
+          fulfillJson({
+            items: reports,
+            total: 25,
+            page: 1,
+            limit: 20,
+            totalPages: 2,
+          }),
+        );
+      });
+      await openMyIncidents(page);
+
+      const retry = page.getByRole("button", { name: "Try again" });
+      await expect(retry).toBeVisible({ timeout: QUERY_RETRIES_MS });
+      await retry.scrollIntoViewIfNeeded();
+      await expect(page.getByText("Flat tyre on the Monash")).toBeAttached();
+      await expectFullPageScreenshot(
+        page,
+        `my-incidents-page-error-${vp.name}.png`,
+        { fullPage: false },
       );
       await expectNoAxeViolations(page);
     });
