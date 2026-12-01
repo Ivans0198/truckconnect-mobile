@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { FormButton } from "@/compliance/form-button";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/theme/tokens";
 
 const CHECK_PATH = "M5 13l4 4L19 7";
+const CLOCK_HANDS_PATH = "M12 7v5l3 2";
+const CLOCK_RADIUS = 9;
 const BADGE_SIZE = 96;
 const CHECK_SIZE = 56;
 const CHECK_STROKE = 3;
@@ -39,20 +41,39 @@ export function PodSuccess({
       ]}
     >
       <View style={styles.body}>
-        <View style={styles.badge}>
+        <View style={[styles.badge, isQueued && styles.badgePending]}>
           <Svg
             width={CHECK_SIZE}
             height={CHECK_SIZE}
             viewBox="0 0 24 24"
             fill="none"
           >
-            <Path
-              d={CHECK_PATH}
-              stroke={colors.onPrimary}
-              strokeWidth={CHECK_STROKE}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            {isQueued ? (
+              <>
+                <Circle
+                  cx={12}
+                  cy={12}
+                  r={CLOCK_RADIUS}
+                  stroke={colors.onPrimary}
+                  strokeWidth={CHECK_STROKE}
+                />
+                <Path
+                  d={CLOCK_HANDS_PATH}
+                  stroke={colors.onPrimary}
+                  strokeWidth={CHECK_STROKE}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </>
+            ) : (
+              <Path
+                d={CHECK_PATH}
+                stroke={colors.onPrimary}
+                strokeWidth={CHECK_STROKE}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
           </Svg>
         </View>
         <Text
@@ -93,6 +114,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: semantic.success.accent,
   },
+  // Guardada en el teléfono, no enviada: ámbar como "Pending sync" en Home.
+  badgePending: { backgroundColor: semantic.warning.accent },
   title: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.title,
