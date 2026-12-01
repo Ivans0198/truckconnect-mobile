@@ -55,7 +55,7 @@ export function ActiveOrderScreen({
 
   if (order.isError) {
     return order.error instanceof OrderUnavailableError ? (
-      <Unavailable />
+      <Unavailable notice={<RejectionNotice orderId={orderId} />} />
     ) : (
       <LoadError onRetry={() => void order.refetch()} />
     );
@@ -145,7 +145,7 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
       />
     );
   }
-  return <Unavailable />;
+  return <Unavailable notice={<RejectionNotice orderId={order.id} />} />;
 }
 
 function TripScreen({

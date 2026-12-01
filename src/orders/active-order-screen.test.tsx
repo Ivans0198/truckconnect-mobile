@@ -869,6 +869,18 @@ describe("ActiveOrderScreen: where the queue notice sits", () => {
     ).toBeOnTheScreen();
   });
 
+  it("shows the notice on the reassigned-order screen (404)", async () => {
+    useQueueStore.getState().addNotice(noticeFor("missing"));
+    await renderWithQuery(<ActiveOrderScreen orderId="missing" />);
+
+    const message = await screen.findByText(
+      "This order is no longer assigned to you",
+    );
+    expect(
+      within(message.parent!).getByText(/Your last changes were not sent/),
+    ).toBeOnTheScreen();
+  });
+
   it("keeps the notice below the safe area padding", async () => {
     useQueueStore.getState().addNotice(noticeFor(atDeliveryOrder.id));
     serveOrder(atDeliveryOrder);

@@ -41,8 +41,12 @@ export function MessageScreen({
   );
 }
 
-export function Unavailable(): React.JSX.Element {
-  return <MessageScreen message={UNAVAILABLE} />;
+export function Unavailable({
+  notice = null,
+}: {
+  notice?: React.ReactNode;
+}): React.JSX.Element {
+  return <MessageScreen message={UNAVAILABLE} notice={notice} />;
 }
 
 export function LoadError({
