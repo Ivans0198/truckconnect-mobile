@@ -130,6 +130,17 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
     });
 
+    test("loading", async ({ page }) => {
+      // La ruta nunca responde: el esqueleto se queda a la vista.
+      await page.route("**/incidents/inc-1", () => undefined);
+      await openDetail(page);
+
+      await expect(
+        page.getByRole("progressbar", { name: "Loading the report" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `incident-loading-${vp.name}.png`);
+    });
+
     test("with a PDF", async ({ page }) => {
       await serveIncident(page, { status: 200, body: withPdf });
       await openDetail(page);

@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.lead,
   },
-  message: { gap: spacing.lg, padding: spacing.xl },
+  message: { gap: spacing.lg, padding: spacing.lg },
   messageText: {
     color: colors.text,
     fontFamily: fontFamily.bold,
