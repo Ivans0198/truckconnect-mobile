@@ -1,11 +1,10 @@
 # Paso 1 del POD: lleva la orden de prueba TC-2001 hasta AT_DELIVERY, toca
 # "Complete delivery", ve la explicación de la cámara, concede el permiso del
-# sistema, captura con la cámara virtual del emulador, toca "Use photo" y
-# llega al paso 2 (firma), firma, escribe el nombre, llega al paso 3, envía el
-# POD y vuelve a Home con la orden entregada. El pie
-# "Tap to capture" queda sobre la barra de navegación de Android (área segura
-# inferior); en CI lo tapaba. Es lo único que Playwright no puede probar: el
-# permiso y la cámara son nativos.
+# sistema, captura con la cámara virtual, toca "Use photo" y llega al paso 2
+# (firma). El pie "Tap to capture" queda sobre la barra de navegación de
+# Android (área segura inferior); en CI lo tapaba. Los tres pasos completos
+# están en `pod.yaml`. Es lo único que Playwright no puede probar: el permiso
+# y la cámara son nativos.
 #
 # Corre con `pnpm e2e:android` (emulador con la cámara trasera en
 # "VirtualScene" o "Webcam0", dev build instalado con `pnpm android` DESPUES
@@ -102,38 +101,3 @@ env:
     visible: "Customer signature"
     timeout: 15000
 - assertVisible: "Photo captured"
-# Sin firma ni nombre no avanza y dice qué falta. Se toca por id: Maestro no
-# distingue mayúsculas y "Complete delivery" también casa con el título
-# "COMPLETE DELIVERY" del encabezado.
-- tapOn:
-    id: "complete-delivery"
-- assertVisible: "Ask the receiver to sign"
-# Firma con el dedo sobre el recuadro.
-- swipe:
-    from: "Signature pad"
-    direction: RIGHT
-# Con el teclado abierto, el campo activo y el botón siguen a la vista.
-- tapOn: "Receiver's name"
-- inputText: "Sarah Mitchell"
-- assertVisible: "Complete delivery"
-- hideKeyboard
-- tapOn:
-    id: "complete-delivery"
-- extendedWaitUntil:
-    visible: "Confirm"
-    timeout: 15000
-# Paso 3: el resumen, el envío con las URLs de subida simuladas del dev build
-# y la confirmación. Vuelve a Home, donde la orden figura entregada.
-- extendedWaitUntil:
-    visible: "Review & confirm"
-    timeout: 15000
-- assertVisible: "Delivered to .*"
-- assertVisible: "Proof of delivery"
-- tapOn: "Submit & Mark Delivered"
-- extendedWaitUntil:
-    visible: "Delivery complete"
-    timeout: 30000
-- tapOn: "Back to Home"
-- extendedWaitUntil:
-    visible: "Delivered"
-    timeout: 30000

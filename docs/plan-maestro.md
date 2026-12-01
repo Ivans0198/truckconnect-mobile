@@ -50,6 +50,36 @@ con la primera épica que la usa, no como épica propia.
 - El hueco 6 sigue abierto: un POD encolado queda con la hora de sincronización
   en el historial hasta que el back acepte la hora del evento.
 
+**Traspaso de E3 a E6.** E3 (POD) es el primer `kind` de la cola con
+archivos. E6 (evidencia de incidentes) lo repite así
+(`specs/104-pod/contracts/pod-queue.md`):
+
+- **`patch`.** `src/offline/queue-store.ts` permite actualizar el payload de
+  una acción ya encolada. Cada archivo subido guarda su `fileKey` con `patch`
+  antes de seguir con el siguiente; un reintento sube solo lo que falta y
+  registra con las claves guardadas.
+- **Carpeta por orden.** Los archivos viven en
+  `Paths.document/pod/<driverId>/<orderId>/` (`src/pod/pod-files.ts`) y la cola
+  guarda solo la referencia. Los borra únicamente el registro exitoso, el
+  descarte del borrador y el vencimiento de uno rechazado. Cerrar un aviso y el
+  logout no borran nada. E6 usa su propia carpeta, por reporte.
+- **`onDropped`.** `DrainDeps` (`src/offline/drain.ts`) lo llama cuando la cola
+  descarta acciones porque se rechazó un cambio anterior de la misma orden. Lo
+  recibe junto con la orden real que leyó `order-status-sender`, y el sender
+  del `kind` decide qué hacer con lo descartado.
+- **Envío rechazado que vuelve a ser borrador.** Un `rejected` no pierde lo
+  que el conductor cargó: `restoreRejectedPod` (`src/pod/draft-store.ts`) lo
+  devuelve como borrador en el último paso, con un `QueueNotice`. Con la orden
+  todavía en AT_DELIVERY el borrador no vence; con la orden cancelada,
+  reasignada o fuera de ese estado se guarda 7 días
+  (`POD_REJECTED_DRAFT_RETENTION_DAYS`). E6 decide el equivalente para un
+  reporte rechazado.
+- **El hueco 6 con el POD.** `POST /pod` tampoco lleva la hora del evento, así
+  que un POD encolado queda en el historial con la hora en que se sincronizó,
+  no con la del toque (`CreatePodDto` no tiene campo de hora). Mientras el
+  envío espera, Home lo marca "Pending sync". Sigue abierto hasta que el back
+  acepte la hora, como en el hueco 5.
+
 Fuera de las épicas, porque no hay código que un worker escriba:
 
 - **Verificación en dispositivo** (después de E3): GPS en background
