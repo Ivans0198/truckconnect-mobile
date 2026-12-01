@@ -167,7 +167,9 @@ E2.
    (2026-12-01): un reporte sin red entra en la cola offline de E2 y, si el
    back lo rechaza, vuelve a ser borrador; "Report incident" es un botón en
    Home y en la orden en curso, y "My incidents" una fila del perfil (la tab
-   bar no cambia); hasta 10 archivos de evidencia por reporte.
+   bar no cambia); hasta 5 archivos de evidencia por reporte (revisión de la
+   spec, 2026-12-01). Un reporte rechazado vuelve a borrador y vence a los 15
+   días, plazo configurable con `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS`.
 5. **Los eventos de fatiga no llevan hora** (`POST /fatigue/start-day`,
    `/start-break`, `/end-break`, `/end-day` no tienen body): el servidor usa la
    hora en que recibe el pedido. Por eso E4 no encola estas acciones sin red.

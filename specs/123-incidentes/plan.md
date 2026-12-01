@@ -26,7 +26,9 @@ Técnicamente:
 - Un solo `sendIncident` sube y registra, lo use el formulario o la cola, y
   guarda cada `fileKey` con `patch` para no subir dos veces (R3, R4).
 - Los archivos se copian al enviar a una carpeta por reporte (R5). Un rechazo
-  desde la cola vuelve a ser borrador persistido, sin vencimiento (R6).
+  desde la cola vuelve a ser borrador persistido (R6), que vence a los 15
+  días; el plazo sale de `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS` y la
+  limpieza corre al abrir la app y al volver al frente, como el POD (R15).
 - La lista es una `FlatList` paginada con `useInfiniteQuery`, que siempre manda
   `page` y `limit`, con los locales ("Not sent", "Pending sync") arriba (R10).
 - Los campos que la retención deja en `null` pasan siempre por funciones de
@@ -38,7 +40,7 @@ Técnicamente:
 
 **Primary Dependencies**: Expo SDK 58 (dev build), Expo Router, TanStack Query v5, Zustand, `openapi-fetch` con tipos de `pnpm gen:api`. Ya instalados y reusados: `expo-image-picker`, `expo-document-picker`, `expo-file-system`, `expo-linking`, `expo-network`. Ninguna nueva
 
-**Storage**: borradores rechazados en `incident-drafts.json`; evidencia de reportes encolados o rechazados en `Paths.document/incidents/<driverId>/<reportId>/`; la cola sigue en `offline-queue.json`. En web, `localStorage` y archivos en memoria (R5, R6)
+**Storage**: borradores rechazados en `incident-drafts.json`, con su `expiresAt`; evidencia de reportes encolados o rechazados en `Paths.document/incidents/<driverId>/<reportId>/`; la cola sigue en `offline-queue.json`. En web, `localStorage` y archivos en memoria (R5, R6)
 
 **Testing**: jest-expo + Testing Library v14 + msw (`src/test/server.ts`), con los selectores de archivos y el disco reemplazados por dobles en el borde. Playwright + axe sobre Expo web con `page.route`. Maestro en el emulador para cámara, permisos y modo avión (R14)
 
@@ -48,7 +50,7 @@ Técnicamente:
 
 **Performance Goals**: un reporte con una foto en menos de 2 minutos (SC-001); sin red, la confirmación es inmediata
 
-**Constraints**: ningún reporte se pierde por un error temporal ni se registra dos veces (SC-002, SC-003); nunca se manda `reasonOther` con un motivo distinto de `OTHER` (SC-004); 10 archivos de 10 MB como máximo; áreas táctiles ≥60 y texto ≥16 (SC-006); UI en inglés; fechas en `Australia/Melbourne`; solo los endpoints de [contracts/api-usage.md](./contracts/api-usage.md)
+**Constraints**: ningún reporte se pierde por un error temporal ni se registra dos veces (SC-002, SC-003); nunca se manda `reasonOther` con un motivo distinto de `OTHER` (SC-004); 5 archivos de 10 MB como máximo (50 MB por reporte); un borrador rechazado nunca se borra antes de su plazo configurado; áreas táctiles ≥60 y texto ≥16 (SC-006); UI en inglés; fechas en `Australia/Melbourne`; solo los endpoints de [contracts/api-usage.md](./contracts/api-usage.md)
 
 **Scale/Scope**: 5 conductores, pocos reportes por semana; 3 rutas nuevas, un tipo nuevo en la cola, dos generalizaciones de la cola (carril y aviso), tres accesos en pantallas existentes (Home, orden en curso, perfil)
 
@@ -62,10 +64,11 @@ _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 | II. Historias independientes         | Foundational deja carriles, tipos, validación, rótulos, claves de consulta, selectores movidos, `sendIncident`, archivos y rutas. US1, US2 y US3 dependen solo de eso: US2 y US3 se prueban con datos del back simulado. US4 depende de US1 (el botón de enviar) y de US2 (las filas de la lista). US5 depende de US4. Ninguna historia en paralelo toca el mismo archivo | OK     |
 | III. Spec fija                       | El plan no cambia el comportamiento de la spec. Al planear, la historia 4 se partió en dos (US4 sin red, US5 rechazo) para que ninguna pase de 12 tareas; los escenarios son los mismos                                                                                                                                                                                   | OK     |
 | Types (mandatory)                    | `IncidentForm`, `FormValidation`, `EvidenceCheck`, `IncidentPayload`, `QueuedEvidence`, `QueueNotice`, `IncidentSendResult`, `SubmitIncidentOutcome`, `RejectedIncidentDraft` y `LocalIncidentRow` como uniones o tipos cerrados ([data-model.md](./data-model.md))                                                                                                       | OK     |
-| Magic values (mandatory)             | Límites del contrato, `INCIDENT_MAX_EVIDENCE_FILES`, `INCIDENTS_PAGE_LIMIT`, `INCIDENT_FILES_DIRECTORY`, `INCIDENT_DRAFTS_FILE_NAME` e `INCIDENT_PHOTO_QUALITY` con nombre                                                                                                                                                                                                | OK     |
+| Magic values (mandatory)             | Límites del contrato, `INCIDENT_MAX_EVIDENCE_FILES`, `INCIDENTS_PAGE_LIMIT`, `INCIDENT_FILES_DIRECTORY`, `INCIDENT_DRAFTS_FILE_NAME` `INCIDENT_PHOTO_QUALITY` e `INCIDENT_DRAFT_RETENTION_DAYS_DEFAULT` con nombre. El plazo de vencimiento no es un literal en el código: sale de la configuración de la app (R15)                                                       | OK     |
 | Errors (mandatory)                   | `sendIncident` devuelve cada fallo como resultado; solo lanza si falta un archivo, con su ruta. Un archivo que no se copia muestra un mensaje y no encola a medias. Un rechazo avisa y vuelve a ser borrador; nada se pierde en silencio                                                                                                                                  | OK     |
 | State & purity (mandatory)           | Carril, validación, rótulos y filas locales son puros. Cola y borradores se actualizan de forma inmutable en sus stores                                                                                                                                                                                                                                                   | OK     |
 | Dependencies (mandatory)             | Ninguna nueva                                                                                                                                                                                                                                                                                                                                                             | OK     |
+| Secrets (mandatory)                  | `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS` es un número público, no un secreto: puede ir en el bundle (R15)                                                                                                                                                                                                                                                              | OK     |
 | Packages / native / dev build        | No cambia `app.json` ni suma módulos nativos; el dev build actual sirve                                                                                                                                                                                                                                                                                                   | OK     |
 | Routing                              | `app/incidents/*` solo compone pantallas de `src/incidents/` ([contracts/routes.md](./contracts/routes.md))                                                                                                                                                                                                                                                               | OK     |
 | Styles (mandatory)                   | Colores, tamaños y fuentes de `src/theme/tokens.ts`. Las etiquetas de estado usan los semánticos existentes; si falta uno, se agrega a `tokens.ts`                                                                                                                                                                                                                        | OK     |
@@ -77,7 +80,7 @@ _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 | Server state (mandatory)             | Lista y detalle en Query (`["incidents", ...]`). Los pendientes y los rechazados viven en sus stores y se muestran al lado, sin copiarse a Query                                                                                                                                                                                                                          | OK     |
 | Errors / 429 (mandatory)             | 429 y 5xx al enviar encolan, nunca descartan; lista y detalle con estados de carga, vacío y error con "Try again"                                                                                                                                                                                                                                                         | OK     |
 | Money and time (mandatory)           | Fechas con el formateador de Melbourne existente; no hay dinero                                                                                                                                                                                                                                                                                                           | OK     |
-| Offline (mandatory where it applies) | El incidente sin red se encola con su evidencia y se ve "Pending sync" (US4); un rechazo vuelve a borrador (US5)                                                                                                                                                                                                                                                          | OK     |
+| Offline (mandatory where it applies) | El incidente sin red se encola con su evidencia y se ve "Pending sync" (US4); un rechazo vuelve a borrador con su plazo visible y se borra solo al vencer, nunca antes (US5, R15)                                                                                                                                                                                         | OK     |
 | Uploads                              | `uploadWithPresignedUrl`: URL prefirmada, `PUT` sin Bearer y registro; una URL vencida se pide de nuevo                                                                                                                                                                                                                                                                   | OK     |
 | Permissions (mandatory)              | La cámara se pide al tocar "Take photo", después de `CameraRationale`; negada, el formulario lo explica y ofrece los ajustes. "Choose file" no pide permisos                                                                                                                                                                                                              | OK     |
 | Tests: jest (mandatory)              | Consultas por rol y texto; HTTP con msw en los paths del contrato, incluido el `PUT`; solo se reemplazan los selectores y el disco                                                                                                                                                                                                                                        | OK     |
@@ -108,6 +111,7 @@ specs/123-incidentes/
 ```text
 app/
 ├── _layout.tsx                  # registra incidents/new, incidents/index, incidents/[id]
+├── (tabs)/_layout.tsx           # monta useIncidentDraftPurge junto al del POD
 └── incidents/
     ├── new.tsx                  # ReportIncidentScreen
     ├── index.tsx                # MyIncidentsScreen
@@ -128,7 +132,10 @@ src/
 │   ├── send-incident.ts         # sendIncident (R3)
 │   ├── enqueue-incident.ts
 │   ├── use-submit-incident.ts   # con red directo, si no a la cola (R4)
-│   ├── draft-store.ts           # borradores rechazados (R6)
+│   ├── draft-store.ts           # borradores rechazados, vencimiento y limpieza (R6, R15)
+│   ├── config.ts                # resolveDraftRetentionDays, INCIDENT_DRAFT_RETENTION_DAYS (R15)
+│   ├── draft-expiry.ts          # daysUntilDeletion, deletionTextOf, isExpired (R15)
+│   ├── use-incident-draft-purge.ts
 │   ├── local-rows.ts            # filas "Not sent" y "Pending sync"
 │   ├── report-incident-screen.tsx
 │   ├── reason-picker.tsx

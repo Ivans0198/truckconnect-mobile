@@ -23,18 +23,28 @@ sin pasar por las funciones de `labels.ts` (R12).
 
 ## Constantes (`src/incidents/constants.ts`)
 
-| Nombre                               | Valor                    | Origen                          |
-| ------------------------------------ | ------------------------ | ------------------------------- |
-| `INCIDENT_TITLE_MIN` / `_MAX`        | 3 / 120                  | `CreateIncidentDto.title`       |
-| `INCIDENT_REASON_OTHER_MIN` / `_MAX` | 3 / 120                  | `CreateIncidentDto.reasonOther` |
-| `INCIDENT_DESCRIPTION_MIN` / `_MAX`  | 10 / 2000                | `CreateIncidentDto.description` |
-| `INCIDENT_EVIDENCE_MAX_BYTES`        | 10485760                 | `RequestIncidentUploadUrlDto`   |
-| `INCIDENT_EVIDENCE_MIME_TYPES`       | jpeg, png, webp, pdf     | `RequestIncidentUploadUrlDto`   |
-| `INCIDENT_MAX_EVIDENCE_FILES`        | 10                       | Aclaración 3                    |
-| `INCIDENTS_PAGE_LIMIT`               | 20                       | FR-018                          |
-| `INCIDENT_FILES_DIRECTORY`           | `"incidents"`            | R5                              |
-| `INCIDENT_DRAFTS_FILE_NAME`          | `"incident-drafts.json"` | R6                              |
-| `INCIDENT_PHOTO_QUALITY`             | 0.8                      | Como compliance                 |
+| Nombre                                  | Valor                    | Origen                          |
+| --------------------------------------- | ------------------------ | ------------------------------- |
+| `INCIDENT_TITLE_MIN` / `_MAX`           | 3 / 120                  | `CreateIncidentDto.title`       |
+| `INCIDENT_REASON_OTHER_MIN` / `_MAX`    | 3 / 120                  | `CreateIncidentDto.reasonOther` |
+| `INCIDENT_DESCRIPTION_MIN` / `_MAX`     | 10 / 2000                | `CreateIncidentDto.description` |
+| `INCIDENT_EVIDENCE_MAX_BYTES`           | 10485760                 | `RequestIncidentUploadUrlDto`   |
+| `INCIDENT_EVIDENCE_MIME_TYPES`          | jpeg, png, webp, pdf     | `RequestIncidentUploadUrlDto`   |
+| `INCIDENT_MAX_EVIDENCE_FILES`           | 5                        | Revisión de la spec             |
+| `INCIDENTS_PAGE_LIMIT`                  | 20                       | FR-018                          |
+| `INCIDENT_FILES_DIRECTORY`              | `"incidents"`            | R5                              |
+| `INCIDENT_DRAFTS_FILE_NAME`             | `"incident-drafts.json"` | R6                              |
+| `INCIDENT_PHOTO_QUALITY`                | 0.8                      | Como compliance                 |
+| `INCIDENT_DRAFT_RETENTION_DAYS_DEFAULT` | 15                       | Revisión de la spec (FR-028a)   |
+
+## Configuración (`src/incidents/config.ts`, R15)
+
+| Nombre                          | Origen                                                  | Regla                                                                                                   |
+| ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `INCIDENT_DRAFT_RETENTION_DAYS` | `process.env.EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS` | `resolveDraftRetentionDays`: entero positivo tal cual; cualquier otro valor da 15 y un aviso en consola |
+
+Es el único número del vencimiento que no vive en el código: el defecto sí,
+como constante con nombre.
 
 ## Formulario
 
@@ -135,8 +145,14 @@ type RejectedIncidentDraft = {
   form: Omit<IncidentForm, "evidence">;
   evidence: EvidenceFile[]; // las copias de la carpeta del reporte
   rejectedAt: string; // ISO
+  expiresAt: string; // ISO, rejectedAt + INCIDENT_DRAFT_RETENTION_DAYS; se fija al rechazar
   message: string; // lo que dijo el back
 };
+
+// Puras (R15).
+daysUntilDeletion(expiresAt: string, now: number): number; // redondeado hacia arriba, mínimo 0
+deletionTextOf(days: number): string; // "Deleted in 12 days" | "Deleted in 1 day" | "Deleted today"
+isExpired(draft: RejectedIncidentDraft, now: number): boolean; // now >= expiresAt
 ```
 
 Transiciones:
@@ -151,6 +167,9 @@ acción encolada --rejected-------------------> borrador rechazado + aviso
 borrador rechazado --abrir y Submit----------> como formulario; al salir bien
                                                 o al encolar, el borrador se borra
 borrador rechazado --Discard-----------------> (se borra con su carpeta)
+borrador rechazado --vence (al abrir la app
+                     o volver al frente)-------> (se borra con su carpeta; salvo
+                                                el abierto en el formulario)
 ```
 
 Un borrador reenviado que se encola reusa su carpeta: el `id` de la nueva
@@ -160,7 +179,7 @@ acción es el del borrador.
 
 ```ts
 type LocalIncidentRow =
-  | { kind: "not-sent"; draft: RejectedIncidentDraft }
+  | { kind: "not-sent"; draft: RejectedIncidentDraft; deletionText: string }
   | { kind: "pending"; action: Extract<QueuedAction, { kind: "incident" }> };
 ```
 

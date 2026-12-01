@@ -33,7 +33,17 @@ sendIncident(payload: IncidentPayload, deps: { onKey(index: number, fileKey: str
 createIncidentSender(queryClient: QueryClient): Sender<"incident">;
 
 // src/incidents/draft-store.ts (R6)
+// Guarda expiresAt = ahora + INCIDENT_DRAFT_RETENTION_DAYS (R15).
 restoreRejectedIncident(action: Extract<QueuedAction, { kind: "incident" }>, message: string): void;
+// Borra los vencidos con su carpeta, menos `keep` (el abierto en el formulario).
+purgeExpiredIncidentDrafts(now: number, options?: { keep?: string }): Promise<void>;
+
+// src/incidents/use-incident-draft-purge.ts: al montar y al volver al frente.
+useIncidentDraftPurge(): void;
+
+// src/incidents/config.ts (R15)
+resolveDraftRetentionDays(value: string | undefined): number;
+INCIDENT_DRAFT_RETENTION_DAYS: number; // de EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS, 15 por defecto
 
 // src/incidents/incident-files.ts (+ .web.ts) (R5)
 copyEvidence(files: EvidenceFile[], folder: { driverId: string; reportId: string }): Promise<QueuedEvidence[]>;
@@ -60,13 +70,23 @@ discardIncidentFiles(folder: { driverId: string; reportId: string }): Promise<vo
    - `retry` (sin red, 5xx, 429, 401): queda, como en E2.
    - `rejected` (otro 4xx al pedir una URL o al registrar): sale de la cola
      con un aviso `incident` ("Your report \"<título>\" was not accepted:
-     <mensaje del back>. Open it to fix and send it again."), y `onDropped`
-     llama `restoreRejectedIncident`, que lo vuelve borrador con las claves
-     vacías. La carpeta no se borra.
+     <mensaje del back>. Open it to fix and send it again. It will be deleted
+     in <N> days if you don't send it."), y `onDropped` llama
+     `restoreRejectedIncident`, que lo vuelve borrador con las claves vacías y
+     su vencimiento. La carpeta no se borra.
 5. **Archivos.** Viven en `Paths.document/incidents/<driverId>/<reportId>/`.
-   Los borran solo el registro exitoso, el descarte de un borrador rechazado y
-   un rechazo directo con red. Cerrar un aviso y el logout no borran nada.
-6. **Lo que se ve.** "My incidents" lista arriba los borradores rechazados
-   ("Not sent") y los incidentes encolados ("Pending sync") del conductor de
+   Los borran solo el registro exitoso, el descarte de un borrador rechazado,
+   el vencimiento de un borrador rechazado y un rechazo directo con red.
+   Cerrar un aviso y el logout no borran nada.
+6. **Vencimiento.** Un borrador rechazado vence a los
+   `INCIDENT_DRAFT_RETENTION_DAYS` días del rechazo (configurable con
+   `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS`, 15 por defecto; un valor
+   inválido usa 15). `expiresAt` se fija al rechazar y no cambia aunque cambie
+   la configuración. Al abrir la app y al volver al frente,
+   `purgeExpiredIncidentDrafts` borra los vencidos y su carpeta, menos el que
+   está abierto en el formulario. Si el aviso del rechazo sigue visible, se
+   quita con su borrador.
+7. **Lo que se ve.** "My incidents" lista arriba los borradores rechazados
+   ("Not sent", con "Deleted in N days") y los incidentes encolados ("Pending sync") del conductor de
    la sesión. Los avisos `incident` se ven en Home y arriba de "My incidents";
    la orden en curso muestra solo los avisos `order` de su orden.

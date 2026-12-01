@@ -14,7 +14,9 @@
 
 - Q: Si el conductor envía un reporte sin señal, ¿la app lo guarda en la cola y lo manda sola cuando vuelve la red? → A: Sí. Se encola en la cola offline de E2 con la evidencia en el teléfono, "My incidents" lo muestra con "Pending sync" y se manda solo. Si el back lo rechaza, vuelve a ser borrador.
 - Q: ¿Desde dónde abre el conductor "Report incident" y "My incidents" cuando no tiene una orden en curso? → A: Botón "Report incident" en Home y fila "My incidents" en el perfil, más un acceso "Report incident" en la orden en curso. La tab bar de E1 no cambia.
-- Q: ¿Cuántos archivos de evidencia (fotos o PDF) puede adjuntar el conductor en un solo reporte? → A: Hasta 10 (hasta 100 MB por reporte).
+- Q: ¿Cuántos archivos de evidencia (fotos o PDF) puede adjuntar el conductor en un solo reporte? → A: Hasta 10 (hasta 100 MB por reporte). Reemplazada en la revisión de la spec: hasta 5.
+- Q: (revisión de la spec) ¿Cuántos archivos de evidencia por reporte? → A: Hasta 5 (hasta 50 MB por reporte), no 10.
+- Q: (revisión de la spec) ¿Un reporte rechazado que vuelve a borrador se guarda para siempre? → A: No. Vence a los 15 días del rechazo. El plazo es un valor de configuración de la app (`EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS`, 15 por defecto), no un número fijo en el código. La fila "Not sent" muestra cuánto falta ("Deleted in N days"). Al vencer, el borrador y su evidencia se borran solos al abrir la app o al volver al frente, como el POD de E3.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -59,7 +61,7 @@ tamaño del archivo, y muestra la confirmación.
 7. **Given** un campo no cumple sus límites (título de 3 a 120 caracteres, descripción de 10 a 2000, "Other reason" de 3 a 120), **When** toca "Submit report", **Then** no se envía nada y ve el error junto al campo; los contadores muestran cuánto le queda.
 8. **Given** toca "Take photo" en "Evidence", **When** saca la foto, **Then** la foto aparece como miniatura en el formulario; **Given** toca "Choose file", **Then** puede elegir una foto o un PDF del teléfono.
 9. **Given** el archivo elegido no es JPEG, PNG, WebP o PDF, o pesa más de 10 MB, **When** lo elige, **Then** no se agrega y ve por qué.
-10. **Given** ya adjuntó 10 archivos, **When** mira "Evidence", **Then** "Take photo" y "Choose file" están deshabilitados y dicen "Maximum 10 files".
+10. **Given** ya adjuntó 5 archivos, **When** mira "Evidence", **Then** "Take photo" y "Choose file" están deshabilitados y dicen "Maximum 5 files".
 11. **Given** hay evidencia en el formulario, **When** toca la X de una miniatura, **Then** ese archivo sale del formulario.
 12. **Given** hay red y el formulario es válido, **When** toca "Submit report", **Then** el botón muestra que está enviando y no acepta un segundo toque; la app pide una URL por cada archivo, sube cada uno directo y registra el reporte con título, motivo, "Other reason" solo si el motivo es "Other", descripción, la orden si la eligió y la evidencia.
 13. **Given** el back registró el reporte, **When** responde, **Then** el conductor ve "Report sent. The office has been notified" y llega al detalle del reporte nuevo, en estado "Open".
@@ -155,7 +157,8 @@ Un reporte encolado puede llegar al back y ser rechazado: la orden ya no es
 del conductor, o un dato no pasa la validación. No se pierde: vuelve a ser un
 borrador con todo lo que el conductor cargó, incluida la evidencia. Un aviso
 se lo dice, y el reporte aparece en "My incidents" como "Not sent" hasta que
-lo corrija y lo envíe o lo descarte.
+lo corrija y lo envíe, lo descarte o venza. Un borrador rechazado se guarda 15
+días (un plazo configurable) y la fila dice cuánto falta.
 
 **Why this priority**: es raro (la app valida antes de encolar), pero sin esto
 un rechazo borraría en silencio un reporte que el conductor creyó enviado.
@@ -169,13 +172,15 @@ cargado.
 
 **Acceptance Scenarios**:
 
-1. **Given** el back rechaza el reporte encolado, **When** la cola lo manda, **Then** el reporte sale de la cola y vuelve a ser un borrador con todo lo que cargó, incluida la evidencia; el conductor ve en Home y arriba de "My incidents" un aviso que dice que no se aceptó, con el motivo del back, y que puede corregirlo y enviarlo de nuevo.
+1. **Given** el back rechaza el reporte encolado, **When** la cola lo manda, **Then** el reporte sale de la cola y vuelve a ser un borrador con todo lo que cargó, incluida la evidencia; el conductor ve en Home y arriba de "My incidents" un aviso que dice que no se aceptó, con el motivo del back, que puede corregirlo y enviarlo de nuevo, y que se borra en 15 días si no lo envía.
 2. **Given** ve el aviso, **When** lo cierra, **Then** el aviso desaparece y el borrador y su evidencia siguen guardados.
 3. **Given** ve el aviso, **When** toca "Open report", **Then** se abre el formulario con el borrador cargado.
-4. **Given** hay un reporte que volvió de un rechazo, **When** el conductor abre "My incidents", **Then** lo ve arriba con "Not sent"; al tocarlo se abre el formulario con todo lo cargado y el motivo del rechazo.
+4. **Given** hay un reporte que volvió de un rechazo, **When** el conductor abre "My incidents", **Then** lo ve arriba con "Not sent" y cuánto falta para que se borre ("Deleted in 12 days"; el último día, "Deleted today"); al tocarlo se abre el formulario con todo lo cargado y el motivo del rechazo.
 5. **Given** el formulario abrió un borrador rechazado, **When** el conductor lo envía y sale bien o queda en la cola, **Then** el borrador y la fila "Not sent" desaparecen; **When** lo descarta con "Discard this report?", **Then** el borrador se borra con su evidencia.
-6. **Given** hay un borrador rechazado, **When** la app se cierra o el conductor cierra sesión y vuelve a entrar con la misma cuenta, **Then** el borrador sigue ahí.
-7. **Given** el reporte rechazado tenía orden, **When** la cola lo saca, **Then** ningún cambio de estado ni POD de esa orden sale de la cola por eso, y la orden no muestra el aviso del reporte.
+6. **Given** hay un borrador rechazado, **When** la app se cierra o el conductor cierra sesión y vuelve a entrar con la misma cuenta, **Then** el borrador sigue ahí, con el mismo vencimiento.
+7. **Given** pasaron 15 días desde el rechazo, **When** la app se abre o vuelve al frente, **Then** el borrador y su evidencia se borran solos, sin aviso, y la fila "Not sent" desaparece; **Given** el borrador está abierto en el formulario, **Then** no se borra hasta que el formulario se cierra.
+8. **Given** el plazo configurado es otro (por ejemplo 30 días), **When** un reporte se rechaza, **Then** su borrador vence a los 30 días y la fila lo cuenta con ese plazo.
+9. **Given** el reporte rechazado tenía orden, **When** la cola lo saca, **Then** ningún cambio de estado ni POD de esa orden sale de la cola por eso, y la orden no muestra el aviso del reporte.
 
 ---
 
@@ -189,7 +194,9 @@ cargado.
 - **Archivos huérfanos.** La evidencia se sube recién al tocar "Submit report", no al adjuntarla, para que un archivo subido sin reporte sea raro.
 - **Una subida falla a mitad de camino.** Los archivos que ya se subieron conservan su clave; el reintento sube solo los que faltan.
 - **Sin permiso de cámara.** "Take photo" muestra primero una explicación y después el pedido del sistema; si está negado, explica cómo habilitarlo en los ajustes. "Choose file" sigue disponible.
-- **Poco espacio en el teléfono.** Un reporte encolado puede ocupar hasta 100 MB. Si un archivo no se puede guardar, el conductor ve un mensaje claro y el reporte no se encola a medias; puede quitar archivos y reintentar.
+- **Poco espacio en el teléfono.** Un reporte encolado puede ocupar hasta 50 MB. Si un archivo no se puede guardar, el conductor ve un mensaje claro y el reporte no se encola a medias; puede quitar archivos y reintentar.
+- **Plazo configurado inválido.** Si el valor de configuración no es un número entero positivo (vacío, cero, negativo, texto), la app usa 15 días y lo registra en la consola; nunca borra un borrador antes de tiempo por un valor mal puesto.
+- **El plazo cambia en una versión nueva.** El vencimiento se fija al rechazar: un borrador guardado con el plazo anterior conserva su fecha.
 - **Doble toque en "Submit report".** El botón se deshabilita al primer toque; se registra un solo reporte.
 - **Un reporte viejo sin orden, sin conductor o sin descripción.** Todos los campos que el back puede devolver vacíos se muestran sin romper la pantalla: sin orden, la fila "Order" no aparece.
 - **Reporte con `legalHold`.** No se muestra nada especial: es un dato del panel.
@@ -213,7 +220,7 @@ cargado.
 - **FR-006**: Al cambiar el motivo a uno distinto de "Other", la app MUST borrar "Other reason" y no mandarlo. Con un motivo distinto de "Other", el pedido nunca lleva `reasonOther`.
 - **FR-007**: "Order" MUST ofrecer solo órdenes del conductor y "No order". Viene elegida la orden en curso si hay una; si no, "No order".
 - **FR-008**: "Evidence" MUST permitir sacar una foto con la cámara ("Take photo") y elegir una foto o un PDF del teléfono ("Choose file"). Acepta JPEG, PNG, WebP y PDF de hasta 10 MB cada uno; lo demás se rechaza al elegirlo, con el motivo. Cada archivo se ve como miniatura (o ícono de PDF con su nombre) con una X para quitarlo.
-- **FR-009**: El formulario MUST aceptar hasta 10 archivos de evidencia (`INCIDENT_MAX_EVIDENCE_FILES`, una constante con nombre). Muestra cuántos lleva ("3 of 10") y, al llegar al tope, "Take photo" y "Choose file" se deshabilitan y dicen "Maximum 10 files".
+- **FR-009**: El formulario MUST aceptar hasta 5 archivos de evidencia (`INCIDENT_MAX_EVIDENCE_FILES`, una constante con nombre). Muestra cuántos lleva ("3 of 5") y, al llegar al tope, "Take photo" y "Choose file" se deshabilitan y dicen "Maximum 5 files".
 - **FR-010**: El permiso de cámara MUST pedirse en contexto, al tocar "Take photo", con una explicación previa. Si está negado, la app lo explica y ofrece abrir los ajustes.
 - **FR-011**: "Submit report" MUST validar todo el formulario antes de enviar y marcar cada campo con error. Al primer toque válido se deshabilita y muestra que está enviando.
 - **FR-012**: El envío MUST seguir el contrato en tres pasos: pedir una URL de subida por archivo (tipo y tamaño), subir los bytes directo a esa URL sin credenciales de la app, y registrar el reporte con título, motivo, `reasonOther` solo con "Other", descripción, la orden si hay y la evidencia (clave, tipo y tamaño de cada archivo). Nunca manda `driverId`. Si una URL venció, pide otra en vez de fallar.
@@ -241,7 +248,8 @@ cargado.
 - **FR-025**: Si no hay red, o el envío falla por falta de red, un error del servidor, un límite de pedidos o una sesión vencida, el reporte MUST entrar en la cola offline de E2 como un nuevo tipo de acción, sin crear otra cola. El conductor ve "Saved. It will send when you're back online".
 - **FR-026**: La evidencia de un reporte encolado MUST vivir en una carpeta propia por reporte en el almacenamiento de la app; la cola guarda solo la referencia. Sobrevive al cierre de la app, al reinicio del teléfono y al logout. Cada clave subida se guarda en la acción encolada antes de seguir, para que un reintento no suba dos veces el mismo archivo. Si el registro sale bien, los archivos se borran del teléfono.
 - **FR-027**: Mientras el reporte está en la cola, "My incidents" MUST mostrarlo arriba con su título, motivo, la hora del toque y "Pending sync". No se puede abrir su detalle del back hasta que se registra.
-- **FR-028** (historia 5): Si el back rechaza un reporte encolado, MUST salir de la cola y volver a ser el borrador de reporte del conductor, con todos los campos y la evidencia, y un aviso que dice que no se aceptó. El borrador no vence: se borra al enviarlo o al descartarlo. Cada reporte rechazado es un borrador aparte y aparece arriba en "My incidents" con "Not sent"; al tocarlo se abre el formulario con lo cargado.
+- **FR-028** (historia 5): Si el back rechaza un reporte encolado, MUST salir de la cola y volver a ser el borrador de reporte del conductor, con todos los campos y la evidencia, y un aviso que dice que no se aceptó. Cada reporte rechazado es un borrador aparte y aparece arriba en "My incidents" con "Not sent" y "Deleted in N days" (N redondeado hacia arriba en días; "Deleted in 1 day" y, con menos de un día, "Deleted today"); al tocarlo se abre el formulario con lo cargado. El borrador se borra al enviarlo, al descartarlo o al vencer.
+- **FR-028a** (historia 5): El borrador rechazado MUST vencer a los N días del rechazo, con N leído de la configuración de la app (`EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS`), 15 por defecto (`INCIDENT_DRAFT_RETENTION_DAYS_DEFAULT`). Un valor que no es un entero positivo usa el defecto y se registra en la consola. El vencimiento se calcula y se guarda al rechazar. Al abrir la app y al volver al frente, la app borra los borradores vencidos con su evidencia, salvo el que está abierto en el formulario, que se borra en la siguiente pasada después de cerrarlo.
 
 **Web y nativo**
 
@@ -264,6 +272,7 @@ cargado.
 - **SC-004**: Ningún reporte se rechaza por un "Other reason" que quedó de un motivo anterior.
 - **SC-005**: La lista y el detalle abren sin errores con reportes redactados o sin orden.
 - **SC-006**: Cada control táctil mide al menos 60 px y todo el texto, al menos 16 pt.
+- **SC-007**: Ningún borrador rechazado se borra antes de su plazo configurado, y ninguno sigue en el teléfono después de la primera vez que la app se abre o vuelve al frente pasado ese plazo (salvo el que está abierto en el formulario).
 
 ## Assumptions
 
@@ -271,6 +280,7 @@ cargado.
 - **Sin hora del evento.** El back toma `createdAt` como la hora del incidente. La app no agrega un campo de fecha ni la escribe en la descripción.
 - **Las órdenes del selector** son las que la app ya trae del conductor (las de hoy de E2). Reportar sobre una orden de otro día se hace con "No order" y la referencia en la descripción.
 - **El selector de archivos** es el mismo de los documentos de compliance (E5): cámara del sistema y selector de archivos del teléfono. Las fotos se guardan como JPEG por debajo de 10 MB.
+- **El plazo es configuración de build.** `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS` se fija al construir la app (por perfil en `eas.json` o en el entorno); cambiarlo pide un build o una actualización nueva. No es un dato del back ni un ajuste que vea el conductor.
 - **Reutiliza lo de E2, E3 y E5**: el helper de subidas de `src/uploads/`, la cola offline de `src/offline/` con su `patch` y el patrón de carpeta por envío de E3.
 - **Notificaciones del estado.** El contrato no avisa al conductor cuando la oficina cambia el estado; lo ve al abrir la lista o el detalle. Si el back agrega notificaciones in-app de incidentes, E5 ya las muestra.
 - **Fuera de alcance**: notas de desempeño y advertencias, editar o borrar un reporte, chat en un incidente, filtros de la lista por estado o motivo.

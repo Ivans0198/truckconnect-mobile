@@ -88,8 +88,8 @@ No hay ninguna dependencia nueva: `expo-image-picker`, `expo-document-picker`,
   (`src/incidents/incident-files.ts`, con `.web.ts` en memoria). `reportId` lo
   genera el teléfono y es el `id` de la acción encolada. La cola guarda solo
   las rutas. Borran la carpeta: el registro exitoso, el descarte de un
-  borrador rechazado y un rechazo directo con red (R4). El logout y cerrar un
-  aviso no borran nada.
+  borrador rechazado, el vencimiento de un borrador rechazado (R15) y un
+  rechazo directo con red (R4). El logout y cerrar un aviso no borran nada.
 - **Rationale**: es el patrón de carpeta de E3. Copiar al enviar, y no al
   adjuntar, evita escribir en disco archivos que el conductor quita o
   descarta, y saca los archivos de la caché, que el sistema puede vaciar
@@ -106,17 +106,18 @@ No hay ninguna dependencia nueva: `expo-image-picker`, `expo-document-picker`,
   en la carpeta del reporte, el mensaje del rechazo y la hora. El sender, ante
   `rejected`, devuelve el aviso `incident`; `onDropped` de `useQueueDrain`
   llama `restoreRejectedIncident(action, message)`, que crea el borrador con
-  las claves vacías. "My incidents" los lista arriba con "Not sent"; tocar uno
-  abre el formulario con `?draft=<id>`. Enviar de nuevo usa el mismo flujo;
-  con `done` o al encolar, el borrador se borra. "Discard this report?" lo
-  borra con su carpeta. No vence (FR-028).
+  las claves vacías y su `expiresAt` (R15). "My incidents" los lista arriba
+  con "Not sent" y "Deleted in N days"; tocar uno abre el formulario con
+  `?draft=<id>`. Enviar de nuevo usa el mismo flujo; con `done` o al encolar,
+  el borrador se borra. "Discard this report?" lo borra con su carpeta. Al
+  vencer se borra solo (FR-028, FR-028a).
 - **Rationale**: un reporte rechazado sigue siendo lo que el conductor quiso
   contar, y la evidencia puede ser lo único que tiene. Las claves se vacían
   porque un rechazo puede deberse a una clave vieja; volver a subir cuesta un
   huérfano, no un reporte perdido.
-- **Alternatives considered**: vencer a los 7 días como el POD. El POD vence
-  porque la orden ya no lo admite; un incidente sigue siendo válido mientras
-  el conductor quiera contarlo.
+- **Alternatives considered**: no vencer nunca. Era la primera versión del
+  plan; la revisión de la spec pidió un plazo para no acumular evidencia
+  (hasta 50 MB por reporte) en el teléfono de un borrador olvidado.
 
 ## R7. Elegir evidencia: los selectores de compliance, movidos a `src/uploads/`
 
@@ -144,7 +145,8 @@ No hay ninguna dependencia nueva: `expo-image-picker`, `expo-document-picker`,
   `reasonOther` si el motivo no es `OTHER`, nunca incluye `driverId`, y omite
   `orderId` con "No order". `setReason` en el estado del formulario borra
   `reasonOther` al salir de `OTHER` (FR-006). `validateEvidenceFile(file,
-count)` rechaza tipo, tamaño y el archivo 11.
+count)` rechaza tipo, tamaño y el sexto archivo (tope de 5, revisión de la
+  spec).
 - **Rationale**: lo que más rechazos produce (el `reasonOther` sobrante) queda
   probado sin pantalla (SC-004). Los límites salen del contrato
   (`CreateIncidentDto`, `RequestIncidentUploadUrlDto`).
@@ -223,10 +225,44 @@ count)` rechaza tipo, tamaño y el archivo 11.
   se reemplazan los selectores de archivos y el disco en el borde. Playwright
   (`tests/incident-report.spec.ts`, `tests/my-incidents.spec.ts` y
   `tests/incident-detail.spec.ts`, uno por pantalla) responde con `page.route` y cubre: formulario
-  vacío, con errores, con "Other", con evidencia y tope; lista con
-  reportes, vacía, con "Pending sync" y "Not sent", y error; detalle normal,
+  vacío, con errores, con "Other", con evidencia y tope de 5; lista con
+  reportes, vacía, con "Pending sync" y "Not sent" (con "Deleted in N days" y
+  la hora fija), y error; detalle normal,
   redactado, con PDF y no encontrado. Maestro: `.maestro/incident-report.yaml`
   (Home, cámara, envío) y `.maestro/incident-offline.yaml` (modo avión,
   "Pending sync" y envío al volver la red).
 - **Rationale**: el perfil exige Maestro para cámara, permisos y cola, y una
   captura por estado nuevo en cada viewport.
+
+## R15. El plazo de un borrador rechazado: configuración de la app
+
+- **Decision**: el plazo sale de `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS`.
+  `src/incidents/config.ts` exporta
+  `resolveDraftRetentionDays(value: string | undefined): number`, pura: un
+  entero positivo se usa tal cual; vacío, cero, negativo, decimal o texto
+  devuelve `INCIDENT_DRAFT_RETENTION_DAYS_DEFAULT` (15) y registra un
+  `console.warn` con el valor recibido. El mismo archivo exporta
+  `INCIDENT_DRAFT_RETENTION_DAYS = resolveDraftRetentionDays(process.env.EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS)`,
+  con el acceso literal que Expo necesita para incrustar la variable al
+  construir. `restoreRejectedIncident` guarda
+  `expiresAt = rejectedAt + días * 86 400 000 ms`. `purgeExpiredIncidentDrafts(now, { keep })`
+  borra los vencidos con su carpeta, menos el `keep` (el borrador abierto en
+  el formulario). `useIncidentDraftPurge` lo corre al montar y cuando
+  `AppState` pasa a `active`, montado en `app/(tabs)/_layout.tsx` al lado de
+  `usePurgeExpiredDrafts` del POD. `daysUntilDeletion(expiresAt, now)` da los
+  días que faltan redondeados hacia arriba, y `deletionTextOf` el texto
+  ("Deleted in 12 days", "Deleted in 1 day", "Deleted today").
+- **Rationale**: es el mismo patrón que `resolveApiBaseUrl` con
+  `EXPO_PUBLIC_API_URL`: el proyecto ya configura la app por variables
+  `EXPO_PUBLIC_*`, que se fijan por perfil en `eas.json` o en el entorno, y
+  se prueban como una función pura sin montar nada. Guardar `expiresAt` al
+  rechazar hace que un cambio de plazo en una versión nueva no adelante ni
+  atrase los borradores ya guardados. Un valor inválido nunca borra antes de
+  tiempo: cae al defecto. La limpieza al abrir y al volver al frente es la
+  misma regla que el POD de E3.
+- **Alternatives considered**: `app.json` → `extra` leído con
+  `expo-constants`. Funciona igual, pero el proyecto no usa `extra` para nada
+  y sí usa `EXPO_PUBLIC_*`; dos mecanismos para lo mismo confunden. Un
+  ajuste del back: no existe en el contrato. Un temporizador en segundo
+  plano: Android no garantiza que corra, y la limpieza al abrir alcanza para
+  liberar espacio.
