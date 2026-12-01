@@ -50,7 +50,7 @@ Técnicamente:
 
 **Performance Goals**: un reporte con una foto en menos de 2 minutos (SC-001); sin red, la confirmación es inmediata
 
-**Constraints**: ningún reporte se pierde por un error temporal ni se registra dos veces (SC-002, SC-003); nunca se manda `reasonOther` con un motivo distinto de `OTHER` (SC-004); 5 archivos de 10 MB como máximo (50 MB por reporte); un borrador rechazado nunca se borra antes de su plazo configurado; áreas táctiles ≥60 y texto ≥16 (SC-006); UI en inglés; fechas en `Australia/Melbourne`; solo los endpoints de [contracts/api-usage.md](./contracts/api-usage.md)
+**Constraints**: ningún reporte se pierde por un error temporal ni se registra dos veces (SC-002, SC-003); nunca se manda `reasonOther` con un motivo distinto de `OTHER` (SC-004); 5 archivos de 10 MB como máximo (50 MB por reporte); un borrador rechazado nunca se borra antes de su plazo configurado (SC-007); áreas táctiles ≥60 y texto ≥16 (SC-006); UI en inglés; fechas en `Australia/Melbourne`; solo los endpoints de [contracts/api-usage.md](./contracts/api-usage.md)
 
 **Scale/Scope**: 5 conductores, pocos reportes por semana; 3 rutas nuevas, un tipo nuevo en la cola, dos generalizaciones de la cola (carril y aviso), tres accesos en pantallas existentes (Home, orden en curso, perfil)
 
