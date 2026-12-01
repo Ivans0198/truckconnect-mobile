@@ -1,0 +1,335 @@
+import { test, expect, type Page } from "@playwright/test";
+
+import {
+  FIXED_NOW,
+  driverAccount,
+  expectFullPageScreenshot,
+  expectNoAxeViolations,
+  fulfillJson,
+  mockDriverLogin,
+  mockEmptyLists,
+  mockWorkingFatigue,
+  signInAsDriver,
+  viewports,
+} from "./support/app";
+
+const MIN_TARGET = 60;
+const NOTE = "Left at bay 4, two pallets wrapped again.";
+const UPLOAD_URL = "https://r2.test/pod-upload";
+const DRAFTS_KEY = "pod-drafts.json";
+
+const atDelivery = {
+  id: "o1",
+  orderNumber: "TC-2026-00342",
+  status: "AT_DELIVERY",
+  driverId: driverAccount.id,
+  pickupAddress: "42 Boundary Rd",
+  pickupSuburb: "Laverton North",
+  pickupPostcode: "3026",
+  pickupLat: -37.8,
+  pickupLng: 144.78,
+  pickupContactName: "Mark",
+  pickupContactPhone: "0412555901",
+  pickupInstructions: null,
+  deliveryAddress: "Woolworths DC Mulgrave",
+  deliverySuburb: "Mulgrave",
+  deliveryPostcode: "3170",
+  deliveryLat: -37.92,
+  deliveryLng: 145.2,
+  deliveryContactName: "Reception bay 4",
+  deliveryContactPhone: "0390000002",
+  deliveryInstructions: null,
+  pickupWindowStart: "2026-11-26T22:00:00.000Z",
+  pickupWindowEnd: "2026-11-26T23:00:00.000Z",
+  deliveryWindowStart: "2026-11-27T00:30:00.000Z",
+  deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
+  totalPallets: 6,
+  totalSpaces: 6,
+  driverPayoutCents: 33600,
+  totalWeightKg: 2400,
+  requiresTailLift: true,
+  acceptedAt: "2026-11-26T21:42:00.000Z",
+  cancellationReason: null,
+  events: [
+    {
+      id: "e1",
+      eventType: "STATUS_CHANGED",
+      fromStatus: "IN_TRANSIT",
+      toStatus: "AT_DELIVERY",
+      actorId: driverAccount.id,
+      actorRole: "DRIVER",
+      notes: null,
+      createdAt: "2026-11-26T23:32:00.000Z",
+    },
+  ],
+};
+
+// 1x1 PNG: la foto y la firma del borrador sembrado.
+const IMAGE_URI =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+// Una firma de prueba: trazos oscuros sobre fondo claro, no la foto.
+const SIGNATURE_URI =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAB4CAAAAABtfpD8AAADUklEQVR42u3cW5bbIBAEUFZS+98lOfnJyYwBdRUNRlLxmWgMfYV4NLJLdQmXYgJjGctYxjKWsUxgLGMZy1jGMpYJjGUsYxnLWMYygbGMZSxjGctYJjCWse6Ehb/FWHErYzFYMJaxcrFgrMJaBbQea7oA67k90FgLsICw1nMHt8JbGSsPi5gJ8sqe+hQsHIe1qcLCNea6UcTzmm21vMLC3bjDsXAgFpKmgnSrxTWSWJddC/uxcBTW/+3gsLDbam2VhbO6fA5/zgQvx7roWr+mzQ1a/yraoLUEa+PSBx+Tz8I6C2k1RviYCZiWK4H+AFquVUircdf6nArAxi13rA270hVYUsulboHWELGOS8VCdHQDaUU/uK3GfQmrUTmJBdIqHin6WPgGVqvqKyxlFJKWSujeyVmtzkfIWLi+mDvhoLXaF89r9T9BwKpjLGGCkxaWvUsntUa3rAjTeeej0MNC/FaC742p2a1x/y7C0if+z1wemop0cJ2KdTkYKFiVxQLRRchMf1ouMDJupmPRy3K091PcH832rdgUU5QNCMIuiKV0mpMolAFLGrais3GRNmvxOTKKxYUavwd5UplYFxM5FRTmnzL6kDNy+QwW4uMbuJDGbaeOLzMXw0VLmcR3jKFpi+oYWWe9/L6haOklYrGuRT34v4SVmLjDmsICQ0L2EEAbBal+Sy4xRKxKpASvmszFKuwekUPVx4oeeQUuv2oyFSukLFkKVRcruiyM5Jqr2kNGsWrZlhmpCaxKZJDlHtJf3Su5qUmpTViD5A20nsHvjxOoeljxux54Chsx0okYqJkqdEpeDp6469IIV4Wdm5yoypLajQUh39RIoyan9PZhhV7aar+Jk5w/EVPFs1jUeMJn+NQTLznetIPqIltV4kXTxpuWchpTCDLr3HUaC9yphHT28o2XepOxKoM19zCdYdXHqmux1GHnSKz8aSZlkK63xaobsY74xufU7zpAW17e9vtixtqFRcZ/+y8iJmHdZ5C+C9btv5Y/+cM97/qxhxysaixj5WK962eijLUR61Xl3VgYlSdjIbvcBQsnlG9g4eyybsx6UOBZA/wrAj8W68lLh1cE7nWWsYxlLGO5GMtYxjKWsYzlYixjGctYxjKWi7GU8gdQthilhuUGdAAAAABJRU5ErkJggg==";
+
+function seededDraft(receiverRole: string) {
+  return {
+    state: {
+      drafts: {
+        [`${driverAccount.id}:${atDelivery.id}`]: {
+          driverId: driverAccount.id,
+          orderId: atDelivery.id,
+          step: "confirm",
+          photo: {
+            uri: IMAGE_URI,
+            mimeType: "image/jpeg",
+            capturedAt: "2026-11-26T23:46:00.000Z",
+          },
+          signature: {
+            uri: SIGNATURE_URI,
+            mimeType: "image/png",
+            capturedAt: "2026-11-26T23:47:00.000Z",
+          },
+          receiverName: "Sarah Mitchell",
+          receiverRole,
+          notes: "",
+          expiresAt: null,
+        },
+      },
+    },
+    version: 0,
+  };
+}
+
+const delivered = {
+  ...atDelivery,
+  status: "DELIVERED",
+  deliveredAt: "2026-11-26T23:48:00.000Z",
+};
+
+type Mocks = { register?: number; hold?: Promise<void> };
+
+// El back del POD: la URL prefirmada, el PUT a R2 y el registro. `register`
+// cambia el estado con el que responde el registro; `hold` lo retiene hasta
+// que el test lo suelte, para ver la pantalla "Sending...".
+async function mockPodApi(page: Page, mocks: Mocks = {}): Promise<void> {
+  await page.route("**/orders/*/pod/upload-url", async (route) => {
+    const { asset } = route.request().postDataJSON() as { asset: string };
+    await route.fulfill(
+      fulfillJson(
+        {
+          uploadUrl: UPLOAD_URL,
+          fileKey: `pod/${asset}`,
+          expiresInSeconds: 900,
+        },
+        201,
+      ),
+    );
+  });
+  await page.route(`${UPLOAD_URL}**`, (route) =>
+    route.fulfill({ status: 200, body: "" }),
+  );
+  await page.route("**/orders/*/pod", async (route) => {
+    await mocks.hold;
+    const status = mocks.register ?? 200;
+    await route.fulfill(
+      fulfillJson(status === 200 ? delivered : { message: "no" }, status),
+    );
+  });
+}
+
+async function openConfirmStep(
+  page: Page,
+  options: { role?: string; mocks?: Mocks } = {},
+): Promise<void> {
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, value),
+    {
+      key: DRAFTS_KEY,
+      value: JSON.stringify(seededDraft(options.role ?? "Receiving manager")),
+    },
+  );
+  await page.route("**/orders**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    const body = pathname.endsWith(`/orders/${atDelivery.id}`)
+      ? atDelivery
+      : { items: [atDelivery], total: 1, page: 1, limit: 100, totalPages: 1 };
+    return route.fulfill(fulfillJson(body));
+  });
+  await mockPodApi(page, options.mocks);
+  await page.route("**/tracking/**", (route) =>
+    route.fulfill(fulfillJson(null)),
+  );
+  await signInAsDriver(page);
+  await page.getByTestId(`order-card-${atDelivery.id}`).click();
+  await page.getByRole("button", { name: "Complete delivery" }).click();
+  await expect(page.getByText("Review & confirm")).toBeVisible();
+}
+
+async function expectTargetsAtLeast60(page: Page): Promise<void> {
+  const buttons = page.getByRole("button");
+  const count = await buttons.count();
+  for (let index = 0; index < count; index += 1) {
+    const box = await buttons.nth(index).boundingBox();
+    if (box === null) continue;
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET);
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET);
+  }
+}
+
+const submitButton = (page: Page) =>
+  page.getByRole("button", { name: "Submit & Mark Delivered" });
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await mockEmptyLists(page);
+  await mockWorkingFatigue(page);
+  await mockDriverLogin(page);
+});
+
+for (const vp of viewports) {
+  test.describe(`POD confirm step @ ${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test("shows the summary, the proof, the notes and the earnings", async ({
+      page,
+    }) => {
+      await openConfirmStep(page);
+
+      await expect(page.getByLabel("Photo, done")).toBeVisible();
+      await expect(page.getByLabel("Signature, done")).toBeVisible();
+      await expect(page.getByLabel("Confirm, current step")).toBeVisible();
+      await expect(page.getByText("Delivered to Mulgrave")).toBeVisible();
+      await expect(
+        page.getByText("10:32 AM", { exact: true }).last(),
+      ).toBeVisible();
+      await expect(page.getByText("10:46 AM · 14 min")).toBeVisible();
+      await expect(page.getByText("Receiving manager")).toBeVisible();
+      await expect(page.getByText("Proof of delivery")).toBeVisible();
+      await expect(page.getByLabel("Delivery notes")).toBeAttached();
+      await expect(page.getByText("$336.00")).toBeAttached();
+      await expect(page.getByText(/paid on/i)).toHaveCount(0);
+      await expect(submitButton(page)).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-confirm-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("shows the bottom of the step with the notes, the earnings and Edit signature", async ({
+      page,
+    }) => {
+      await openConfirmStep(page);
+      await page.getByLabel("Delivery notes").fill(NOTE);
+      await expect(page.getByText(`${NOTE.length}/1000`)).toBeVisible();
+
+      // El contenido del paso hace scroll por dentro: la captura de página
+      // completa lo devolvería al inicio. react-native-web pisa scrollTo.
+      await page.getByTestId("confirm-scroll").evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+
+      await expect(page.getByText("Earnings for this order")).toBeInViewport();
+      await expect(page.getByText("Delivery notes").first()).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "← Edit signature" }),
+      ).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-bottom-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("leaves the Role row out when there is no role", async ({ page }) => {
+      await openConfirmStep(page, { role: "" });
+
+      await expect(page.getByText("Signed by")).toBeVisible();
+      await expect(page.getByText("Role", { exact: true })).toHaveCount(0);
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-no-role-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("opens the photo full size", async ({ page }) => {
+      await openConfirmStep(page);
+
+      await page
+        .getByRole("button", { name: "View the photo full size" })
+        .click();
+
+      await expect(
+        page.getByLabel("The delivery photo, full size"),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-confirm-photo-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await page.getByRole("button", { name: "Close photo" }).click();
+      await expect(
+        page.getByLabel("The delivery photo, full size"),
+      ).toHaveCount(0);
+    });
+
+    test("sends the POD and shows the confirmation", async ({ page }) => {
+      let release: () => void = () => undefined;
+      const hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await openConfirmStep(page, { mocks: { hold } });
+
+      await submitButton(page).click();
+
+      await expect(page.getByText("Sending...")).toBeVisible();
+      await expect(submitButton(page)).toBeDisabled();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-sending-${vp.name}.png`,
+      );
+      release();
+      await expect(page.getByText("Delivery complete")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Back to Home" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-confirm-done-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("explains a rejection and keeps the draft", async ({ page }) => {
+      await openConfirmStep(page, { mocks: { register: 403 } });
+
+      await submitButton(page).click();
+
+      await expect(page.getByText(/not assigned to you/)).toBeVisible();
+      await expect(submitButton(page)).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Back to order" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Back to Home" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-rejected-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("says it could not send when the failure can be retried", async ({
+      page,
+    }) => {
+      await openConfirmStep(page, { mocks: { register: 503 } });
+
+      await submitButton(page).click();
+
+      await expect(
+        page.getByText("Could not send. Check your connection and try again."),
+      ).toBeVisible();
+      await expect(submitButton(page)).toBeEnabled();
+      await expectFullPageScreenshot(page, `pod-confirm-retry-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+    });
+  });
+}

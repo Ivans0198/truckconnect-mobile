@@ -269,3 +269,10 @@ export function formatMelbourneLongDate(now: Date): string {
   };
   return `${part("weekday")}, ${part("day")} ${part("month")}`;
 }
+
+// "14 min", "1h 5m": el tiempo entre dos instantes. Un reloj del teléfono
+// atrasado no da minutos negativos.
+export function formatMinutesBetween(from: string, to: string): string {
+  const minutes = (Date.parse(to) - Date.parse(from)) / MS_PER_MINUTE;
+  return formatCountdown(Math.max(minutes, 0));
+}

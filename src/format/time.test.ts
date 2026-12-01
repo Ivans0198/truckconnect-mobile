@@ -2,6 +2,7 @@ import {
   formatBreakLength,
   formatCountdown,
   formatHoursMinutes,
+  formatMinutesBetween,
   formatMelbourneDate,
   formatMelbourneLongDate,
   formatMelbourneTime,
@@ -316,5 +317,43 @@ describe("formatMelbourneLongDate", () => {
     expect(formatMelbourneLongDate(new Date("2026-04-05T14:00:00.000Z"))).toBe(
       "Monday, 6 April",
     );
+  });
+});
+
+describe("formatMinutesBetween", () => {
+  it("counts whole minutes between two instants", () => {
+    expect(
+      formatMinutesBetween(
+        "2026-11-27T01:10:00.000Z",
+        "2026-11-27T01:24:00.000Z",
+      ),
+    ).toBe("14 min");
+  });
+
+  it("rounds to the nearest minute", () => {
+    expect(
+      formatMinutesBetween(
+        "2026-11-27T01:10:00.000Z",
+        "2026-11-27T01:24:40.000Z",
+      ),
+    ).toBe("15 min");
+  });
+
+  it("switches to hours from an hour on", () => {
+    expect(
+      formatMinutesBetween(
+        "2026-11-27T01:10:00.000Z",
+        "2026-11-27T02:15:00.000Z",
+      ),
+    ).toBe("1h 5m");
+  });
+
+  it("never goes below zero when the phone clock is behind", () => {
+    expect(
+      formatMinutesBetween(
+        "2026-11-27T01:30:00.000Z",
+        "2026-11-27T01:10:00.000Z",
+      ),
+    ).toBe("0 min");
   });
 });
