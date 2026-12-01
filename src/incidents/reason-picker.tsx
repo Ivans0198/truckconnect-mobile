@@ -21,6 +21,7 @@ export function ReasonPicker({
   return (
     <ChoiceField
       label="Reason"
+      testID="incident-reason"
       valueText={selected ? INCIDENT_REASON_LABELS[selected] : NO_REASON_TEXT}
       choices={REASON_CHOICES}
       selectedId={selected}

@@ -23,6 +23,7 @@ export type Choice = {
 
 type ChoiceFieldProps = {
   label: string;
+  testID: string;
   // Lo que se ve cuando la lista está cerrada.
   valueText: string;
   choices: readonly Choice[];
@@ -34,6 +35,7 @@ type ChoiceFieldProps = {
 // patrón de `TypePicker` de compliance. La lista se cierra al elegir.
 export function ChoiceField({
   label,
+  testID,
   valueText,
   choices,
   selectedId,
@@ -43,6 +45,7 @@ export function ChoiceField({
   return (
     <View style={styles.field}>
       <Pressable
+        testID={testID}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityValue={{ text: valueText }}

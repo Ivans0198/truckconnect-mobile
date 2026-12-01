@@ -44,6 +44,7 @@ export function OrderPicker({
   return (
     <ChoiceField
       label="Order"
+      testID="incident-order"
       valueText={valueText}
       choices={[...todayOrders.map(choiceOf), NO_ORDER_CHOICE]}
       selectedId={selectedId ?? NO_ORDER_ID}

@@ -46,7 +46,8 @@ env:
     id: "incident-title"
 - inputText: "Gate locked at Braeside"
 - hideKeyboard
-- tapOn: "Reason"
+- tapOn:
+    id: "incident-reason"
 - tapOn: "Site access denied"
 - tapOn:
     id: "incident-description"
