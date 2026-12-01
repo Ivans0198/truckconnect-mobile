@@ -23,9 +23,11 @@ jest.mock("expo-constants", () => ({
 }));
 
 const mockFocusCallbacks: (() => void)[] = [];
+const mockPush = jest.fn();
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
+    useRouter: () => ({ push: mockPush }),
     useFocusEffect: (callback: () => void) => {
       mockFocusCallbacks.push(callback);
       useEffect(() => {
@@ -70,6 +72,7 @@ const serverError = () => HttpResponse.json({ message: "x" }, { status: 500 });
 
 beforeEach(() => {
   mockFocusCallbacks.length = 0;
+  mockPush.mockClear();
   useSessionStore.getState().signIn();
   jest.useFakeTimers({
     advanceTimers: true,
@@ -89,6 +92,14 @@ async function openProfile(): Promise<void> {
 }
 
 describe("ProfileScreen", () => {
+  it("has a My incidents row that opens the list", async () => {
+    await openProfile();
+
+    await fireEvent.press(screen.getByRole("button", { name: "My incidents" }));
+
+    expect(mockPush).toHaveBeenCalledWith("/incidents");
+  });
+
   it("shows the initials, name, licence and ABN", async () => {
     await openProfile();
 
