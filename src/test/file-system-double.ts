@@ -76,6 +76,13 @@ export function createFileSystemDouble() {
       files.delete(this.uri);
     }
 
+    copy(destination: { uri: string }): void {
+      failIfBroken(destination.uri);
+      const content = files.get(this.uri);
+      if (content === undefined) throw new Error(`${this.uri} does not exist`);
+      files.set(destination.uri, content);
+    }
+
     delete(): void {
       failIfBroken(this.uri);
       files.delete(this.uri);
