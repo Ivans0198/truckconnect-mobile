@@ -60,6 +60,15 @@ beforeEach(() => {
 });
 
 describe("IncidentDetailScreen", () => {
+  it("goes back from the arrow in the header", async () => {
+    await renderDetail(openIncident);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Back")).not.toBeOnTheScreen();
+  });
+
   it("shows the status, title, reason, description, order and creation date", async () => {
     await renderDetail(openIncident);
 

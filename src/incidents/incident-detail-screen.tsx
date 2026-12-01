@@ -1,11 +1,19 @@
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 
 import { FormButton } from "@/compliance/form-button";
 import { formatMelbourneDateTime } from "@/format/time";
 import { goBack } from "@/orders/order-header";
-import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
+import {
+  colors,
+  fontFamily,
+  fontSize,
+  radius,
+  spacing,
+  TOUCH_TARGET_MIN,
+} from "@/theme/tokens";
 
 import { IncidentUnavailableError, useIncident } from "./detail-query";
 import { EvidenceViewer } from "./evidence-viewer";
@@ -19,6 +27,9 @@ const LOAD_ERROR_TEXT = "Could not load this report. Check your connection.";
 const REDACTED_TEXT =
   "This report's details were cleared under the retention policy";
 const INCIDENTS_PATH = "/incidents";
+const BACK_ARROW_PATH = "M15 19l-7-7 7-7";
+const ICON_SIZE = 28;
+const ICON_STROKE_WIDTH = 2;
 
 function backToList(): void {
   router.replace(INCIDENTS_PATH);
@@ -172,9 +183,32 @@ export function IncidentDetailScreen({
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <FormButton label="Back" onPress={goBack} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={goBack}
+          style={({ pressed }) => [
+            styles.iconButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Svg
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <Path
+              d={BACK_ARROW_PATH}
+              stroke={colors.text}
+              strokeWidth={ICON_STROKE_WIDTH}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
+        </Pressable>
         <Text accessibilityRole="header" style={styles.screenTitle}>
           {SCREEN_TITLE}
         </Text>
@@ -189,9 +223,17 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.xl,
   },
+  iconButton: {
+    width: TOUCH_TARGET_MIN,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pressed: { opacity: 0.6 },
   screenTitle: {
     color: colors.text,
     fontFamily: fontFamily.bold,
