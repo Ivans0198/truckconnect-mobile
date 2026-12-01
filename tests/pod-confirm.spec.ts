@@ -317,7 +317,7 @@ for (const vp of viewports) {
       await expectTargetsAtLeast60(page);
     });
 
-    test("says it could not send when the failure can be retried", async ({
+    test("saves the POD in the queue when the failure can be retried", async ({
       page,
     }) => {
       await openConfirmStep(page, { mocks: { register: 503 } });
@@ -325,10 +325,30 @@ for (const vp of viewports) {
       await submitButton(page).click();
 
       await expect(
-        page.getByText("Could not send. Check your connection and try again."),
+        page.getByText("Saved. It will sync when you're back online"),
       ).toBeVisible();
-      await expect(submitButton(page)).toBeEnabled();
-      await expectFullPageScreenshot(page, `pod-confirm-retry-${vp.name}.png`);
+      await expect(
+        page.getByRole("button", { name: "Back to Home" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-confirm-queued-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("shows the queued order on Home as Delivered with Pending sync", async ({
+      page,
+    }) => {
+      await openConfirmStep(page, { mocks: { register: 503 } });
+      await submitButton(page).click();
+      await page.getByRole("button", { name: "Back to Home" }).click();
+
+      const card = page.getByTestId(`order-card-${atDelivery.id}`);
+      await expect(card.getByText("Delivered")).toBeVisible();
+      await expect(card.getByText("Pending sync")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-pending-home-${vp.name}.png`,
+      );
       await expectNoAxeViolations(page);
     });
   });
