@@ -469,4 +469,37 @@ describe("ReportIncidentScreen: sending", () => {
     expect(screen.getByLabelText("Title")).toHaveProp("value", VALID_TITLE);
     expect(button("Submit report")).toBeEnabled();
   });
+
+  it("cannot be closed while the report is being sent", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.post(apiUrl("/incidents"), async () => {
+        await gate;
+        return HttpResponse.json(incident({ id: "inc-new" }), { status: 201 });
+      }),
+    );
+    await renderScreen();
+    await fillValidForm();
+
+    await fireEvent.press(button("Submit report"));
+
+    await waitFor(() => expect(button("Close")).toBeDisabled());
+    release();
+    await screen.findByText("Report sent. The office has been notified");
+  });
+
+  it("goes to the new report, not to a discard dialog, when closed after sending", async () => {
+    await renderScreen();
+    await fillValidForm();
+    await fireEvent.press(button("Submit report"));
+    await screen.findByText("Report sent. The office has been notified");
+
+    await fireEvent.press(button("Close"));
+
+    expect(mockReplace).toHaveBeenCalledWith("/incidents/inc-new");
+    expect(screen.queryByText("Discard this report?")).not.toBeOnTheScreen();
+  });
 });

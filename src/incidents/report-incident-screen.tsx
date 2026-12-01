@@ -102,7 +102,9 @@ export function ReportIncidentScreen(): React.JSX.Element {
   };
 
   const close = (): void => {
-    if (isDirty) setIsConfirmingClose(true);
+    // Ya registrado: no hay nada que descartar, se pasa al detalle.
+    if (sentId !== null) router.replace(`/incidents/${sentId}`);
+    else if (isDirty) setIsConfirmingClose(true);
     else router.back();
   };
 
@@ -120,7 +122,7 @@ export function ReportIncidentScreen(): React.JSX.Element {
           <Text accessibilityRole="header" style={styles.title}>
             Report incident
           </Text>
-          <FormButton label="Close" onPress={close} />
+          <FormButton label="Close" isDisabled={isSending} onPress={close} />
         </View>
 
         <TextField
