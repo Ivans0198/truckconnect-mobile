@@ -14,6 +14,7 @@ import { ComplianceBanner } from "@/compliance/compliance-banner";
 import { useFatigueStatus } from "@/fatigue/queries";
 import { formatMelbourneLongDate } from "@/format/time";
 import { HomeHeader } from "@/home/home-header";
+import { ReportIncidentButton } from "@/incidents/report-incident-button";
 import { usePendingActions } from "@/offline/queue-store";
 import {
   colors,
@@ -97,6 +98,9 @@ export function HomeScreen(): React.JSX.Element {
       <HomeHeader />
       <View style={styles.banner}>
         <ComplianceBanner />
+      </View>
+      <View style={styles.reportButton}>
+        <ReportIncidentButton />
       </View>
       <View style={styles.body}>
         <View style={styles.dateBlock}>
@@ -200,6 +204,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingBottom: spacing.xl },
   header: { gap: spacing.sm },
   banner: { paddingHorizontal: spacing.xl },
+  reportButton: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
   body: { gap: spacing.md, paddingHorizontal: spacing.xl },
   dateBlock: { gap: spacing.xs },
   date: {

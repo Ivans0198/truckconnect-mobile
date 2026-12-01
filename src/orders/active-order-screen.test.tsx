@@ -950,3 +950,17 @@ describe("ActiveOrderScreen: where the queue notice sits", () => {
     expect(screen.queryByText(/Your report was not accepted/)).toBeNull();
   });
 });
+
+describe("ActiveOrderScreen: the Report incident button", () => {
+  it("opens the report form with this order chosen", async () => {
+    await renderActive(inTransitOrder);
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Report incident" }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith(
+      `/incidents/new?orderId=${inTransitOrder.id}`,
+    );
+  });
+});

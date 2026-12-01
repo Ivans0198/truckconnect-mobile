@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react-native";
+import { screen } from "@testing-library/react-native";
+
+import { renderWithQuery } from "@/test/render";
 
 import { IncidentDetailScreen } from "./incident-detail-screen";
 import { MyIncidentsScreen } from "./my-incidents-screen";
@@ -10,7 +12,7 @@ describe("the incident screens", () => {
     ["My incidents", <MyIncidentsScreen key="list" />],
     ["Incident", <IncidentDetailScreen key="detail" />],
   ])("shows the title %p", async (title, element) => {
-    await render(element);
+    await renderWithQuery(element);
 
     expect(screen.getByRole("header", { name: title })).toBeOnTheScreen();
   });
