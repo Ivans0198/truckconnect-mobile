@@ -4,6 +4,7 @@ import {
   formatHoursMinutes,
   formatMinutesBetween,
   formatMelbourneDate,
+  formatMelbourneDateTime,
   formatMelbourneLongDate,
   formatMelbourneTime,
   formatNotificationTime,
@@ -355,5 +356,13 @@ describe("formatMinutesBetween", () => {
         "2026-11-27T01:10:00.000Z",
       ),
     ).toBe("0 min");
+  });
+});
+
+describe("formatMelbourneDateTime", () => {
+  it("writes the Melbourne day and time of an instant", () => {
+    expect(formatMelbourneDateTime("2026-11-26T22:10:00.000Z")).toBe(
+      "27 Nov 2026, 9:10 AM",
+    );
   });
 });

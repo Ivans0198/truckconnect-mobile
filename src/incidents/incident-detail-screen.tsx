@@ -1,5 +1,234 @@
-import { IncidentScreenTitle } from "./incident-screen-title";
+import { router } from "expo-router";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-export function IncidentDetailScreen(): React.JSX.Element {
-  return <IncidentScreenTitle title="Incident" />;
+import { FormButton } from "@/compliance/form-button";
+import { formatMelbourneDateTime } from "@/format/time";
+import { goBack } from "@/orders/order-header";
+import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
+
+import { IncidentUnavailableError, useIncident } from "./detail-query";
+import { EvidenceViewer } from "./evidence-viewer";
+import { isRedacted, reasonTextOf, titleTextOf } from "./labels";
+import { StatusBadge } from "./status-badge";
+import type { Incident } from "./types";
+
+const SCREEN_TITLE = "Incident";
+const UNAVAILABLE_TEXT = "This report isn't available";
+const LOAD_ERROR_TEXT = "Could not load this report. Check your connection.";
+const REDACTED_TEXT =
+  "This report's details were cleared under the retention policy";
+const INCIDENTS_PATH = "/incidents";
+
+function backToList(): void {
+  router.replace(INCIDENTS_PATH);
 }
+
+function Field({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}): React.JSX.Element {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+
+function Dates({ incident }: { incident: Incident }): React.JSX.Element {
+  return (
+    <>
+      <Field
+        label="Created"
+        value={formatMelbourneDateTime(incident.createdAt)}
+      />
+      {incident.reviewedAt !== null && (
+        <Field
+          label="Reviewed"
+          value={formatMelbourneDateTime(incident.reviewedAt)}
+        />
+      )}
+      {incident.solvedAt !== null && (
+        <Field
+          label="Solved"
+          value={formatMelbourneDateTime(incident.solvedAt)}
+        />
+      )}
+    </>
+  );
+}
+
+function IncidentBody({
+  incident,
+  onRefreshLinks,
+}: {
+  incident: Incident;
+  onRefreshLinks: () => void;
+}): React.JSX.Element {
+  if (isRedacted(incident)) {
+    return (
+      <>
+        <Text accessibilityRole="header" style={styles.notice}>
+          {REDACTED_TEXT}
+        </Text>
+        <Field label="Reason" value={reasonTextOf(incident)} />
+        <Dates incident={incident} />
+      </>
+    );
+  }
+  return (
+    <>
+      <Text accessibilityRole="header" style={styles.title}>
+        {titleTextOf(incident)}
+      </Text>
+      <Field label="Reason" value={reasonTextOf(incident)} />
+      {incident.description !== null && (
+        <Field label="Description" value={incident.description} />
+      )}
+      {incident.orderNumber !== null && (
+        <Field label="Order" value={incident.orderNumber} />
+      )}
+      <Dates incident={incident} />
+      {incident.evidence.length > 0 && (
+        <View style={styles.field}>
+          <Text style={styles.label}>Evidence</Text>
+          <EvidenceViewer
+            evidence={incident.evidence}
+            onRefreshLinks={onRefreshLinks}
+          />
+        </View>
+      )}
+    </>
+  );
+}
+
+function Message({
+  text,
+  children,
+}: {
+  text: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <View style={styles.message}>
+      <Text accessibilityLiveRegion="polite" style={styles.messageText}>
+        {text}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+export function IncidentDetailScreen({
+  incidentId,
+}: {
+  incidentId: string;
+}): React.JSX.Element {
+  const insets = useSafeAreaInsets();
+  const { data, error, isError, refetch } = useIncident(incidentId);
+
+  function renderContent(): React.JSX.Element | null {
+    if (isError && error instanceof IncidentUnavailableError) {
+      return (
+        <Message text={UNAVAILABLE_TEXT}>
+          <FormButton
+            label="Back to my incidents"
+            variant="primary"
+            onPress={backToList}
+          />
+        </Message>
+      );
+    }
+    if (isError) {
+      return (
+        <Message text={LOAD_ERROR_TEXT}>
+          <FormButton
+            label="Try again"
+            variant="primary"
+            onPress={() => void refetch()}
+          />
+        </Message>
+      );
+    }
+    if (!data) {
+      return (
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading the report"
+          style={styles.skeleton}
+        />
+      );
+    }
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <StatusBadge status={data.status} />
+        <IncidentBody incident={data} onRefreshLinks={() => void refetch()} />
+      </ScrollView>
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + spacing.lg }]}>
+      <View style={styles.header}>
+        <FormButton label="Back" onPress={goBack} />
+        <Text accessibilityRole="header" style={styles.screenTitle}>
+          {SCREEN_TITLE}
+        </Text>
+      </View>
+      {renderContent()}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
+  },
+  screenTitle: {
+    color: colors.text,
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.title,
+  },
+  content: { gap: spacing.lg, padding: spacing.lg },
+  title: {
+    color: colors.text,
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.title,
+  },
+  notice: {
+    color: colors.text,
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.lead,
+  },
+  field: { gap: spacing.xs },
+  label: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+  },
+  value: {
+    color: colors.text,
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.lead,
+  },
+  message: { gap: spacing.lg, padding: spacing.xl },
+  messageText: {
+    color: colors.text,
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.title,
+  },
+  skeleton: {
+    height: 200,
+    margin: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.border,
+  },
+});
