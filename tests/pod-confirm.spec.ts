@@ -393,7 +393,9 @@ for (const vp of viewports) {
         /your proof of delivery was not accepted/,
       );
       const noticeBox = await noticeText.boundingBox();
-      const headerBox = await page.getByText("Active order").boundingBox();
+      const headerBox = await page
+        .getByText("Active order", { exact: true })
+        .boundingBox();
       expect(noticeBox!.y).toBeGreaterThanOrEqual(
         headerBox!.y + headerBox!.height,
       );
