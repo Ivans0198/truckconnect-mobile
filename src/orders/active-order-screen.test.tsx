@@ -5,9 +5,11 @@ import {
   screen,
   userEvent,
   waitFor,
+  within,
 } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { Linking, StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { fatigueStatusFixture } from "@/test/fatigue-fixtures";
 import { setLocationPermission } from "@/test/native-doubles";
@@ -826,5 +828,100 @@ describe("ActiveOrderScreen: location sharing", () => {
     await screen.findByText("Active order");
 
     expect(screen.queryByText("Location isn't being shared")).toBeNull();
+  });
+});
+
+describe("ActiveOrderScreen: where the queue notice sits", () => {
+  const NOTICE = "Your last changes were not sent";
+  const noticeFor = (orderId: string) => ({
+    orderId,
+    orderNumber: "TC-1001",
+    message: `${NOTICE}. Check the order.`,
+  });
+
+  beforeEach(() => {
+    useQueueStore.setState({ notices: [] });
+  });
+
+  it("puts the notice inside the screen, after the Active order header", async () => {
+    useQueueStore.getState().addNotice(noticeFor(atDeliveryOrder.id));
+    await renderActive(atDeliveryOrder);
+
+    const notice = await screen.findByText(/Your last changes were not sent/);
+    const header = screen.getByText("Active order");
+    const order = JSON.stringify(screen.toJSON());
+    expect(order.indexOf("Active order")).toBeLessThan(order.indexOf(NOTICE));
+    expect(notice).toBeOnTheScreen();
+    expect(header).toBeOnTheScreen();
+    const root = screen.toJSON();
+    expect(Array.isArray(root)).toBe(false);
+  });
+
+  it("puts the notice inside MessageScreen next to the cancelled message", async () => {
+    useQueueStore.getState().addNotice(noticeFor(cancelledOrder.id));
+    await renderActive(cancelledOrder);
+
+    const message = await screen.findByText(/This order was cancelled/);
+    const container = message.parent;
+    expect(container).not.toBeNull();
+    expect(
+      within(container!).getByText(/Your last changes were not sent/),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the notice on the reassigned-order screen (404)", async () => {
+    useQueueStore.getState().addNotice(noticeFor("missing"));
+    await renderWithQuery(<ActiveOrderScreen orderId="missing" />);
+
+    const message = await screen.findByText(
+      "This order is no longer assigned to you",
+    );
+    expect(
+      within(message.parent!).getByText(/Your last changes were not sent/),
+    ).toBeOnTheScreen();
+  });
+
+  it("keeps the notice below the safe area padding", async () => {
+    useQueueStore.getState().addNotice(noticeFor(atDeliveryOrder.id));
+    serveOrder(atDeliveryOrder);
+    serveEta(null);
+    await renderWithQuery(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 360, height: 640 },
+          insets: { top: 24, left: 0, right: 0, bottom: 0 },
+        }}
+      >
+        <ActiveOrderScreen orderId={atDeliveryOrder.id} />
+      </SafeAreaProvider>,
+    );
+    await screen.findByText("Active order");
+
+    const root = screen.toJSON();
+    expect(Array.isArray(root)).toBe(false);
+    const screenView = root as unknown as {
+      props: { style: unknown };
+      children: unknown[];
+    };
+    const flat = StyleSheet.flatten(screenView.props.style as never) as {
+      paddingTop?: number;
+    };
+    expect(flat.paddingTop).toBe(24);
+    expect(JSON.stringify(screenView.children)).toContain(NOTICE);
+  });
+
+  it("renders no notice container without a notice, and drops it on Dismiss", async () => {
+    await renderActive(atDeliveryOrder);
+    await screen.findByText("Active order");
+    expect(screen.queryByText(/Your last changes were not sent/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+
+    await act(async () => {
+      useQueueStore.getState().addNotice(noticeFor(atDeliveryOrder.id));
+    });
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Dismiss" }),
+    );
+    expect(screen.queryByText(/Your last changes were not sent/)).toBeNull();
   });
 });

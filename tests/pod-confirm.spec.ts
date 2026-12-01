@@ -112,6 +112,8 @@ type Mocks = {
   hold?: Promise<void>;
   // La orden que el back devuelve al leerla; por defecto, la de AT_DELIVERY.
   order?: Record<string, unknown>;
+  // Con un código, el back ya no deja leer la orden (reasignada: 403 o 404).
+  orderStatus?: number;
 };
 
 // El back del POD: la URL prefirmada, el PUT a R2 y el registro. `register`
@@ -157,6 +159,13 @@ async function openConfirmStep(
   await page.route("**/orders**", (route) => {
     const { pathname } = new URL(route.request().url());
     const current = options.mocks?.order ?? atDelivery;
+    if (
+      options.mocks?.orderStatus !== undefined &&
+      pathname.endsWith(`/orders/${atDelivery.id}`)
+    )
+      return route.fulfill(
+        fulfillJson({ message: "Not found" }, options.mocks.orderStatus),
+      );
     const body = pathname.endsWith(`/orders/${atDelivery.id}`)
       ? current
       : { items: [current], total: 1, page: 1, limit: 100, totalPages: 1 };
@@ -189,6 +198,7 @@ async function queueThenReject(
   page: Page,
   mocks: Mocks,
   orderAfter: Record<string, unknown>,
+  gone = false,
 ): Promise<void> {
   await openConfirmStep(page, { mocks });
   mocks.register = 503;
@@ -200,6 +210,7 @@ async function queueThenReject(
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
   mocks.register = 409;
   mocks.order = orderAfter;
+  if (gone) mocks.orderStatus = 404;
   await page.evaluate(() => {
     window.dispatchEvent(new Event("offline"));
     window.dispatchEvent(new Event("online"));
@@ -389,6 +400,27 @@ for (const vp of viewports) {
       await expect(
         page.getByText(/your proof of delivery was not accepted/),
       ).toBeVisible();
+      const noticeText = page.getByText(
+        /your proof of delivery was not accepted/,
+      );
+      const noticeBox = await noticeText.boundingBox();
+      const headerBox = await page
+        .getByText("Active order", { exact: true })
+        .boundingBox();
+      expect(noticeBox!.y).toBeGreaterThanOrEqual(
+        headerBox!.y + headerBox!.height,
+      );
+      const surround = await noticeText.evaluate((node) => {
+        // The banner's parent is the content that surrounds it.
+        let el = node.parentElement?.parentElement ?? null;
+        while (
+          el &&
+          getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)"
+        )
+          el = el.parentElement;
+        return el ? getComputedStyle(el).backgroundColor : "";
+      });
+      expect(surround).not.toBe("rgb(242, 242, 242)");
       await expectFullPageScreenshot(
         page,
         `pod-confirm-notice-retry-${vp.name}.png`,
@@ -425,6 +457,33 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(
         page,
         `pod-confirm-notice-held-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("tells the driver the files are kept 7 days when the order was reassigned", async ({
+      page,
+    }) => {
+      await queueThenReject(page, {}, atDelivery, true);
+
+      await expect(
+        page.getByText("This order is no longer assigned to you"),
+      ).toBeVisible();
+      await expect(
+        page.getByText(/kept on this phone for 7 days/),
+      ).toBeVisible();
+      const noticeBox = await page
+        .getByText(/kept on this phone for 7 days/)
+        .boundingBox();
+      const headingBox = await page
+        .getByText("This order is no longer assigned to you")
+        .boundingBox();
+      expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(
+        headingBox!.y,
+      );
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-notice-unavailable-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
     });

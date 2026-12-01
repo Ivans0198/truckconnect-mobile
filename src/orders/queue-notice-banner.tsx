@@ -35,7 +35,6 @@ export function QueueNoticeBanner({
 const styles = StyleSheet.create({
   banner: {
     gap: spacing.sm,
-    margin: spacing.xl,
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: semantic.danger.background,

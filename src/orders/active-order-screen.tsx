@@ -55,7 +55,7 @@ export function ActiveOrderScreen({
 
   if (order.isError) {
     return order.error instanceof OrderUnavailableError ? (
-      <Unavailable />
+      <Unavailable notice={<RejectionNotice orderId={orderId} />} />
     ) : (
       <LoadError onRetry={() => void order.refetch()} />
     );
@@ -100,7 +100,6 @@ function ActiveOrderBody({
 
   return (
     <>
-      <RejectionNotice orderId={order.id} />
       {step !== null ? (
         <TripScreen
           order={order}
@@ -129,6 +128,7 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
     return (
       <MessageScreen
         isAnnounced
+        notice={<RejectionNotice orderId={order.id} />}
         message={
           order.cancellationReason
             ? `This order was cancelled: ${order.cancellationReason}`
@@ -138,9 +138,14 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
     );
   }
   if (order.status === "DELIVERED") {
-    return <MessageScreen message="This order was delivered" />;
+    return (
+      <MessageScreen
+        notice={<RejectionNotice orderId={order.id} />}
+        message="This order was delivered"
+      />
+    );
   }
-  return <Unavailable />;
+  return <Unavailable notice={<RejectionNotice orderId={order.id} />} />;
 }
 
 function TripScreen({
@@ -173,6 +178,7 @@ function TripScreen({
           { paddingBottom: insets.bottom + spacing.xl },
         ]}
       >
+        <RejectionNotice orderId={order.id} />
         {isLocationOff && <LocationNotice />}
         <TripStatusCard
           statusLabel={step.label}
