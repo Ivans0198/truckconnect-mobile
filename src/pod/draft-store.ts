@@ -12,6 +12,8 @@ type DraftState = { drafts: Record<string, PodDraft> };
 
 type DraftMutations = {
   createDraft: (start: PodOrder & { photo: CapturedFile }) => void;
+  // "Retake" desde el paso 2: cambia la foto y deja lo demás como estaba.
+  setPhoto: (order: PodOrder, photo: CapturedFile) => void;
   setStep: (order: PodOrder, step: PodStep) => void;
   setSignature: (order: PodOrder, signature: CapturedFile | null) => void;
   setReceiver: (
@@ -61,6 +63,7 @@ export const usePodDraftStore = create<DraftState & DraftMutations>()(
             },
           },
         })),
+      setPhoto: (order, photo) => set((s) => updateDraft(s, order, { photo })),
       setStep: (order, step) => set((s) => updateDraft(s, order, { step })),
       setSignature: (order, signature) =>
         set((s) => updateDraft(s, order, { signature })),

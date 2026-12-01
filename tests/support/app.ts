@@ -79,9 +79,13 @@ export const FIXED_NOW = new Date("2026-11-27T01:35:00.000Z");
 // sirve y este vale. Si reporta más, súbelo hasta pasar el ruido y no más.
 const PAGE_MAX_DIFF_PIXELS = 20;
 
+// `fullPage: false` captura solo el viewport: es lo que muestra un contenedor
+// desplazado por dentro, porque la captura de página completa lo devuelve al
+// inicio.
 export async function expectFullPageScreenshot(
   page: Page,
   name: string,
+  { fullPage = true }: { fullPage?: boolean } = {},
 ): Promise<void> {
   // networkidle nunca llega mientras el dev server compila bajo carga paralela.
   // Lo que de verdad mueve píxeles son las fuentes y las imágenes, y
@@ -98,11 +102,11 @@ export async function expectFullPageScreenshot(
     await document.fonts.ready;
   });
   await createMissingLocalBaseline(name, () =>
-    page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage: true }),
+    page.screenshot({ ...SCREENSHOT_OPTIONS, fullPage }),
   );
   await expect(page).toHaveScreenshot(name, {
     ...SCREENSHOT_OPTIONS,
-    fullPage: true,
+    fullPage,
     maxDiffPixels: PAGE_MAX_DIFF_PIXELS,
   });
 }
@@ -299,7 +303,11 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
 // el aviso de ubicación (src/tracking/web-override.ts). Va antes de cargar.
 export async function setWebTracking(
   page: Page,
-  state: { following?: boolean; permission?: string },
+  state: {
+    following?: boolean;
+    permission?: string;
+    position?: { lat: number; lng: number };
+  },
 ): Promise<void> {
   await page.addInitScript((value) => {
     (

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
+import type { OrderWithPending } from "@/offline/pending";
 import { LoadError, Skeleton, Unavailable } from "@/orders/order-states";
 import { colors } from "@/theme/tokens";
 
@@ -8,13 +9,14 @@ import { usePodOrder } from "./use-pod-order";
 import type { PodTone } from "./step-indicator";
 import type { PodStep } from "./types";
 
+type StepContext = { driverId: string; order: OrderWithPending };
+
 type PodStepFrameProps = {
   orderId: string;
   step: PodStep;
   tone?: PodTone;
   // Un paso que necesita al conductor recibe una función; el resto, nodos.
-  children:
-    React.ReactNode | ((context: { driverId: string }) => React.ReactNode);
+  children: React.ReactNode | ((context: StepContext) => React.ReactNode);
 };
 
 // Lo común de los tres pasos: la carga y el error de la orden, y el
@@ -38,7 +40,7 @@ export function PodStepFrame({
         order={{ driverId: state.driverId, orderId }}
       />
       {typeof children === "function"
-        ? children({ driverId: state.driverId })
+        ? children({ driverId: state.driverId, order: state.order })
         : children}
     </View>
   );

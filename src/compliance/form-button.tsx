@@ -14,12 +14,13 @@ import {
 type FormButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "success";
   // Sobre un fondo oscuro (la cámara del POD) el secundario no es una
   // superficie blanca que compita con el principal.
   isOnDark?: boolean;
   isBusy?: boolean;
   isDisabled?: boolean;
+  testID?: string;
 };
 
 export function FormButton({
@@ -29,11 +30,15 @@ export function FormButton({
   isOnDark = false,
   isBusy = false,
   isDisabled = false,
+  testID,
 }: FormButtonProps): React.JSX.Element {
-  const isPrimary = variant === "primary";
+  // "success" (verde) es el cierre de un flujo; se lee como el primario.
+  const isSuccess = variant === "success";
+  const isPrimary = variant === "primary" || isSuccess;
   const isInert = isBusy || isDisabled;
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ busy: isBusy, disabled: isInert }}
@@ -43,6 +48,7 @@ export function FormButton({
       style={({ pressed }) => [
         styles.button,
         isPrimary ? styles.primary : styles.secondary,
+        isSuccess && styles.success,
         !isPrimary && isOnDark && styles.secondaryOnDark,
         pressed && styles.pressed,
         isInert && styles.busy,
@@ -70,6 +76,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
   },
   primary: { backgroundColor: colors.primary },
+  success: { backgroundColor: semantic.success.text },
   secondary: {
     borderWidth: 2,
     borderColor: semantic.info.accent,

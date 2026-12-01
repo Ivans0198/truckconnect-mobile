@@ -1,9 +1,10 @@
 # Paso 1 del POD: lleva la orden de prueba TC-2001 hasta AT_DELIVERY, toca
 # "Complete delivery", ve la explicación de la cámara, concede el permiso del
 # sistema, captura con la cámara virtual del emulador, toca "Use photo" y
-# llega al paso 2 (firma). El pie "Tap to capture" queda sobre la barra
-# de navegación de Android (área segura inferior); en CI lo tapaba. Es lo único que Playwright no puede probar:
-# el permiso y la cámara son nativos.
+# llega al paso 2 (firma), firma, escribe el nombre y llega al paso 3. El pie
+# "Tap to capture" queda sobre la barra de navegación de Android (área segura
+# inferior); en CI lo tapaba. Es lo único que Playwright no puede probar: el
+# permiso y la cámara son nativos.
 #
 # Corre con `pnpm e2e:android` (emulador con la cámara trasera en
 # "VirtualScene" o "Webcam0", dev build instalado con `pnpm android` DESPUES
@@ -95,9 +96,28 @@ env:
     timeout: 15000
 - assertVisible: "Retake"
 - tapOn: "Use photo"
-# Paso 2: hoy es la pantalla mínima de la US1 (su contenido llega con la US2),
-# así que se prueba lo que ya existe: el texto del paso.
-# Cuando la US2 la reemplace, esta aserción pasa a "Customer signature".
+# Paso 2: la foto tomada, el recuadro de firma y el teclado sobre los campos.
 - extendedWaitUntil:
-    visible: "Get the signature of the receiver."
+    visible: "Customer signature"
+    timeout: 15000
+- assertVisible: "Photo captured"
+# Sin firma ni nombre no avanza y dice qué falta. Se toca por id: Maestro no
+# distingue mayúsculas y "Complete delivery" también casa con el título
+# "COMPLETE DELIVERY" del encabezado.
+- tapOn:
+    id: "complete-delivery"
+- assertVisible: "Ask the receiver to sign"
+# Firma con el dedo sobre el recuadro.
+- swipe:
+    from: "Signature pad"
+    direction: RIGHT
+# Con el teclado abierto, el campo activo y el botón siguen a la vista.
+- tapOn: "Receiver's name"
+- inputText: "Sarah Mitchell"
+- assertVisible: "Complete delivery"
+- hideKeyboard
+- tapOn:
+    id: "complete-delivery"
+- extendedWaitUntil:
+    visible: "Confirm"
     timeout: 15000

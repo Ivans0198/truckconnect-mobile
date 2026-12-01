@@ -233,3 +233,40 @@ describe("PodPhotoScreen", () => {
     });
   });
 });
+
+describe("PodPhotoScreen after Retake", () => {
+  it("replaces only the photo of the draft and keeps the signature and the receiver", async () => {
+    const store = usePodDraftStore.getState();
+    const order = { driverId: DRIVER_ID, orderId: ORDER_ID };
+    const signature = {
+      uri: `${FOLDER}signature.png`,
+      mimeType: "image/png" as const,
+      capturedAt: "2026-11-27T00:50:00.000Z",
+    };
+    store.createDraft({
+      ...order,
+      photo: {
+        ...signature,
+        uri: `${FOLDER}photo.jpg`,
+        mimeType: "image/jpeg",
+      },
+    });
+    store.setSignature(order, signature);
+    store.setReceiver(order, { name: "Sarah Mitchell", role: "Dock manager" });
+    store.setStep(order, "photo");
+    await renderPhotoStep();
+
+    await takePicture();
+    await fireEvent.press(screen.getByRole("button", { name: "Use photo" }));
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(usePodDraftStore.getState().drafts[draftKeyOf(order)]).toMatchObject(
+      {
+        step: "signature",
+        signature,
+        receiverName: "Sarah Mitchell",
+        receiverRole: "Dock manager",
+      },
+    );
+  });
+});
