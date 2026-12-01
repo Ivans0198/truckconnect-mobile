@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import Constants from "expo-constants";
 import { useCallback, useRef, useState } from "react";
 import {
@@ -15,6 +15,7 @@ import { SectionError } from "@/fatigue/section-error";
 import { useNow } from "@/fatigue/use-now";
 import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
 
+import { MyIncidentsRow } from "./my-incidents-row";
 import { Preferences } from "./preferences";
 import { PersonalInfo } from "./personal-info";
 import { ProfileHeader } from "./profile-header";
@@ -33,6 +34,7 @@ export function ProfileScreen(): React.JSX.Element {
   const stats = useDriverStats(account.data?.id);
   const vehicles = useActiveVehicles();
   const now = useNow();
+  const router = useRouter();
   const [isPulling, setIsPulling] = useState(false);
 
   const refetchAccount = account.refetch;
@@ -115,6 +117,8 @@ export function ProfileScreen(): React.JSX.Element {
       />
       <SectionTitle>Preferences</SectionTitle>
       <Preferences />
+      <SectionTitle>Reports</SectionTitle>
+      <MyIncidentsRow onPress={() => router.push("/incidents")} />
       <View style={styles.footer}>
         <SignOutButton />
         <Text style={styles.version}>
