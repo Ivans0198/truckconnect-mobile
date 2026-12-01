@@ -15,13 +15,16 @@ const SKELETON_BLOCKS = [160, 120, 200];
 export function MessageScreen({
   message,
   isAnnounced = false,
+  notice = null,
 }: {
   message: string;
   isAnnounced?: boolean;
+  notice?: React.ReactNode;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.message, { paddingTop: insets.top + spacing.xl }]}>
+      {notice}
       <Text
         accessibilityRole={isAnnounced ? undefined : "header"}
         accessibilityLiveRegion={isAnnounced ? "polite" : undefined}

@@ -389,6 +389,25 @@ for (const vp of viewports) {
       await expect(
         page.getByText(/your proof of delivery was not accepted/),
       ).toBeVisible();
+      const noticeText = page.getByText(
+        /your proof of delivery was not accepted/,
+      );
+      const noticeBox = await noticeText.boundingBox();
+      const headerBox = await page.getByText("Active order").boundingBox();
+      expect(noticeBox!.y).toBeGreaterThanOrEqual(
+        headerBox!.y + headerBox!.height,
+      );
+      const surround = await noticeText.evaluate((node) => {
+        // The banner's parent is the content that surrounds it.
+        let el = node.parentElement?.parentElement ?? null;
+        while (
+          el &&
+          getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)"
+        )
+          el = el.parentElement;
+        return el ? getComputedStyle(el).backgroundColor : "";
+      });
+      expect(surround).not.toBe("rgb(242, 242, 242)");
       await expectFullPageScreenshot(
         page,
         `pod-confirm-notice-retry-${vp.name}.png`,
