@@ -4,6 +4,7 @@ import { setupServer } from "msw/node";
 import { driverAccountFixture, tokensFixture } from "./auth-fixtures";
 import { documentsPage } from "./compliance-fixtures";
 import { TEST_API_URL } from "./env";
+import { incident, incidentPage } from "./incident-fixtures";
 import {
   fatigueEventsFixture,
   fatigueStatusFixture,
@@ -125,6 +126,38 @@ export const podHandlers = [
   }),
 ];
 
+export const INCIDENT_UPLOAD_URL = "https://r2.test/incident-upload";
+
+// Respuestas felices de incidentes: lista vacía, un detalle, la URL prefirmada,
+// el PUT a ella y el alta (201). Cada test las pisa con server.use().
+export const incidentHandlers = [
+  http.get(apiUrl("/incidents"), () => HttpResponse.json(incidentPage([]))),
+  http.get(apiUrl("/incidents/:id"), ({ params }) =>
+    HttpResponse.json(incident({ id: String(params.id) })),
+  ),
+  http.post(apiUrl("/incidents/upload-url"), () =>
+    HttpResponse.json(
+      {
+        uploadUrl: INCIDENT_UPLOAD_URL,
+        fileKey: "incidents/uploaded-key",
+        expiresInSeconds: 900,
+      },
+      { status: 201 },
+    ),
+  ),
+  http.put(INCIDENT_UPLOAD_URL, () => new HttpResponse(null, { status: 200 })),
+  http.post(apiUrl("/incidents"), async ({ request }) => {
+    const body = (await request.json()) as {
+      title: string;
+      reason: Parameters<typeof incident>[0]["reason"];
+      description: string;
+    };
+    return HttpResponse.json(incident({ id: "inc-new", ...body }), {
+      status: 201,
+    });
+  }),
+];
+
 export const server = setupServer(
   healthOk,
   ...authHandlers,
@@ -132,4 +165,5 @@ export const server = setupServer(
   ...complianceHandlers,
   ...orderHandlers,
   ...podHandlers,
+  ...incidentHandlers,
 );
