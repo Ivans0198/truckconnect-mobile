@@ -243,6 +243,8 @@ const styles = StyleSheet.create({
   },
   notesInput: {
     minHeight: NOTES_MIN_HEIGHT,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
     textAlignVertical: "top",
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,

@@ -133,7 +133,7 @@ describe("the step 3 summary", () => {
     expect(screen.getByText("Unloaded")).toBeOnTheScreen();
     expect(screen.getByText("12:30 PM · 20 min")).toBeOnTheScreen();
     expect(screen.getByText("Signed by")).toBeOnTheScreen();
-    expect(screen.getByText("Pat Receiving")).toBeOnTheScreen();
+    expect(screen.getAllByText("Pat Receiving")[0]).toBeOnTheScreen();
     expect(screen.getByText("Role")).toBeOnTheScreen();
     expect(screen.getByText("Dock manager")).toBeOnTheScreen();
     expect(screen.getByText("Pallets delivered")).toBeOnTheScreen();
@@ -178,7 +178,8 @@ describe("the step 3 summary", () => {
     ).toEqual({
       uri: SIGNATURE.uri,
     });
-    expect(screen.getByText("Pat Receiving · 12:32 PM")).toBeOnTheScreen();
+    expect(screen.getByText("12:32 PM")).toBeOnTheScreen();
+    expect(screen.getAllByText("Pat Receiving")).toHaveLength(2);
   });
 
   it("opens the photo full size and closes it", async () => {

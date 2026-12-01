@@ -19,6 +19,7 @@ const CHECK_PATH = "M5 13l4 4L19 7";
 const CHECK_SIZE = 28;
 const CHECK_STROKE = 3;
 const THUMB_HEIGHT = 128;
+const EYE_BADGE_SIZE = 32;
 
 type Row = { label: string; value: string };
 
@@ -123,24 +124,68 @@ export function ProofOfDelivery({
               resizeMode="cover"
               style={styles.thumb}
             />
+            <Text style={[styles.tag, styles.tagLight]}>PHOTO</Text>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={styles.eye}
+            >
+              <EyeIcon />
+            </View>
           </Pressable>
           <Text style={styles.caption}>
             {`${formatMelbourneTime(summary.unloadedAt)} · ${summary.deliverySuburb} VIC`}
           </Text>
         </View>
         <View style={styles.proofCard}>
-          <Image
-            accessibilityLabel="The receiver's signature"
-            source={{ uri: signature.uri }}
-            resizeMode="contain"
-            style={[styles.thumb, styles.signatureThumb]}
-          />
-          <Text style={styles.caption}>
-            {`${summary.signedByName} · ${formatMelbourneTime(summary.signedAt)}`}
-          </Text>
+          <View>
+            <Image
+              accessibilityLabel="The receiver's signature"
+              source={{ uri: signature.uri }}
+              resizeMode="contain"
+              style={[styles.thumb, styles.signatureThumb]}
+            />
+            <Text style={[styles.tag, styles.tagDark]}>SIGNATURE</Text>
+          </View>
+          <View style={styles.captionBlock}>
+            <Text style={styles.captionName}>{summary.signedByName}</Text>
+            <Text style={styles.captionTime}>
+              {formatMelbourneTime(summary.signedAt)}
+            </Text>
+          </View>
         </View>
       </View>
     </View>
+  );
+}
+
+const EYE_PATHS = [
+  "M15 12a3 3 0 11-6 0 3 3 0 016 0z",
+  "M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z",
+];
+const EYE_ICON_SIZE = 20;
+const EYE_STROKE = 2;
+
+// Solo avisa que la foto se abre: el botón es la miniatura entera.
+function EyeIcon(): React.JSX.Element {
+  return (
+    <Svg
+      width={EYE_ICON_SIZE}
+      height={EYE_ICON_SIZE}
+      viewBox="0 0 24 24"
+      fill="none"
+    >
+      {EYE_PATHS.map((path) => (
+        <Path
+          key={path}
+          d={path}
+          stroke={colors.text}
+          strokeWidth={EYE_STROKE}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+    </Svg>
   );
 }
 
@@ -262,6 +307,47 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
     color: colors.textMuted,
+  },
+  captionBlock: { padding: spacing.sm },
+  captionName: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: colors.text,
+  },
+  captionTime: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+  },
+  tag: {
+    position: "absolute",
+    top: spacing.sm,
+    left: spacing.sm,
+    overflow: "hidden",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.md,
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.body,
+  },
+  tagLight: {
+    backgroundColor: "rgba(255, 255, 255, 0.90)",
+    color: colors.text,
+  },
+  tagDark: {
+    backgroundColor: "rgba(15, 23, 42, 0.90)",
+    color: colors.onPrimary,
+  },
+  eye: {
+    position: "absolute",
+    right: spacing.sm,
+    bottom: spacing.sm,
+    width: EYE_BADGE_SIZE,
+    height: EYE_BADGE_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.full,
+    backgroundColor: "rgba(255, 255, 255, 0.90)",
   },
   earnings: {
     flexDirection: "row",
