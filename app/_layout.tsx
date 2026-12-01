@@ -17,6 +17,7 @@ import { connectNetworkState } from "@/api/network";
 import { queryClient } from "@/api/query-client";
 import { restoreSession } from "@/auth/restore-session";
 import { useSessionStore } from "@/auth/session-store";
+import { useIncidentDraftsHydrated } from "@/incidents/draft-store";
 import { useQueueHydrated } from "@/offline/queue-store";
 import { usePodDraftsHydrated } from "@/pod/draft-store";
 
@@ -29,6 +30,7 @@ export default function RootLayout(): React.JSX.Element | null {
   const isRestoring = useSessionStore((s) => s.session.status === "restoring");
   const isQueueReady = useQueueHydrated();
   const areDraftsReady = usePodDraftsHydrated();
+  const areIncidentDraftsReady = useIncidentDraftsHydrated();
   // Inter viaja dentro de la app: nada de CDN, que en un dock sin señal no carga.
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -38,13 +40,14 @@ export default function RootLayout(): React.JSX.Element | null {
     Inter_800ExtraBold,
   });
 
-  // La cola y los borradores del POD se leen del archivo antes de montar las
+  // La cola y los borradores del POD y de incidentes se leen del archivo antes de montar las
   // pestañas.
   const isReady =
     (fontsLoaded || fontError) &&
     !isRestoring &&
     isQueueReady &&
-    areDraftsReady;
+    areDraftsReady &&
+    areIncidentDraftsReady;
 
   useEffect(() => {
     // Solo la primera vez: si la sesión ya se resolvió, no hay nada que leer.
