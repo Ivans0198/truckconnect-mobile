@@ -64,7 +64,7 @@ tamaño del archivo, y muestra la confirmación.
 12. **Given** hay red y el formulario es válido, **When** toca "Submit report", **Then** el botón muestra que está enviando y no acepta un segundo toque; la app pide una URL por cada archivo, sube cada uno directo y registra el reporte con título, motivo, "Other reason" solo si el motivo es "Other", descripción, la orden si la eligió y la evidencia.
 13. **Given** el back registró el reporte, **When** responde, **Then** el conductor ve "Report sent. The office has been notified" y llega al detalle del reporte nuevo, en estado "Open".
 14. **Given** la URL de subida venció antes de usarse, **When** la app sube el archivo, **Then** pide otra y sigue, sin mostrar un error.
-15. **Given** el back responde que hay demasiados pedidos (429), **When** falla el envío, **Then** el reporte no se descarta: entra en la cola y se manda solo un momento después (historia 4).
+15. **Given** el envío falla por falta de red, un error del servidor o un límite de pedidos (429), **When** falla, **Then** no se descarta nada de lo cargado; con la historia 4, el reporte entra en la cola y se manda solo.
 16. **Given** el back rechaza el reporte por un motivo que no se arregla reintentando (validación, orden que no es suya, orden inexistente), **When** responde, **Then** ve un mensaje que lo explica y el formulario conserva lo que cargó para que lo corrija.
 17. **Given** el formulario tiene algo escrito, **When** el conductor lo cierra sin enviar, **Then** ve "Discard this report?"; si confirma, se descarta; si cancela, sigue en el formulario.
 
@@ -145,9 +145,37 @@ sube la evidencia, lo registra y la marca desaparece.
 4. **Given** vuelve la red, **When** la cola lo manda, **Then** sube los archivos que falten, registra el reporte y, si sale bien, "Pending sync" desaparece, el reporte aparece con su estado del back y sus archivos se borran del teléfono.
 5. **Given** un archivo ya se subió y falló el registro, **When** la cola reintenta, **Then** no lo vuelve a subir: usa la clave que ya tiene.
 6. **Given** el reporte está en la cola, **When** la app se cierra o el teléfono se reinicia, **Then** al abrir la app el reporte y su evidencia siguen ahí y se mandan cuando vuelve la red.
-7. **Given** el back rechaza el reporte encolado, **When** la cola lo manda, **Then** el reporte sale de la cola y vuelve a ser un borrador con todo lo que cargó, incluida la evidencia; el conductor ve un aviso que dice que no se aceptó y que puede corregirlo y enviarlo de nuevo; cerrar el aviso no borra nada.
-8. **Given** hay un reporte que volvió de un rechazo, **When** el conductor abre "My incidents", **Then** lo ve arriba con "Not sent"; al tocarlo se abre el formulario con todo lo cargado y el motivo del rechazo, y el borrador se borra solo al enviarlo de nuevo o al descartarlo con "Discard this report?".
-9. **Given** el conductor cierra sesión con un reporte en la cola, **When** vuelve a entrar con la misma cuenta, **Then** el reporte sigue en la cola y se manda.
+7. **Given** el conductor cierra sesión con un reporte en la cola, **When** vuelve a entrar con la misma cuenta, **Then** el reporte sigue en la cola y se manda.
+
+---
+
+### User Story 5 - Corregir un reporte que el back rechazó (Priority: P3)
+
+Un reporte encolado puede llegar al back y ser rechazado: la orden ya no es
+del conductor, o un dato no pasa la validación. No se pierde: vuelve a ser un
+borrador con todo lo que el conductor cargó, incluida la evidencia. Un aviso
+se lo dice, y el reporte aparece en "My incidents" como "Not sent" hasta que
+lo corrija y lo envíe o lo descarte.
+
+**Why this priority**: es raro (la app valida antes de encolar), pero sin esto
+un rechazo borraría en silencio un reporte que el conductor creyó enviado.
+Depende de la historia 4, porque solo un reporte encolado puede volver
+rechazado.
+
+**Independent Test**: con un reporte en la cola y un back simulado que
+responde 403, la cola lo saca, Home y "My incidents" muestran el aviso, la
+lista lo muestra con "Not sent", y al tocarlo el formulario abre con todo
+cargado.
+
+**Acceptance Scenarios**:
+
+1. **Given** el back rechaza el reporte encolado, **When** la cola lo manda, **Then** el reporte sale de la cola y vuelve a ser un borrador con todo lo que cargó, incluida la evidencia; el conductor ve en Home y arriba de "My incidents" un aviso que dice que no se aceptó, con el motivo del back, y que puede corregirlo y enviarlo de nuevo.
+2. **Given** ve el aviso, **When** lo cierra, **Then** el aviso desaparece y el borrador y su evidencia siguen guardados.
+3. **Given** ve el aviso, **When** toca "Open report", **Then** se abre el formulario con el borrador cargado.
+4. **Given** hay un reporte que volvió de un rechazo, **When** el conductor abre "My incidents", **Then** lo ve arriba con "Not sent"; al tocarlo se abre el formulario con todo lo cargado y el motivo del rechazo.
+5. **Given** el formulario abrió un borrador rechazado, **When** el conductor lo envía y sale bien o queda en la cola, **Then** el borrador y la fila "Not sent" desaparecen; **When** lo descarta con "Discard this report?", **Then** el borrador se borra con su evidencia.
+6. **Given** hay un borrador rechazado, **When** la app se cierra o el conductor cierra sesión y vuelve a entrar con la misma cuenta, **Then** el borrador sigue ahí.
+7. **Given** el reporte rechazado tenía orden, **When** la cola lo saca, **Then** ningún cambio de estado ni POD de esa orden sale de la cola por eso, y la orden no muestra el aviso del reporte.
 
 ---
 
@@ -213,7 +241,7 @@ sube la evidencia, lo registra y la marca desaparece.
 - **FR-025**: Si no hay red, o el envío falla por falta de red, un error del servidor, un límite de pedidos o una sesión vencida, el reporte MUST entrar en la cola offline de E2 como un nuevo tipo de acción, sin crear otra cola. El conductor ve "Saved. It will send when you're back online".
 - **FR-026**: La evidencia de un reporte encolado MUST vivir en una carpeta propia por reporte en el almacenamiento de la app; la cola guarda solo la referencia. Sobrevive al cierre de la app, al reinicio del teléfono y al logout. Cada clave subida se guarda en la acción encolada antes de seguir, para que un reintento no suba dos veces el mismo archivo. Si el registro sale bien, los archivos se borran del teléfono.
 - **FR-027**: Mientras el reporte está en la cola, "My incidents" MUST mostrarlo arriba con su título, motivo, la hora del toque y "Pending sync". No se puede abrir su detalle del back hasta que se registra.
-- **FR-028**: Si el back rechaza un reporte encolado, MUST salir de la cola y volver a ser el borrador de reporte del conductor, con todos los campos y la evidencia, y un aviso que dice que no se aceptó. El borrador no vence: se borra al enviarlo o al descartarlo. Cada reporte rechazado es un borrador aparte y aparece arriba en "My incidents" con "Not sent"; al tocarlo se abre el formulario con lo cargado.
+- **FR-028** (historia 5): Si el back rechaza un reporte encolado, MUST salir de la cola y volver a ser el borrador de reporte del conductor, con todos los campos y la evidencia, y un aviso que dice que no se aceptó. El borrador no vence: se borra al enviarlo o al descartarlo. Cada reporte rechazado es un borrador aparte y aparece arriba en "My incidents" con "Not sent"; al tocarlo se abre el formulario con lo cargado.
 
 **Web y nativo**
 

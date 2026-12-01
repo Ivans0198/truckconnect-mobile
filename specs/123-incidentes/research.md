@@ -45,7 +45,7 @@ No hay ninguna dependencia nueva: `expo-image-picker`, `expo-document-picker`,
   ese canal evita un segundo sistema de avisos. Home es donde el conductor
   vuelve siempre, y la lista es donde busca su reporte.
 - **Alternatives considered**: sin aviso, solo la fila "Not sent" en la lista.
-  La spec pide un aviso (historia 4, escenario 7). Un aviso del sistema
+  La spec pide un aviso (historia 5, escenario 1). Un aviso del sistema
   operativo: no hay push (hueco 2 del plan maestro).
 
 ## R3. Un solo `sendIncident`, con red o desde la cola
@@ -221,7 +221,8 @@ count)` rechaza tipo, tamaño y el archivo 11.
   handlers de órdenes. `src/test/server.ts` suma handlers felices de
   incidentes. Las pantallas se prueban con msw en los paths del contrato; solo
   se reemplazan los selectores de archivos y el disco en el borde. Playwright
-  (`tests/incidents.spec.ts`) responde con `page.route` y cubre: formulario
+  (`tests/incident-report.spec.ts`, `tests/my-incidents.spec.ts` y
+  `tests/incident-detail.spec.ts`, uno por pantalla) responde con `page.route` y cubre: formulario
   vacío, con errores, con "Other", con evidencia y tope; lista con
   reportes, vacía, con "Pending sync" y "Not sent", y error; detalle normal,
   redactado, con PDF y no encontrado. Maestro: `.maestro/incident-report.yaml`
