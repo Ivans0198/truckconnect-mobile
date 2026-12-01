@@ -50,7 +50,7 @@ export type SubmitOutcome =
   | { kind: "queued"; orderNumber: string }
   | { kind: "rejected"; message: string }
   | { kind: "not-saved"; message: string } // ni siquiera se pudo encolar
-  // Sin cola (hasta que llegue con US4): el envío no salió y el borrador queda.
+  // Un archivo que no se pudo leer del teléfono: el borrador queda.
   | { kind: "not-sent"; message: string };
 
 // El borrador que llegó al paso 3: ya tiene la foto y la firma.

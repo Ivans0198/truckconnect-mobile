@@ -177,7 +177,9 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
 describe("ActiveOrderScreen: the rest after each step", () => {
   // Sin señal: el cambio se queda en la cola y se puede contar.
   const queuedStatuses = () =>
-    useQueueStore.getState().actions.map((action) => action.status);
+    useQueueStore
+      .getState()
+      .actions.map((action) => action.kind === "order-status" && action.status);
 
   beforeEach(async () => {
     serveOrder(enRoutePickupOrder);

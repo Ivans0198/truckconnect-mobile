@@ -1,3 +1,5 @@
+import type { Order } from "@/orders/types";
+
 import { useQueueStore } from "./queue-store";
 import type {
   QueuedAction,
@@ -42,6 +44,10 @@ export type DrainDeps = {
   isOnline: () => boolean;
   // Algo salió de la cola: la pantalla tiene que ponerse al día.
   onSettled?: () => void;
+  // Lo que sale de la cola sin mandarse por un rechazo (el rechazado y lo que
+  // iba detrás de él en la misma orden), con la orden real si se pudo leer.
+  // Así un POD que no se registró se recupera como borrador.
+  onDropped?: (actions: QueuedAction[], order: Order | null) => void;
 };
 
 // Estado del único drenado de la app. `generation` invalida el que está en
@@ -80,7 +86,11 @@ async function sendAction(
   action: QueuedAction,
 ): Promise<SendResult> {
   try {
-    return await senders[action.kind](action);
+    // Cada kind tiene su sender; TypeScript no correlaciona la unión.
+    const send = senders[action.kind] as (
+      a: QueuedAction,
+    ) => Promise<SendResult>;
+    return await send(action);
   } catch (error) {
     // Un sender que lanza no probó nada sobre el cambio: se queda en la cola.
     console.error(`Sending the queued change ${action.id} failed`, error);
@@ -88,16 +98,15 @@ async function sendAction(
   }
 }
 
-function dropRejected(rejected: QueuedAction): void {
+function dropRejected(rejected: QueuedAction): QueuedAction[] {
   const { actions } = useQueueStore.getState();
-  const ids = actions
-    .filter(
-      (action) =>
-        action.driverId === rejected.driverId &&
-        action.orderId === rejected.orderId,
-    )
-    .map((action) => action.id);
-  useQueueStore.getState().remove(ids);
+  const dropped = actions.filter(
+    (action) =>
+      action.driverId === rejected.driverId &&
+      action.orderId === rejected.orderId,
+  );
+  useQueueStore.getState().remove(dropped.map((action) => action.id));
+  return dropped;
 }
 
 function scheduleRetry(deps: DrainDeps, attempts: number): void {
@@ -132,8 +141,9 @@ async function runPass(
       continue;
     }
     if (result.kind === "rejected") {
-      dropRejected(action);
+      const dropped = dropRejected(action);
       useQueueStore.getState().addNotice(result.notice);
+      deps.onDropped?.(dropped, result.order);
     } else {
       useQueueStore.getState().remove([action.id]);
     }

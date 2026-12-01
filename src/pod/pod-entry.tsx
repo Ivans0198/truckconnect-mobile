@@ -34,8 +34,14 @@ export function PodEntry({ orderId }: { orderId: string }): React.JSX.Element {
   const target: PodStep = savedStep ?? "photo";
 
   useEffect(() => {
-    if (isAtDelivery) router.replace(`/orders/${orderId}/pod/${target}`);
-  }, [isAtDelivery, orderId, target]);
+    if (!isAtDelivery) return;
+    // La orden volvió a AT_DELIVERY y el conductor retoma: el borrador deja de
+    // vencer (FR-028).
+    if (driverId !== undefined) {
+      usePodDraftStore.getState().keepDraft({ driverId, orderId });
+    }
+    router.replace(`/orders/${orderId}/pod/${target}`);
+  }, [isAtDelivery, driverId, orderId, target]);
 
   if (state.kind === "unavailable") return <Unavailable />;
   if (state.kind === "error") return <LoadError onRetry={state.retry} />;

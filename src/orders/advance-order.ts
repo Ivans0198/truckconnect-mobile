@@ -24,7 +24,10 @@ function isQueued(orderId: string, status: string): boolean {
   return useQueueStore
     .getState()
     .actions.some(
-      (action) => action.orderId === orderId && action.status === status,
+      (action) =>
+        action.kind === "order-status" &&
+        action.orderId === orderId &&
+        action.status === status,
     );
 }
 

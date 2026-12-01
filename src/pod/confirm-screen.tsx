@@ -44,9 +44,14 @@ export function PodConfirmScreen({
 }: {
   orderId: string;
 }): React.JSX.Element {
-  const [deliveredNumber, setDeliveredNumber] = useState<string | null>(null);
-  if (deliveredNumber !== null) {
-    return <PodSuccess orderNumber={deliveredNumber} />;
+  const [done, setDone] = useState<{
+    orderNumber: string;
+    isQueued: boolean;
+  } | null>(null);
+  if (done !== null) {
+    return (
+      <PodSuccess orderNumber={done.orderNumber} isQueued={done.isQueued} />
+    );
   }
   return (
     <PodStepFrame orderId={orderId} step="confirm">
@@ -54,7 +59,10 @@ export function PodConfirmScreen({
         <ConfirmStep
           order={order}
           podOrder={{ driverId, orderId }}
-          onDelivered={setDeliveredNumber}
+          onDelivered={(orderNumber) =>
+            setDone({ orderNumber, isQueued: false })
+          }
+          onQueued={(orderNumber) => setDone({ orderNumber, isQueued: true })}
         />
       )}
     </PodStepFrame>
@@ -65,6 +73,7 @@ type ConfirmStepProps = {
   order: OrderWithPending;
   podOrder: PodOrder;
   onDelivered: (orderNumber: string) => void;
+  onQueued: (orderNumber: string) => void;
 };
 
 function isComplete(draft: PodDraft | undefined): draft is CompletePodDraft {
@@ -94,6 +103,7 @@ function ConfirmForm({
   order,
   podOrder,
   onDelivered,
+  onQueued,
   draft,
 }: ConfirmStepProps & { draft: CompletePodDraft }): React.JSX.Element {
   const insets = useSafeAreaInsets();
@@ -105,6 +115,7 @@ function ConfirmForm({
     order: podOrder,
     orderView: order,
     onDelivered,
+    onQueued,
   });
   const summary = podSummaryOf(order, draft);
 

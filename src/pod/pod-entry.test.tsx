@@ -158,4 +158,40 @@ describe("PodEntry", () => {
 
     expect(mockBack).toHaveBeenCalled();
   });
+
+  describe("a rejected draft that expires (FR-028)", () => {
+    const expiring: PodDraft = {
+      ...photoAndSignatureDraft,
+      driverId: DRIVER_ID,
+      expiresAt: "2026-12-08T00:00:00.000Z",
+    };
+
+    it("stops expiring when the order is back at delivery and the driver opens the flow", async () => {
+      seed(expiring);
+
+      await renderEntry(atDeliveryOrder);
+
+      await waitFor(() =>
+        expect(
+          usePodDraftStore.getState().drafts[draftKeyOf(expiring)]?.expiresAt,
+        ).toBeNull(),
+      );
+      expect(mockReplace).toHaveBeenCalledWith(
+        `/orders/${atDeliveryOrder.id}/pod/confirm`,
+      );
+    });
+
+    it("keeps the expiry when the order is not at delivery", async () => {
+      seed({ ...expiring, orderId: inTransitOrder.id });
+
+      await renderEntry(inTransitOrder);
+      await screen.findByText(/in transit/i);
+
+      expect(
+        usePodDraftStore.getState().drafts[
+          draftKeyOf({ ...expiring, orderId: inTransitOrder.id })
+        ]?.expiresAt,
+      ).toBe(expiring.expiresAt);
+    });
+  });
 });

@@ -107,7 +107,12 @@ const delivered = {
   deliveredAt: "2026-11-26T23:48:00.000Z",
 };
 
-type Mocks = { register?: number; hold?: Promise<void> };
+type Mocks = {
+  register?: number;
+  hold?: Promise<void>;
+  // La orden que el back devuelve al leerla; por defecto, la de AT_DELIVERY.
+  order?: Record<string, unknown>;
+};
 
 // El back del POD: la URL prefirmada, el PUT a R2 y el registro. `register`
 // cambia el estado con el que responde el registro; `hold` lo retiene hasta
@@ -151,9 +156,10 @@ async function openConfirmStep(
   );
   await page.route("**/orders**", (route) => {
     const { pathname } = new URL(route.request().url());
+    const current = options.mocks?.order ?? atDelivery;
     const body = pathname.endsWith(`/orders/${atDelivery.id}`)
-      ? atDelivery
-      : { items: [atDelivery], total: 1, page: 1, limit: 100, totalPages: 1 };
+      ? current
+      : { items: [current], total: 1, page: 1, limit: 100, totalPages: 1 };
     return route.fulfill(fulfillJson(body));
   });
   await mockPodApi(page, options.mocks);
@@ -175,6 +181,29 @@ async function expectTargetsAtLeast60(page: Page): Promise<void> {
     expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET);
     expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET);
   }
+}
+
+// Manda el POD con el back caído (queda en la cola), y luego el back lo
+// rechaza con la orden en el estado dado; se simula volver la red.
+async function queueThenReject(
+  page: Page,
+  mocks: Mocks,
+  orderAfter: Record<string, unknown>,
+): Promise<void> {
+  await openConfirmStep(page, { mocks });
+  mocks.register = 503;
+  await submitButton(page).click();
+  await expect(
+    page.getByText("Saved. It will sync when you're back online"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to Home" }).click();
+  await page.getByTestId(`order-card-${atDelivery.id}`).click();
+  mocks.register = 409;
+  mocks.order = orderAfter;
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+  });
 }
 
 const submitButton = (page: Page) =>
@@ -317,7 +346,7 @@ for (const vp of viewports) {
       await expectTargetsAtLeast60(page);
     });
 
-    test("says it could not send when the failure can be retried", async ({
+    test("saves the POD in the queue when the failure can be retried", async ({
       page,
     }) => {
       await openConfirmStep(page, { mocks: { register: 503 } });
@@ -325,10 +354,78 @@ for (const vp of viewports) {
       await submitButton(page).click();
 
       await expect(
-        page.getByText("Could not send. Check your connection and try again."),
+        page.getByText("Saved. It will sync when you're back online"),
       ).toBeVisible();
-      await expect(submitButton(page)).toBeEnabled();
-      await expectFullPageScreenshot(page, `pod-confirm-retry-${vp.name}.png`);
+      await expect(
+        page.getByRole("button", { name: "Back to Home" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-confirm-queued-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("shows the queued order on Home as Delivered with Pending sync", async ({
+      page,
+    }) => {
+      await openConfirmStep(page, { mocks: { register: 503 } });
+      await submitButton(page).click();
+      await page.getByRole("button", { name: "Back to Home" }).click();
+
+      const card = page.getByTestId(`order-card-${atDelivery.id}`);
+      await expect(card.getByText("Delivered")).toBeVisible();
+      await expect(card.getByText("Pending sync")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-pending-home-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("tells the driver the POD was not accepted while the order is still at delivery", async ({
+      page,
+    }) => {
+      await queueThenReject(page, {}, atDelivery);
+
+      await expect(
+        page.getByText(/your proof of delivery was not accepted/),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-notice-retry-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+
+      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await expect(page.getByText("Review & confirm")).toBeVisible();
+      await expect(page.getByLabel("Photo, done")).toBeVisible();
+      await expect(page.getByLabel("Signature, done")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-restored-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("tells the driver the files are kept 7 days when the order was cancelled", async ({
+      page,
+    }) => {
+      await queueThenReject(
+        page,
+        {},
+        {
+          ...atDelivery,
+          status: "CANCELLED",
+          cancellationReason: "Customer closed the dock",
+        },
+      );
+
+      await expect(
+        page.getByText(/kept on this phone for 7 days/),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `pod-confirm-notice-held-${vp.name}.png`,
+      );
       await expectNoAxeViolations(page);
     });
   });

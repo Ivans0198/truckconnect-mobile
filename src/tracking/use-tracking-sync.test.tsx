@@ -4,6 +4,8 @@ import { http, HttpResponse } from "msw";
 import { AppState } from "react-native";
 import * as Location from "expo-location";
 
+import { useQueueStore } from "@/offline/queue-store";
+import { DRIVER_ID, queuedPod } from "@/test/queue-fixtures";
 import { setLocationPermission } from "@/test/native-doubles";
 import {
   cancelledOrder,
@@ -46,6 +48,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   inProgress = [];
   inProgressRequests = 0;
+  useQueueStore.setState({ actions: [], notices: [] });
   serveInProgress();
 });
 
@@ -116,6 +119,24 @@ describe("useTrackingSync", () => {
     expect(ended.id).toBeDefined();
     inProgress = [];
     await act(() => client.invalidateQueries({ queryKey: ORDERS_KEY }));
+
+    await waitFor(async () => expect(await isTrackingRunning()).toBe(false));
+    expect(useTrackingState.getState().orderNumber).toBeNull();
+  });
+
+  it("stops when the order is delivered with a POD waiting in the queue", async () => {
+    inProgress = [enRoutePickupOrder];
+    await renderWithQuery(<Host />);
+    await waitFor(async () => expect(await isTrackingRunning()).toBe(true));
+
+    // La orden sigue "en curso" para el back, pero ya se entregó en el teléfono.
+    await act(async () => {
+      useQueueStore.setState({
+        actions: [
+          queuedPod({ driverId: DRIVER_ID, orderId: enRoutePickupOrder.id }),
+        ],
+      });
+    });
 
     await waitFor(async () => expect(await isTrackingRunning()).toBe(false));
     expect(useTrackingState.getState().orderNumber).toBeNull();

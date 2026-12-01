@@ -1,17 +1,29 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
+import { useQueueStore } from "@/offline/queue-store";
 import type { OrderWithPending } from "@/offline/pending";
-import { ORDERS_KEY, orderKey } from "@/orders/queries";
+import {
+  fetchOrder,
+  ORDERS_KEY,
+  OrderUnavailableError,
+  orderKey,
+} from "@/orders/queries";
 
-import { releaseDraft, usePodDraftStore, draftKeyOf } from "./draft-store";
+import {
+  draftKeyOf,
+  expireDraft,
+  releaseDraft,
+  usePodDraftStore,
+} from "./draft-store";
+import { enqueuePod } from "./enqueue-pod";
 import { podLocation } from "./pod-location";
 import { discardPodFiles, type PodOrder } from "./pod-files";
 import { sendPod } from "./send-pod";
 import type { PodPayload, SubmitOutcome } from "./types";
 
-export const RETRYABLE_MESSAGE =
-  "Could not send. Check your connection and try again.";
+export const NOT_SAVED_MESSAGE =
+  "The delivery could not be saved on this phone. Try again.";
 
 export const UNREADABLE_MESSAGE =
   "The photo or the signature could not be read from the phone. Go back and capture it again.";
@@ -41,6 +53,8 @@ type Options = {
   orderView: OrderWithPending;
   // Se avisa antes de borrar el borrador, para que la pantalla ya no lo pida.
   onDelivered: (orderNumber: string) => void;
+  // Lo mismo cuando el POD queda en la cola: los archivos siguen en el teléfono.
+  onQueued: (orderNumber: string) => void;
 };
 
 // El borrador listo para enviar: sin foto o firma no hay nada que mandar.
@@ -80,12 +94,39 @@ async function clearDraft(order: PodOrder): Promise<void> {
   releaseDraft(order);
 }
 
-// "Submit & Mark Delivered" con red: sube, registra y deja la orden entregada
-// en la caché. Un segundo toque mientras envía no hace nada.
+// Hay un cambio de estado de la orden en la cola: el POD va detrás de él, no
+// puede mandarse antes.
+function hasQueuedStatus(driverId: string, orderId: string): boolean {
+  return useQueueStore
+    .getState()
+    .actions.some(
+      (action) =>
+        action.kind === "order-status" &&
+        action.driverId === driverId &&
+        action.orderId === orderId,
+    );
+}
+
+// Un rechazo con red: si la orden ya no está en AT_DELIVERY (o ya no es del
+// conductor), el borrador deja de ser retomable y vence (FR-028). Si la orden
+// no se puede leer ahora, no se toca.
+async function expireIfOutOfDelivery(order: PodOrder): Promise<void> {
+  try {
+    const real = await fetchOrder(order.orderId);
+    if (real.status !== "AT_DELIVERY") expireDraft(order);
+  } catch (error) {
+    if (error instanceof OrderUnavailableError) expireDraft(order);
+  }
+}
+
+// "Submit & Mark Delivered": con red sube y registra; sin red, o si el envío
+// falla por la red o el servidor, el POD entra en la cola (regla 3). Un segundo
+// toque mientras envía no hace nada.
 export function useSubmitPod({
   order,
   orderView,
   onDelivered,
+  onQueued,
 }: Options): SubmitPod {
   const queryClient = useQueryClient();
   const isSending = useRef(false);
@@ -96,8 +137,33 @@ export function useSubmitPod({
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // El POD pasa a la cola con las claves que ya tenga; los archivos no se
+  // borran: son los del POD encolado.
+  function queue(position: PodPayload["location"]): SubmitOutcome {
+    const { kind: _kind, ...pod } = payloadOf(
+      order,
+      position,
+      uploadedKeys.current,
+    );
+    try {
+      enqueuePod(pod, order.driverId);
+    } catch (cause) {
+      console.error("The POD could not be queued", cause);
+      return { kind: "not-saved", message: NOT_SAVED_MESSAGE };
+    }
+    onQueued(orderView.orderNumber);
+    releaseDraft(order);
+    return { kind: "queued", orderNumber: orderView.orderNumber };
+  }
+
   async function run(): Promise<SubmitOutcome> {
     const position = await podLocation();
+    if (
+      !onlineManager.isOnline() ||
+      hasQueuedStatus(order.driverId, order.orderId)
+    ) {
+      return queue(position);
+    }
     const result = await sendPod(
       payloadOf(order, position, uploadedKeys.current),
       {
@@ -107,13 +173,15 @@ export function useSubmitPod({
       },
     );
     if (result.kind === "rejected") {
+      await expireIfOutOfDelivery(order);
       return {
         kind: "rejected",
         message: REJECTED_MESSAGES[result.status] ?? REJECTED_FALLBACK,
       };
     }
     if (result.kind === "retry") {
-      return { kind: "not-sent", message: RETRYABLE_MESSAGE };
+      uploadedKeys.current = result.keys;
+      return queue(position);
     }
     queryClient.setQueryData(orderKey(order.orderId), result.order);
     void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });

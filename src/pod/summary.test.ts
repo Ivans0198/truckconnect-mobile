@@ -16,6 +16,7 @@ function withPending(
     ...atDeliveryOrder,
     hasPendingSync: false,
     pendingSteps: [],
+    pendingDelivery: null,
     ...overrides,
   };
 }

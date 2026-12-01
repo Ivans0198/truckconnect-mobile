@@ -78,11 +78,11 @@ async function resolveRejection(
     real = await fetchOrder(action.orderId);
   } catch (error) {
     if (error instanceof OrderUnavailableError) {
-      return { kind: "rejected", notice: noticeFor(action, null) };
+      return { kind: "rejected", notice: noticeFor(action, null), order: null };
     }
     return { kind: "retry" };
   }
   queryClient.setQueryData(orderKey(action.orderId), real);
   if (isAtOrAfter(real.status, action.status)) return { kind: "done" };
-  return { kind: "rejected", notice: noticeFor(action, real) };
+  return { kind: "rejected", notice: noticeFor(action, real), order: real };
 }

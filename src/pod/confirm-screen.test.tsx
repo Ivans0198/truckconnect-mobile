@@ -14,6 +14,7 @@ import {
   podPhotoFile,
   podSignatureFile,
 } from "@/test/order-fixtures";
+import { useQueueStore } from "@/offline/queue-store";
 import { DRIVER_ID } from "@/test/queue-fixtures";
 import { apiUrl, POD_UPLOAD_URL, server } from "@/test/server";
 
@@ -45,7 +46,7 @@ const FOLDER = `file:///documents/pod/${DRIVER_ID}/${ORDER_ID}/`;
 const PHOTO = { ...podPhotoFile, uri: `${FOLDER}photo.jpg` };
 const SIGNATURE = { ...podSignatureFile, uri: `${FOLDER}signature.png` };
 const NOTES_MAX = 1000;
-const ERROR_RETRYABLE = "Could not send. Check your connection and try again.";
+const QUEUED = "Saved. It will sync when you're back online";
 
 let client: QueryClient;
 let registerCalls: number;
@@ -56,6 +57,7 @@ beforeEach(() => {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
+  useQueueStore.setState({ actions: [], notices: [] });
   registerCalls = 0;
   uploadUrlCalls = 0;
   files.set(PHOTO.uri, "photo-bytes");
@@ -88,6 +90,11 @@ beforeEach(() => {
     }),
   );
 });
+
+const queuedPods = () =>
+  useQueueStore
+    .getState()
+    .actions.flatMap((action) => (action.kind === "pod" ? [action] : []));
 
 const draftOf = () => usePodDraftStore.getState().drafts[draftKeyOf(ORDER)];
 
@@ -378,41 +385,33 @@ describe("submitting with a connection", () => {
     expect(mockDismissTo).toHaveBeenCalledWith("/");
   });
 
-  it("keeps the draft and says so when the failure can be retried", async () => {
+  it("queues the POD and says so when the failure can be retried", async () => {
     server.use(registerReturning(503));
     await renderStep();
 
     await submit();
 
-    expect(await screen.findByText(ERROR_RETRYABLE)).toBeOnTheScreen();
-    expect(draftOf()).toBeDefined();
+    expect(await screen.findByText(QUEUED)).toBeOnTheScreen();
+    expect(queuedPods()).toHaveLength(1);
+    expect(draftOf()).toBeUndefined();
     expect(files.has(SIGNATURE.uri)).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Submit & Mark Delivered" }),
-    ).toBeEnabled();
   });
 
-  it("does not upload again the files that already went up when the driver retries", async () => {
-    let attempt = 0;
-    server.use(
-      http.post(apiUrl("/orders/:id/pod"), () => {
-        attempt += 1;
-        return attempt === 1
-          ? HttpResponse.json({ message: "later" }, { status: 503 })
-          : HttpResponse.json({ ...atDeliveryOrder, status: "DELIVERED" });
-      }),
-    );
+  it("queues the POD with the keys already obtained, so the photo is not uploaded again", async () => {
+    server.use(registerReturning(503));
     await renderStep();
-    await submit();
-    await screen.findByText(ERROR_RETRYABLE);
 
     await submit();
 
-    await screen.findByText("Delivery complete");
+    await screen.findByText(QUEUED);
     expect(uploadUrlCalls).toBe(2);
+    expect(queuedPods()[0]?.keys).toEqual({
+      photo: "pod/photo-key",
+      signature: "pod/signature-key",
+    });
   });
 
-  it("keeps the draft and says so when there is no network", async () => {
+  it("queues the POD when the upload fails for lack of network", async () => {
     server.use(
       http.post(apiUrl("/orders/:id/pod/upload-url"), () =>
         HttpResponse.error(),
@@ -422,7 +421,7 @@ describe("submitting with a connection", () => {
 
     await submit();
 
-    expect(await screen.findByText(ERROR_RETRYABLE)).toBeOnTheScreen();
-    expect(draftOf()).toBeDefined();
+    expect(await screen.findByText(QUEUED)).toBeOnTheScreen();
+    expect(queuedPods()[0]?.keys).toEqual({ photo: null, signature: null });
   });
 });
