@@ -118,6 +118,9 @@ export const spacing = {
 // El conductor maneja: nada tocable por debajo de 60px, nada leído por debajo de 16.
 export const TOUCH_TARGET_MIN = 60;
 
+// Tope de la letra del sistema: a más de 130% las pantallas de 360px se rompen.
+export const MAX_FONT_SCALE = 1.3;
+
 export const fontFamily = {
   regular: "Inter_400Regular",
   medium: "Inter_500Medium",

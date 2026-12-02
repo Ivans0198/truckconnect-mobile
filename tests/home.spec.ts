@@ -11,11 +11,11 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { expectTargetsAtLeast60 } from "./support/ergonomics";
 
 const HOUR_MS = 3_600_000;
 // 9:00 AM en Melbourne del día fijo.
 const NINE_AM = Date.parse("2026-11-26T22:00:00.000Z");
-const MIN_TARGET = 60;
 // La query reintenta antes de rendirse: el error tarda en aparecer.
 const QUERY_RETRIES_MS = 30_000;
 
@@ -93,17 +93,6 @@ async function serveDay(
     }
     return route.fulfill(fulfillJson([]));
   });
-}
-
-async function expectTargetsAtLeast60(page: Page): Promise<void> {
-  const buttons = page.getByRole("button");
-  const count = await buttons.count();
-  for (let index = 0; index < count; index += 1) {
-    const box = await buttons.nth(index).boundingBox();
-    if (box === null) continue;
-    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET);
-    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET);
-  }
 }
 
 test.beforeEach(async ({ page }) => {
