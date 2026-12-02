@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { BackHandler, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useCurrentAccount } from "@/auth/use-current-account";
 import { FormButton } from "@/compliance/form-button";
 import { useInProgressOrders, useTodayOrders } from "@/orders/queries";
 import { ConfirmDialog } from "@/ui/confirm-dialog";
@@ -20,6 +21,7 @@ import {
   INCIDENT_REASON_OTHER_MAX,
   INCIDENT_TITLE_MAX,
 } from "./constants";
+import { discardDraft, useIncidentDraftStore } from "./draft-store";
 import { EvidenceSection } from "./evidence-section";
 import { FormSection } from "./form-section";
 import { OrderPicker } from "./order-picker";
@@ -38,16 +40,26 @@ const SENDING_TEXT = "Sending your report...";
 
 export function ReportIncidentScreen(): React.JSX.Element {
   const insets = useSafeAreaInsets();
-  const { orderId: orderIdParam } = useLocalSearchParams<{
+  const { orderId: orderIdParam, draft: draftParam } = useLocalSearchParams<{
     orderId?: string;
+    draft?: string;
   }>();
+  const driverId = useCurrentAccount().data?.id;
+  // El borrador rechazado se lee una vez, al abrir. Si ya no existe (se envió,
+  // se descartó o venció) o es de otra cuenta, el formulario abre vacío.
+  const [draft] = useState(() => {
+    if (draftParam === undefined) return null;
+    const found = useIncidentDraftStore.getState().drafts[draftParam];
+    return found !== undefined && found.driverId === driverId ? found : null;
+  });
+  const draftId = draft?.id;
   const today = useTodayOrders();
   const inProgress = useInProgressOrders();
-  const { submit, isSending } = useSubmitIncident();
+  const { submit, isSending } = useSubmitIncident(draftId);
 
   // La orden de la ruta, si no la orden en curso, si no ninguna.
   const defaultOrderId = orderIdParam ?? inProgress.data?.[0]?.id ?? null;
-  const state = useIncidentForm(defaultOrderId);
+  const state = useIncidentForm(defaultOrderId, draft);
   const { form } = state;
 
   const [showErrors, setShowErrors] = useState(false);
@@ -55,6 +67,13 @@ export function ReportIncidentScreen(): React.JSX.Element {
   const [failure, setFailure] = useState<string | null>(null);
   const [sentId, setSentId] = useState<string | null>(null);
   const [isQueued, setIsQueued] = useState(false);
+
+  // Mientras el borrador está abierto, la limpieza de vencidos no lo toca.
+  useEffect(() => {
+    if (draftId === undefined) return undefined;
+    useIncidentDraftStore.getState().setOpenDraft(draftId);
+    return () => useIncidentDraftStore.getState().setOpenDraft(null);
+  }, [draftId]);
 
   const validation = validateIncidentForm(form);
   const errors =
@@ -111,6 +130,22 @@ export function ReportIncidentScreen(): React.JSX.Element {
     }
   };
 
+  // Descartar un borrador rechazado lo borra con su evidencia; si el disco
+  // falla, el borrador queda a la vista para reintentar.
+  const discard = async (): Promise<void> => {
+    setIsConfirmingClose(false);
+    if (draftId !== undefined) {
+      try {
+        await discardDraft(draftId);
+      } catch (error) {
+        console.error("The rejected draft could not be deleted", error);
+        setFailure("The report could not be deleted. Try again.");
+        return;
+      }
+    }
+    router.back();
+  };
+
   const close = (): void => {
     // Ya registrado o en la cola: no hay nada que descartar.
     if (sentId !== null) router.replace(`/incidents/${sentId}`);
@@ -135,6 +170,15 @@ export function ReportIncidentScreen(): React.JSX.Element {
           </Text>
           <FormButton label="Close" isDisabled={isSending} onPress={close} />
         </View>
+
+        {draft !== null ? (
+          <View accessibilityRole="alert" style={styles.rejection}>
+            <Text style={styles.rejectionTitle}>Not sent</Text>
+            <Text style={styles.rejectionText}>
+              {`The office did not accept this report: ${draft.message} Fix it and send it again.`}
+            </Text>
+          </View>
+        ) : null}
 
         <TextField
           label="Title"
@@ -225,10 +269,7 @@ export function ReportIncidentScreen(): React.JSX.Element {
         message="What you wrote and attached will be lost."
         confirmLabel="Discard"
         cancelLabel="Keep editing"
-        onConfirm={() => {
-          setIsConfirmingClose(false);
-          router.back();
-        }}
+        onConfirm={() => void discard()}
         onCancel={() => setIsConfirmingClose(false)}
       />
     </View>
@@ -259,6 +300,22 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     backgroundColor: colors.background,
+  },
+  rejection: {
+    gap: spacing.xs,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: semantic.danger.background,
+  },
+  rejectionTitle: {
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.body,
+    color: semantic.danger.text,
+  },
+  rejectionText: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: semantic.danger.text,
   },
   failure: {
     padding: spacing.lg,

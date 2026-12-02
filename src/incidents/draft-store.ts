@@ -59,7 +59,18 @@ export async function discardDraft(id: string): Promise<void> {
   const draft = useIncidentDraftStore.getState().drafts[id];
   if (draft === undefined) return;
   await discardIncidentFiles({ driverId: draft.driverId, reportId: id });
+  settleDraft(id);
+}
+
+// El borrador ya no hace falta (se envió, se encoló o se descartó): sale con
+// su aviso. Sus archivos son asunto de quien lo llama.
+export function settleDraft(id: string): void {
   useIncidentDraftStore.getState().removeDraft(id);
+  useQueueStore
+    .getState()
+    .dismissNotice(
+      noticeKeyOf({ subject: "incident", draftId: id, message: "" }),
+    );
 }
 
 // Un reporte que sale de la cola sin registrarse vuelve a ser un borrador, con
@@ -103,11 +114,6 @@ export async function purgeExpiredIncidentDrafts(
   for (const draft of expired) {
     try {
       await discardDraft(draft.id);
-      useQueueStore
-        .getState()
-        .dismissNotice(
-          noticeKeyOf({ subject: "incident", draftId: draft.id, message: "" }),
-        );
     } catch (cause) {
       console.error("An expired incident draft could not be deleted", cause);
     }

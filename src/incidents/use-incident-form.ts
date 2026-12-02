@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-import type { EvidenceFile, IncidentForm, IncidentReason } from "./types";
+import type {
+  EvidenceFile,
+  IncidentForm,
+  IncidentReason,
+  RejectedIncidentDraft,
+} from "./types";
 
 export type IncidentFormState = {
   form: IncidentForm;
@@ -26,15 +31,24 @@ const EMPTY_FIELDS: Fields = {
   evidence: [],
 };
 
+function fieldsOf(draft: RejectedIncidentDraft | null): Fields {
+  if (draft === null) return EMPTY_FIELDS;
+  const { orderId: _orderId, ...form } = draft.form;
+  return { ...form, evidence: draft.evidence };
+}
+
 // Estado del formulario de un reporte. `defaultOrderId` es la orden que vale
 // mientras el conductor no elige otra: llega cuando carga la orden en curso.
+// Con un borrador rechazado el formulario abre con todo lo que tenía, también
+// su orden (o "No order"); `draft` solo se lee al montar.
 export function useIncidentForm(
   defaultOrderId: string | null,
+  draft: RejectedIncidentDraft | null = null,
 ): IncidentFormState {
-  const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
+  const [fields, setFields] = useState<Fields>(() => fieldsOf(draft));
   // undefined = el conductor no ha elegido; null = eligió "No order".
   const [chosenOrderId, setChosenOrderId] = useState<string | null | undefined>(
-    undefined,
+    () => draft?.form.orderId,
   );
 
   const update = (changes: Partial<Fields>): void =>

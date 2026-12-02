@@ -7,13 +7,18 @@ import {
   fontFamily,
   fontSize,
   radius,
+  semantic,
   spacing,
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
 import { INCIDENT_STATUS_LABELS, reasonTextOf, titleTextOf } from "./labels";
 import { StatusBadge } from "./status-badge";
-import type { Incident, PendingIncidentAction } from "./types";
+import type {
+  Incident,
+  PendingIncidentAction,
+  RejectedIncidentDraft,
+} from "./types";
 
 type IncidentRowProps = {
   incident: Incident;
@@ -79,7 +84,62 @@ export function PendingIncidentRow({
   );
 }
 
+// Un reporte que el back rechazó: vuelve a ser borrador y abre el formulario.
+// Dice cuánto falta para que se borre.
+export function NotSentIncidentRow({
+  draft,
+  deletionText,
+  isUrgent,
+  onPress,
+}: {
+  draft: RejectedIncidentDraft;
+  deletionText: string;
+  isUrgent: boolean;
+  onPress: (id: string) => void;
+}): React.JSX.Element {
+  const title = draft.form.title;
+  const reason = reasonTextOf({
+    reason: draft.form.reason ?? "OTHER",
+    reasonOther: draft.form.reasonOther === "" ? null : draft.form.reasonOther,
+  });
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${reason}, Not sent, ${deletionText}`}
+      onPress={() => onPress(draft.id)}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.reason}>{reason}</Text>
+      <View style={styles.footer}>
+        <Text style={[styles.date, isUrgent && styles.urgent]}>
+          {deletionText}
+        </Text>
+        <View style={[styles.notSent, styles.badgeEnd]}>
+          <Text style={styles.notSentText}>Not sent</Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  notSent: {
+    alignSelf: "flex-start",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: semantic.danger.accent,
+    backgroundColor: semantic.danger.background,
+  },
+  urgent: { fontFamily: fontFamily.semibold, color: semantic.danger.text },
+  notSentText: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: semantic.danger.text,
+  },
   row: {
     minHeight: TOUCH_TARGET_MIN,
     gap: spacing.xs,

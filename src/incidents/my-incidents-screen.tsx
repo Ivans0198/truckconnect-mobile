@@ -25,9 +25,15 @@ import {
 
 import { useQueueStore } from "@/offline/queue-store";
 
-import { IncidentRow, PendingIncidentRow } from "./incident-row";
+import { useIncidentDraftStore } from "./draft-store";
+import { IncidentNotices } from "./incident-notice";
+import {
+  IncidentRow,
+  NotSentIncidentRow,
+  PendingIncidentRow,
+} from "./incident-row";
 import { useMyIncidents } from "./list-query";
-import { pendingRowsOf } from "./local-rows";
+import { notSentRowsOf, pendingRowsOf } from "./local-rows";
 import type { Incident, LocalIncidentRow } from "./types";
 
 const LOAD_ERROR = "Could not load your reports. Check your connection.";
@@ -44,9 +50,16 @@ export function MyIncidentsScreen(): React.JSX.Element {
   const list = useMyIncidents();
   const driverId = useCurrentAccount().data?.id;
   const actions = useQueueStore((state) => state.actions);
+  const drafts = useIncidentDraftStore((state) => state.drafts);
+  // Los días que faltan se cuentan desde que se abre la pantalla.
+  const [now] = useState(Date.now);
+  // Los rechazados van primero: son los que vencen.
   const pending = useMemo(
-    () => pendingRowsOf(actions, driverId),
-    [actions, driverId],
+    () => [
+      ...notSentRowsOf(drafts, driverId, now),
+      ...pendingRowsOf(actions, driverId),
+    ],
+    [actions, drafts, driverId, now],
   );
   const [isPulling, setIsPulling] = useState(false);
 
@@ -62,6 +75,11 @@ export function MyIncidentsScreen(): React.JSX.Element {
 
   const openDetail = useCallback(
     (id: string) => router.push(`/incidents/${id}`),
+    [router],
+  );
+
+  const openDraft = useCallback(
+    (id: string) => router.push(`/incidents/new?draft=${id}`),
     [router],
   );
 
@@ -104,9 +122,10 @@ export function MyIncidentsScreen(): React.JSX.Element {
           My incidents
         </Text>
       </View>
+      <IncidentNotices style={styles.notices} onOpen={openDraft} />
       {list.isError && !list.data ? (
         <View style={styles.padded}>
-          <PendingRows rows={pending} />
+          <PendingRows rows={pending} onOpenDraft={openDraft} />
           <SectionError message={LOAD_ERROR} onRetry={() => void refetch()} />
         </View>
       ) : !list.data ? (
@@ -114,7 +133,7 @@ export function MyIncidentsScreen(): React.JSX.Element {
           accessibilityLabel="Loading your reports"
           style={[styles.padded, styles.skeleton]}
         >
-          <PendingRows rows={pending} />
+          <PendingRows rows={pending} onOpenDraft={openDraft} />
           {SKELETON_ROWS.map((row) => (
             <View key={row} style={styles.skeletonRow} />
           ))}
@@ -128,7 +147,9 @@ export function MyIncidentsScreen(): React.JSX.Element {
             <IncidentRow incident={item} onPress={openDetail} />
           )}
           contentContainerStyle={styles.listContent}
-          ListHeaderComponent={<PendingRows rows={pending} />}
+          ListHeaderComponent={
+            <PendingRows rows={pending} onOpenDraft={openDraft} />
+          }
           ItemSeparatorComponent={Separator}
           ListFooterComponent={
             list.isFetchingNextPage ? (
@@ -173,8 +194,10 @@ export function MyIncidentsScreen(): React.JSX.Element {
 // Los reportes en la cola, arriba de los del back.
 function PendingRows({
   rows,
+  onOpenDraft,
 }: {
   rows: LocalIncidentRow[];
+  onOpenDraft: (id: string) => void;
 }): React.JSX.Element | null {
   if (rows.length === 0) return null;
   return (
@@ -182,7 +205,15 @@ function PendingRows({
       {rows.map((row) =>
         row.kind === "pending" ? (
           <PendingIncidentRow key={row.action.id} action={row.action} />
-        ) : null,
+        ) : (
+          <NotSentIncidentRow
+            key={row.draft.id}
+            draft={row.draft}
+            deletionText={row.deletionText}
+            isUrgent={row.isUrgent}
+            onPress={onOpenDraft}
+          />
+        ),
       )}
     </View>
   );
@@ -235,6 +266,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.title,
     color: colors.text,
   },
+  notices: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   padded: { padding: spacing.xl },
   listContent: { flexGrow: 1, padding: spacing.xl },
   pendingRows: { gap: spacing.md, marginBottom: spacing.md },

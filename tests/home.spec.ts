@@ -132,6 +132,70 @@ for (const vp of viewports) {
       await expectTargetsAtLeast60(page);
     });
 
+    test("notice of a report the back rejected, above Report incident", async ({
+      page,
+    }) => {
+      await serveDay(page, "working");
+      await serveOrders(page, threeOrders);
+      // A report waiting in the queue; the back refuses it, so it comes back as
+      // a draft with its notice.
+      await page.addInitScript(
+        ({ key, value }) => localStorage.setItem(key, value),
+        {
+          key: "offline-queue.json",
+          value: JSON.stringify({
+            state: {
+              actions: [
+                {
+                  id: "queued-1",
+                  kind: "incident",
+                  driverId: driverAccount.id,
+                  createdAt: "2026-11-27T01:20:00.000Z",
+                  attempts: 0,
+                  orderId: null,
+                  body: {
+                    title: "Gate locked at Braeside",
+                    reason: "SITE_ACCESS_DENIED",
+                    description: "Nobody answering at the gate.",
+                  },
+                  files: [],
+                },
+              ],
+            },
+            version: 0,
+          }),
+        },
+      );
+      await page.route("**/incidents", (route) =>
+        route.request().method() === "POST"
+          ? route.fulfill(
+              fulfillJson(
+                {
+                  statusCode: 403,
+                  message: "The order is no longer yours.",
+                  error: "Forbidden",
+                },
+                403,
+              ),
+            )
+          : route.fallback(),
+      );
+      await signInAsDriver(page);
+
+      await expect(page.getByText(/was not accepted/)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Open report" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `home-rejected-report-${vp.name}.png`,
+        {
+          fullPage: false,
+        },
+      );
+      await expectNoAxeViolations(page);
+    });
+
     test("no orders, with Start Day", async ({ page }) => {
       await serveDay(page, "off_duty");
       await serveOrders(page, []);

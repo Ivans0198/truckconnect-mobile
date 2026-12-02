@@ -19,9 +19,11 @@ import {
   ordersPage,
   yesterdayInProgressOrder,
 } from "@/test/order-fixtures";
+import { renderedTexts } from "@/test/tree-order";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
-import { enqueue } from "@/offline/queue-store";
+import { enqueue, useQueueStore } from "@/offline/queue-store";
+import { rejectedDraft, seedDrafts } from "@/test/incident-draft-fixtures";
 import { driverAccountFixture } from "@/test/auth-fixtures";
 import { fontSize } from "@/theme/tokens";
 
@@ -595,5 +597,59 @@ describe("HomeScreen: the Report incident button", () => {
       name: "Report incident",
     });
     expect(StyleSheet.flatten(reportButton.props.style).minHeight).toBe(60);
+  });
+});
+
+describe("HomeScreen: notices of a rejected report", () => {
+  beforeEach(() => {
+    useQueueStore.setState({ actions: [], notices: [] });
+    seedDrafts(rejectedDraft("r1", 15));
+  });
+
+  it("shows the incident notice above Report incident and never an order notice", async () => {
+    serveDay("working");
+    serveOrders([enRoutePickupOrder]);
+    useQueueStore.getState().addNotice({
+      subject: "incident",
+      draftId: "r1",
+      message: "Your report was not accepted: bad order.",
+    });
+    useQueueStore.getState().addNotice({
+      subject: "order",
+      orderId: enRoutePickupOrder.id,
+      orderNumber: "TC-1",
+      message: "The back refused the step.",
+    });
+
+    await renderWithQuery(<HomeScreen />);
+
+    const notice = await screen.findByText(
+      "Your report was not accepted: bad order.",
+    );
+    const report = screen.getByRole("button", { name: "Report incident" });
+    const texts = renderedTexts();
+    expect(
+      texts.findIndex((text) => text.startsWith("Your report was not")),
+    ).toBeLessThan(texts.indexOf("Report incident"));
+    expect(notice).toBeOnTheScreen();
+    expect(report).toBeOnTheScreen();
+    expect(
+      screen.queryByText("The back refused the step."),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("opens the draft from Open report", async () => {
+    serveDay("working");
+    serveOrders([enRoutePickupOrder]);
+    useQueueStore.getState().addNotice({
+      subject: "incident",
+      draftId: "r1",
+      message: "Your report was not accepted: bad order.",
+    });
+
+    await renderWithQuery(<HomeScreen />);
+    fireEvent.press(await screen.findByRole("button", { name: "Open report" }));
+
+    expect(mockPush).toHaveBeenCalledWith("/incidents/new?draft=r1");
   });
 });

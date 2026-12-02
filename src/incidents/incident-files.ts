@@ -33,17 +33,37 @@ async function withPath<T>(uri: string, action: () => Promise<T> | T) {
 }
 
 // Copia la evidencia a la carpeta del reporte, fuera de la caché que el
-// sistema puede vaciar (research R5). Los originales no se tocan.
+// sistema puede vaciar (research R5). Los originales no se tocan. Un archivo
+// que ya está en la carpeta (un borrador rechazado que se reenvía) se queda
+// donde está, y los nuevos toman un nombre que no pisa a ninguno.
 export async function copyEvidence(
   report: IncidentReport,
   files: EvidenceFile[],
 ): Promise<QueuedEvidence[]> {
   const folder = folderOf(report);
+  const isKept = (file: EvidenceFile): boolean =>
+    file.uri.startsWith(folder.uri);
+  const taken = new Set(
+    files
+      .filter(isKept)
+      .map((file) => file.uri.slice(folder.uri.length).split(".")[0]),
+  );
+  let counter = 0;
+  const nextBaseName = (): string => {
+    do counter += 1;
+    while (taken.has(String(counter)));
+    taken.add(String(counter));
+    return String(counter);
+  };
   const copies: QueuedEvidence[] = [];
-  for (const [index, file] of files.entries()) {
+  for (const file of files) {
+    if (isKept(file)) {
+      copies.push({ ...file, fileKey: null });
+      continue;
+    }
     const destination = new File(
       folder,
-      `${index + 1}.${EXTENSIONS[file.mimeType]}`,
+      `${nextBaseName()}.${EXTENSIONS[file.mimeType]}`,
     );
     await withPath(destination.uri, async () => {
       if (!folder.exists) folder.create({ intermediates: true });

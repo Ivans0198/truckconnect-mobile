@@ -68,5 +68,11 @@ export type RejectedIncidentDraft = {
 export type PendingIncidentAction = Extract<QueuedAction, { kind: "incident" }>;
 
 export type LocalIncidentRow =
-  | { kind: "not-sent"; draft: RejectedIncidentDraft; deletionText: string }
+  | {
+      kind: "not-sent";
+      draft: RejectedIncidentDraft;
+      deletionText: string;
+      // Queda un día o menos.
+      isUrgent: boolean;
+    }
   | { kind: "pending"; action: PendingIncidentAction };

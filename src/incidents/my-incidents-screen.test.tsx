@@ -8,7 +8,13 @@ import {
   redactedIncident,
 } from "@/test/incident-fixtures";
 import { useQueueStore } from "@/offline/queue-store";
+import {
+  DRAFT_NOW,
+  rejectedDraft,
+  seedDrafts,
+} from "@/test/incident-draft-fixtures";
 import { DRIVER_ID } from "@/test/queue-fixtures";
+import { renderedTexts } from "@/test/tree-order";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 
@@ -321,5 +327,89 @@ describe("MyIncidentsScreen: reports waiting in the queue", () => {
     expect(within(row).getByText("Open")).toBeOnTheScreen();
     expect(screen.queryByText("Pending sync")).not.toBeOnTheScreen();
     expect(screen.getAllByText("Saved offline")).toHaveLength(1);
+  });
+});
+
+describe("MyIncidentsScreen: reports the back rejected", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ advanceTimers: true, now: DRAFT_NOW });
+  });
+  afterEach(() => jest.useRealTimers());
+
+  function queue(id: string, title: string) {
+    return enqueueIncident(
+      {
+        orderId: null,
+        body: { title, reason: "VEHICLE_BREAKDOWN", description: "d" },
+        files: [],
+      },
+      { driverId: DRIVER_ID, id },
+    );
+  }
+
+  it("shows the notice on top, with Open report", async () => {
+    serveItems([]);
+    seedDrafts(rejectedDraft("r1", 12));
+    useQueueStore.getState().addNotice({
+      subject: "incident",
+      draftId: "r1",
+      message: "Your report was not accepted: bad order.",
+    });
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(
+      await screen.findByText("Your report was not accepted: bad order."),
+    ).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: "Open report" }));
+    expect(mockPush).toHaveBeenCalledWith("/incidents/new?draft=r1");
+  });
+
+  it("lists the Not sent rows first, with the days left", async () => {
+    serveItems([incident({ id: "a", title: "Of the back" })]);
+    seedDrafts(
+      rejectedDraft("twelve", 12),
+      rejectedDraft("one", 1, {
+        form: { ...rejectedDraft("one", 1).form, title: "One day" },
+      }),
+      rejectedDraft("today", 0, {
+        form: { ...rejectedDraft("today", 0).form, title: "Today" },
+      }),
+    );
+    queue("q1", "Saved offline");
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(await screen.findByText("Deleted in 12 days")).toBeOnTheScreen();
+    expect(screen.getByText("Deleted in 1 day")).toBeOnTheScreen();
+    expect(screen.getByText("Deleted today")).toBeOnTheScreen();
+    expect(screen.getAllByText("Not sent")).toHaveLength(3);
+    const texts = renderedTexts();
+    expect(texts.indexOf("Deleted in 12 days")).toBeLessThan(
+      texts.indexOf("Pending sync"),
+    );
+    expect(texts.indexOf("Pending sync")).toBeLessThan(
+      texts.indexOf("Of the back"),
+    );
+    expect(screen.queryByText("No incidents yet")).not.toBeOnTheScreen();
+  });
+
+  it("opens the form with the draft when a Not sent row is tapped", async () => {
+    serveItems([]);
+    seedDrafts(rejectedDraft("r1", 12));
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    fireEvent.press(
+      await screen.findByRole("button", { name: /Report r1.*Not sent/ }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith("/incidents/new?draft=r1");
+  });
+
+  it("hides the drafts of another driver", async () => {
+    serveItems([]);
+    seedDrafts(rejectedDraft("r1", 12, { driverId: "another-driver" }));
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(await screen.findByText("No incidents yet")).toBeOnTheScreen();
+    expect(screen.queryByText("Not sent")).not.toBeOnTheScreen();
   });
 });

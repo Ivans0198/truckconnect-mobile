@@ -543,5 +543,78 @@ for (const vp of viewports) {
       });
       await expectNoAxeViolations(page);
     });
+
+    test("opens a report the back rejected with its fields and the reason", async ({
+      page,
+    }) => {
+      await serveBackend(page);
+      // My incidents lists an empty page: the form is what this test is about.
+      await page.route("**/incidents?**", (route) =>
+        route.request().resourceType() === "document"
+          ? route.fallback()
+          : route.fulfill(
+              fulfillJson({
+                items: [],
+                total: 0,
+                page: 1,
+                limit: 20,
+                totalPages: 1,
+              }),
+            ),
+      );
+      await page.addInitScript(
+        ({ key, value }) => localStorage.setItem(key, value),
+        {
+          key: "incident-drafts.json",
+          value: JSON.stringify({
+            state: {
+              drafts: {
+                "rejected-1": {
+                  id: "rejected-1",
+                  driverId: driverAccount.id,
+                  form: {
+                    title: "Gate locked at Braeside",
+                    reason: "SITE_ACCESS_DENIED",
+                    reasonOther: "",
+                    description:
+                      "Nobody answering at the gate after 20 minutes.",
+                    orderId: null,
+                  },
+                  evidence: [],
+                  rejectedAt: "2026-11-26T01:35:00.000Z",
+                  expiresAt: "2026-12-11T01:35:00.000Z",
+                  message: "The order is no longer yours.",
+                },
+              },
+            },
+            version: 0,
+          }),
+        },
+      );
+      await signInAsDriver(page);
+      await page.getByRole("tab", { name: /Profile/ }).click();
+      const row = page.getByRole("button", { name: "My incidents" });
+      await row.scrollIntoViewIfNeeded();
+      await row.click();
+      await page
+        .getByRole("button", { name: /Gate locked at Braeside/ })
+        .click();
+
+      await expect(
+        page.getByRole("heading", { name: "Report incident" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(/The order is no longer yours/),
+      ).toBeVisible();
+      await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+        "Gate locked at Braeside",
+      );
+      await expectFullPageScreenshot(
+        page,
+        `incident-from-rejected-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectNoAxeViolations(page);
+    });
   });
 }
