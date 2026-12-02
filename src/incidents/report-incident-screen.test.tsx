@@ -25,13 +25,21 @@ import {
 } from "@tanstack/react-query";
 
 import { useQueueStore } from "@/offline/queue-store";
+import { directories, files } from "@/test/file-system-double";
+import { rejectedDraft, seedDrafts } from "@/test/incident-draft-fixtures";
+import { DRIVER_ID } from "@/test/queue-fixtures";
+
+import {
+  purgeExpiredIncidentDrafts,
+  useIncidentDraftStore,
+} from "./draft-store";
 
 import { INCIDENT_REASON_LABELS } from "./labels";
 import { ReportIncidentScreen, SENT_NOTICE_MS } from "./report-incident-screen";
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-let mockParams: { orderId?: string } = {};
+let mockParams: { orderId?: string; draft?: string } = {};
 jest.mock("expo-router", () => ({
   router: {
     back: (...args: unknown[]) => mockBack(...args),
@@ -87,6 +95,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   onlineManager.setOnline(true);
   useQueueStore.setState({ actions: [], notices: [] });
+  useIncidentDraftStore.setState({ drafts: {}, openDraftId: null });
   mockParams = {};
   registered = [];
   serveOrders({ today: [] });
@@ -544,5 +553,181 @@ describe("ReportIncidentScreen: sending", () => {
 
     expect(mockReplace).toHaveBeenCalledWith("/incidents/inc-new");
     expect(screen.queryByText("Discard this report?")).not.toBeOnTheScreen();
+  });
+});
+
+describe("ReportIncidentScreen: a draft the back rejected", () => {
+  const FOLDER = `file:///documents/incidents/${DRIVER_ID}/r1/`;
+  const PHOTO_URI = `${FOLDER}1.jpg`;
+
+  function seedRejected(): void {
+    directories.add(FOLDER);
+    files.set(PHOTO_URI, "photo-bytes");
+    seedDrafts(
+      rejectedDraft("r1", 12, {
+        form: {
+          title: "Gate locked at Braeside",
+          reason: "SITE_ACCESS_DENIED",
+          reasonOther: "",
+          description: VALID_DESCRIPTION,
+          orderId: null,
+        },
+        evidence: [
+          {
+            uri: PHOTO_URI,
+            name: "gate.jpg",
+            mimeType: "image/jpeg",
+            sizeBytes: 11,
+          },
+        ],
+        message: "The order is no longer yours.",
+      }),
+    );
+    mockParams = { draft: "r1" };
+  }
+
+  it("opens with the fields, the evidence and the reason of the rejection", async () => {
+    seedRejected();
+    await renderScreen();
+
+    expect(screen.getByLabelText("Title")).toHaveProp(
+      "value",
+      "Gate locked at Braeside",
+    );
+    expect(screen.getByLabelText("Description")).toHaveProp(
+      "value",
+      VALID_DESCRIPTION,
+    );
+    expect(screen.getByText("Site access denied")).toBeOnTheScreen();
+    expect(screen.getByText("1 of 5")).toBeOnTheScreen();
+    expect(
+      screen.getByText(/The order is no longer yours\./),
+    ).toBeOnTheScreen();
+  });
+
+  it("marks the draft as open and unmarks it when the form closes", async () => {
+    seedRejected();
+    await renderScreen();
+
+    expect(useIncidentDraftStore.getState().openDraftId).toBe("r1");
+    await act(async () => screen.unmount());
+
+    expect(useIncidentDraftStore.getState().openDraftId).toBeNull();
+  });
+
+  it("is not purged while it is open, even past its deadline", async () => {
+    seedRejected();
+    await renderScreen();
+
+    await purgeExpiredIncidentDrafts(Date.now() + 365 * 86_400_000, {
+      keep: useIncidentDraftStore.getState().openDraftId,
+    });
+
+    expect(useIncidentDraftStore.getState().drafts.r1).toBeDefined();
+    expect(files.has(PHOTO_URI)).toBe(true);
+  });
+
+  it("sends it again, registers the evidence it already had and removes the draft", async () => {
+    seedRejected();
+    server.use(
+      http.post(apiUrl("/incidents/upload-url"), () =>
+        HttpResponse.json(
+          {
+            uploadUrl: "https://uploads.test/f",
+            fileKey: "incidents/k1",
+            expiresInSeconds: 900,
+          },
+          { status: 201 },
+        ),
+      ),
+      http.put("https://uploads.test/f", () => new HttpResponse(null)),
+    );
+    await renderScreen();
+
+    await fireEvent.press(button("Submit report"));
+
+    await screen.findByText("Report sent. The office has been notified");
+    expect(registered).toHaveLength(1);
+    expect(registered[0]).toMatchObject({
+      title: "Gate locked at Braeside",
+      evidence: [expect.objectContaining({ fileKey: "incidents/k1" })],
+    });
+    expect(useIncidentDraftStore.getState().drafts.r1).toBeUndefined();
+    expect(directories.has(FOLDER)).toBe(false);
+  });
+
+  it("keeps the draft and its folder when the back rejects it again", async () => {
+    seedRejected();
+    server.use(
+      http.post(apiUrl("/incidents/upload-url"), () =>
+        HttpResponse.json(
+          {
+            uploadUrl: "https://uploads.test/f",
+            fileKey: "incidents/k1",
+            expiresInSeconds: 900,
+          },
+          { status: 201 },
+        ),
+      ),
+      http.put("https://uploads.test/f", () => new HttpResponse(null)),
+      http.post(apiUrl("/incidents"), () =>
+        HttpResponse.json(
+          { statusCode: 400, message: "Still wrong", error: "Bad Request" },
+          { status: 400 },
+        ),
+      ),
+    );
+    await renderScreen();
+
+    await fireEvent.press(button("Submit report"));
+
+    expect(await screen.findByText(/Still wrong/)).toBeOnTheScreen();
+    expect(useIncidentDraftStore.getState().drafts.r1).toBeDefined();
+    expect(files.has(PHOTO_URI)).toBe(true);
+  });
+
+  it("queues it reusing its id and folder, and removes the draft", async () => {
+    seedRejected();
+    onlineManager.setOnline(false);
+    await renderScreen();
+
+    await fireEvent.press(button("Submit report"));
+
+    expect(await screen.findByText(QUEUED_TEXT)).toBeOnTheScreen();
+    const [action] = useQueueStore.getState().actions;
+    expect(action).toMatchObject({ kind: "incident", id: "r1" });
+    expect(action?.kind === "incident" && action.files[0]?.uri).toBe(PHOTO_URI);
+    expect(useIncidentDraftStore.getState().drafts.r1).toBeUndefined();
+    expect(files.has(PHOTO_URI)).toBe(true);
+  });
+
+  it("deletes the draft with its folder from Discard this report?", async () => {
+    seedRejected();
+    useQueueStore.getState().addNotice({
+      subject: "incident",
+      draftId: "r1",
+      message: "x",
+    });
+    await renderScreen();
+
+    await fireEvent.press(button("Close"));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Discard" }),
+    );
+
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(useIncidentDraftStore.getState().drafts.r1).toBeUndefined();
+    expect(directories.has(FOLDER)).toBe(false);
+    expect(files.has(PHOTO_URI)).toBe(false);
+    expect(useQueueStore.getState().notices).toEqual([]);
+  });
+
+  it("opens an empty form when the draft no longer exists", async () => {
+    mockParams = { draft: "gone" };
+    await renderScreen();
+
+    expect(screen.getByLabelText("Title")).toHaveProp("value", "");
+    expect(screen.queryByText(/not accepted/i)).not.toBeOnTheScreen();
+    expect(useIncidentDraftStore.getState().openDraftId).toBeNull();
   });
 });

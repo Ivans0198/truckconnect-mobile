@@ -14,6 +14,7 @@ import { ComplianceBanner } from "@/compliance/compliance-banner";
 import { useFatigueStatus } from "@/fatigue/queries";
 import { formatMelbourneLongDate } from "@/format/time";
 import { HomeHeader } from "@/home/home-header";
+import { IncidentNotices } from "@/incidents/incident-notice";
 import { ReportIncidentButton } from "@/incidents/report-incident-button";
 import { usePendingActions } from "@/offline/queue-store";
 import {
@@ -99,6 +100,10 @@ export function HomeScreen(): React.JSX.Element {
       <View style={styles.banner}>
         <ComplianceBanner />
       </View>
+      <IncidentNotices
+        style={styles.notices}
+        onOpen={(draftId) => router.push(`/incidents/new?draft=${draftId}`)}
+      />
       <View style={styles.reportButton}>
         <ReportIncidentButton />
       </View>
@@ -204,6 +209,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingBottom: spacing.xl },
   header: { gap: spacing.sm },
   banner: { paddingHorizontal: spacing.xl },
+  notices: { paddingHorizontal: spacing.xl },
   reportButton: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
   body: { gap: spacing.md, paddingHorizontal: spacing.xl },
   dateBlock: { gap: spacing.xs },

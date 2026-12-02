@@ -8,6 +8,7 @@ import {
   discardIncidentFiles,
   type IncidentReport,
 } from "./incident-files";
+import { settleDraft } from "./draft-store";
 import { enqueueIncident } from "./enqueue-incident";
 import { INCIDENTS_KEY } from "./query-keys";
 import { sendIncident } from "./send-incident";
@@ -47,10 +48,13 @@ type Submitter = {
   isSending: boolean;
 };
 
+// Con `draftId` se reenvía un borrador que el back rechazó: el reporte conserva
+// su id y su carpeta, y el borrador solo se va si el reporte se registra o
+// queda en la cola. Un rechazo o un fallo lo dejan como estaba.
 // Con red envía directo; sin red, o con un fallo temporal, el reporte entra en
 // la cola de E2 con su evidencia en el teléfono (research R4, regla 3). Un
 // rechazo no toca lo que el conductor cargó: el formulario sigue siendo suyo.
-export function useSubmitIncident(): Submitter {
+export function useSubmitIncident(draftId?: string): Submitter {
   const queryClient = useQueryClient();
   const driverId = useCurrentAccount().data?.id;
   const inFlight = useRef(false);
@@ -64,9 +68,11 @@ export function useSubmitIncident(): Submitter {
       }
       inFlight.current = true;
       setIsSending(true);
-      const report = { driverId, reportId: newReportId() };
+      const report = { driverId, reportId: draftId ?? newReportId() };
       // La carpeta sigue en el teléfono solo si el reporte quedó en la cola.
       let isQueued = false;
+      // La carpeta de un borrador se queda hasta que el reporte se registre.
+      let keepsFolder = draftId !== undefined;
       try {
         const copies = await copyEvidence(report, [...evidence]);
         const queue = (files: QueuedEvidence[]): SubmitIncidentOutcome => {
@@ -75,12 +81,15 @@ export function useSubmitIncident(): Submitter {
             { driverId, id: report.reportId },
           );
           isQueued = true;
+          if (draftId !== undefined) settleDraft(draftId);
           return { kind: "queued" };
         };
         if (!onlineManager.isOnline()) return queue(copies);
         const result = await sendIncident({ body, files: copies });
         switch (result.kind) {
           case "done":
+            keepsFolder = false;
+            if (draftId !== undefined) settleDraft(draftId);
             await queryClient.invalidateQueries({ queryKey: INCIDENTS_KEY });
             return { kind: "sent", incidentId: result.incident.id };
           case "rejected":
@@ -92,12 +101,12 @@ export function useSubmitIncident(): Submitter {
         console.error("The incident could not be sent", error);
         return { kind: "not-saved", message: NOT_SAVED_MESSAGE };
       } finally {
-        if (!isQueued) await cleanUp(report);
+        if (!isQueued && !keepsFolder) await cleanUp(report);
         inFlight.current = false;
         setIsSending(false);
       }
     },
-    [driverId, queryClient],
+    [driverId, draftId, queryClient],
   );
 
   return { submit, isSending };
