@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { BackHandler, ScrollView, StyleSheet, Text, View } from "react-native";
+import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCurrentAccount } from "@/auth/use-current-account";

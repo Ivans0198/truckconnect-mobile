@@ -5,9 +5,9 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/ui/text";
 
 import { SectionError } from "@/fatigue/section-error";
 import { useNow } from "@/fatigue/use-now";

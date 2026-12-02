@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FormButton } from "@/compliance/form-button";

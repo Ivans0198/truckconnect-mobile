@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 
 import { NotificationBell } from "@/notifications/notification-bell";
 import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";

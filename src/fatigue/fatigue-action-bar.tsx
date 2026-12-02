@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 import Svg, { Path } from "react-native-svg";
 
 import { ConfirmDialog } from "@/ui/confirm-dialog";

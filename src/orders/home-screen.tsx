@@ -5,9 +5,9 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/ui/text";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { ComplianceBanner } from "@/compliance/compliance-banner";

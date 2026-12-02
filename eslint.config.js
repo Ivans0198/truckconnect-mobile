@@ -56,4 +56,25 @@ module.exports = defineConfig([
     files: ["**/*.ts", "**/*.tsx"],
     rules: { "@typescript-eslint/no-explicit-any": "error" },
   },
+  {
+    // El tope de letra del 130% vive en @/ui/text: importar Text o TextInput
+    // de react-native se lo salta.
+    files: ["**/*.ts", "**/*.tsx"],
+    ignores: ["src/ui/text.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react-native",
+              importNames: ["Text", "TextInput"],
+              message:
+                "Importa Text y TextInput de @/ui/text: ahí está el tope de letra del 130%.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

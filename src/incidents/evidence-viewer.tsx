@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 import * as Linking from "expo-linking";
 
 import {

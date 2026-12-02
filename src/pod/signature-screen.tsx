@@ -1,14 +1,7 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type Svg from "react-native-svg";
 

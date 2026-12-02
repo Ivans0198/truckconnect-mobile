@@ -1,4 +1,5 @@
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 
 import { FormButton } from "@/compliance/form-button";
 import { cameraColors, fontFamily, fontSize, spacing } from "@/theme/tokens";
