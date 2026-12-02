@@ -107,8 +107,8 @@ describe("signIn", () => {
     [400, "invalidCredentials"],
     [401, "invalidCredentials"],
     [429, "rateLimited"],
-    [500, "unreachable"],
-    [503, "unreachable"],
+    [500, "server"],
+    [503, "server"],
   ])("maps a %i from the login to %s", async (status, error) => {
     server.use(
       http.post(apiUrl("/auth/login"), () =>
@@ -123,21 +123,35 @@ describe("signIn", () => {
     expect(getSession()).toEqual({ status: "signedOut", reason: null });
   });
 
-  it("maps a network failure on the login to unreachable", async () => {
+  it("maps a network failure on the login to offline", async () => {
     server.use(http.post(apiUrl("/auth/login"), () => HttpResponse.error()));
 
     expect(await signIn(credentials)).toEqual({
       kind: "error",
-      error: "unreachable",
+      error: "offline",
     });
   });
 
-  it("maps a failing /auth/me to unreachable and stores nothing", async () => {
+  it("maps a network failure on /auth/me to offline and stores nothing", async () => {
     server.use(http.get(apiUrl("/auth/me"), () => HttpResponse.error()));
 
     expect(await signIn(credentials)).toEqual({
       kind: "error",
-      error: "unreachable",
+      error: "offline",
+    });
+    expect(await readStoredTokens()).toBeNull();
+  });
+
+  it("maps a 500 on /auth/me to server and stores nothing", async () => {
+    server.use(
+      http.get(apiUrl("/auth/me"), () =>
+        HttpResponse.json({ message: "no" }, { status: 500 }),
+      ),
+    );
+
+    expect(await signIn(credentials)).toEqual({
+      kind: "error",
+      error: "server",
     });
     expect(await readStoredTokens()).toBeNull();
   });

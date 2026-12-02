@@ -5,7 +5,7 @@ import { saveAccount, saveTokens } from "./token-storage";
 import type { Account, AuthTokens } from "./types";
 
 export type SignInError =
-  "invalidCredentials" | "rateLimited" | "unreachable" | "notDriver";
+  "invalidCredentials" | "rateLimited" | "offline" | "server" | "notDriver";
 
 export type SignInResult =
   { kind: "signedIn" } | { kind: "error"; error: SignInError };
@@ -25,7 +25,7 @@ function errorForStatus(status: number): SignInError {
     return "invalidCredentials";
   }
   if (status === HTTP_TOO_MANY_REQUESTS) return "rateLimited";
-  return "unreachable";
+  return "server";
 }
 
 const bearer = (tokens: AuthTokens): { Authorization: string } => ({
@@ -68,7 +68,7 @@ async function signInWith(credentials: Credentials): Promise<SignInResult> {
   if ("error" in login) return fail(login.error);
 
   const account = await requestAccount(login.tokens);
-  if (!account) return fail("unreachable");
+  if (!account) return fail("server");
 
   if (account.role !== "DRIVER") {
     await revokeCredential(login.tokens);
@@ -93,6 +93,6 @@ export async function signIn({
     return await signInWith({ email: email.trim(), password });
   } catch {
     // fetch rechaza cuando no hay red; la app sigue abierta y ofrece reintentar.
-    return fail("unreachable");
+    return fail("offline");
   }
 }

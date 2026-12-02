@@ -26,6 +26,8 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
+import { reasonFor, RETRY_LABEL } from "@/ui/states/messages";
+
 import { useSessionStore } from "./session-store";
 import { signIn, type SignInError } from "./sign-in";
 import type { SignOutReason } from "./types";
@@ -35,7 +37,8 @@ const ERROR_MESSAGES: Readonly<Record<SignInError, string>> = {
     "Incorrect email or password, or the account is not active",
   rateLimited: "Too many attempts, try again in a moment",
   notDriver: "This app is for TruckConnect drivers only",
-  unreachable: "Can't reach TruckConnect. Check your connection and try again",
+  offline: `Could not sign in. ${reasonFor("offline")}`,
+  server: `Could not sign in. ${reasonFor("server")}`,
 };
 
 const REASON_MESSAGES: Readonly<Record<SignOutReason, string>> = {
@@ -306,13 +309,14 @@ export function SignInScreen(): React.JSX.Element {
             </Text>
           </Pressable>
 
-          {signInError === "unreachable" && !isPending ? (
+          {(signInError === "offline" || signInError === "server") &&
+          !isPending ? (
             <Pressable
               accessibilityRole="button"
               onPress={() => void submit()}
               style={styles.retry}
             >
-              <Text style={styles.retryText}>Try again</Text>
+              <Text style={styles.retryText}>{RETRY_LABEL}</Text>
             </Pressable>
           ) : null}
 
