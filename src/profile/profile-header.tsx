@@ -2,7 +2,6 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
 import type { Account } from "@/auth/types";
-import { SectionError } from "@/fatigue/section-error";
 import { formatTenure } from "@/format/time";
 import {
   colors,
@@ -13,6 +12,10 @@ import {
   spacing,
 } from "@/theme/tokens";
 
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import type { ViewState } from "@/ui/states/view-state";
+
 import { formatAbn, initialsOf, licenceLabel } from "./profile-format";
 import type { DriverStats } from "./queries";
 
@@ -20,22 +23,19 @@ import type { DriverStats } from "./queries";
 const EMPTY_RATING = "— —";
 const LOADING_VALUE = "…";
 const AVATAR_SIZE = 80;
-const STATS_ERROR = "Could not load your stats. Check your connection.";
-
-type StatsState =
-  | { status: "loading" }
-  | { status: "error"; onRetry: () => void }
-  | { status: "ready"; stats: DriverStats };
+const STATS_SUBJECT = "your stats";
 
 type ProfileHeaderProps = {
   account: Account;
-  stats: StatsState;
+  stats: ViewState<DriverStats>;
+  onRetryStats: () => void;
   now: Date;
 };
 
 export function ProfileHeader({
   account,
   stats,
+  onRetryStats,
   now,
 }: ProfileHeaderProps): React.JSX.Element {
   const licence = licenceLabel(account.licenceClass);
@@ -57,18 +57,25 @@ export function ProfileHeader({
       </View>
       <View style={styles.statsBox}>
         {stats.status === "error" ? (
-          <SectionError message={STATS_ERROR} onRetry={stats.onRetry} />
+          <LoadError
+            subject={STATS_SUBJECT}
+            variant="section"
+            failure={stats.failure}
+            onRetry={onRetryStats}
+          />
         ) : (
           <View
             style={styles.statsRow}
             accessibilityLabel={
-              stats.status === "loading" ? "Loading your stats" : undefined
+              stats.status === "loading"
+                ? loadingLabel(STATS_SUBJECT)
+                : undefined
             }
           >
             <Stat
               value={
                 stats.status === "ready"
-                  ? String(stats.stats.totalOrders)
+                  ? String(stats.data.totalOrders)
                   : LOADING_VALUE
               }
               label="Deliveries"

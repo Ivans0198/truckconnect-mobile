@@ -12,7 +12,9 @@ import {
 } from "@/test/profile-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
+import { ApiFailure } from "@/api/api-failure";
 import { fontSize } from "@/theme/tokens";
+import { loadErrorMessage } from "@/ui/states/messages";
 
 import { ProfileScreen } from "./profile-screen";
 
@@ -222,6 +224,25 @@ describe("ProfileScreen", () => {
     );
     expect(screen.getByText("Personal info")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Log out" })).toBeOnTheScreen();
+  });
+
+  it("shows the account and only the stats section with its error when the stats fail", async () => {
+    server.use(
+      http.get(apiUrl("/drivers/:id/stats"), () =>
+        HttpResponse.json({ message: "no" }, { status: 403 }),
+      ),
+    );
+    await openProfile();
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("your stats", new ApiFailure("forbidden", 403)),
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("David Chen")).toBeOnTheScreen();
+    expect(screen.getByText("Heavy Combination (HC)")).toBeOnTheScreen();
+    expect(screen.getByText("Personal info")).toBeOnTheScreen();
+    expect(screen.queryByText(/No signal/)).not.toBeOnTheScreen();
   });
 
   it("shows the stats error when the response has the wrong shape", async () => {

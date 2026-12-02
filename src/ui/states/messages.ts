@@ -12,6 +12,14 @@ const REASONS: Record<Exclude<ApiFailureKind, "not-found">, string> = {
   rejected: "Something in the request was not accepted. Contact the office.",
 };
 
+// La razón sola, para quien la muestra sin el "Could not load ..." (por
+// ejemplo, un envío que falla en vez de una carga).
+export function failureReason(
+  kind: Exclude<ApiFailureKind, "not-found">,
+): string {
+  return REASONS[kind];
+}
+
 // Dos frases: qué no cargó y por qué. Solo el `subject` ("your hours") y, para
 // `not-found`, la razón son de la pantalla (specs/148-endurecimiento R2).
 export function loadErrorMessage(

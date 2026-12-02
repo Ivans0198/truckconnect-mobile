@@ -9,6 +9,8 @@ import {
 } from "@/test/compliance-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
+import { ApiFailure } from "@/api/api-failure";
+import { loadErrorMessage, loadingLabel } from "@/ui/states/messages";
 import { fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
 
 import { ComplianceScreen } from "./compliance-screen";
@@ -128,9 +130,11 @@ describe("ComplianceScreen", () => {
     serveDocuments(farAway);
     await renderWithQuery(<ComplianceScreen />);
 
-    expect(screen.getByTestId("compliance-skeleton")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("progressbar", { name: loadingLabel("your documents") }),
+    ).toBeOnTheScreen();
     await screen.findByText("Driver Licence");
-    expect(screen.queryByTestId("compliance-skeleton")).not.toBeOnTheScreen();
+    expect(screen.queryByRole("progressbar")).not.toBeOnTheScreen();
   });
 
   it("shows an error with Try again that asks again, and does not crash", async () => {
@@ -142,7 +146,9 @@ describe("ComplianceScreen", () => {
     await renderWithQuery(<ComplianceScreen />);
 
     expect(
-      await screen.findByText(/Could not load your documents/),
+      await screen.findByText(
+        loadErrorMessage("your documents", new ApiFailure("server", 500)),
+      ),
     ).toBeOnTheScreen();
     const documents = serveDocuments(farAway);
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
@@ -160,6 +166,40 @@ describe("ComplianceScreen", () => {
     expect(
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeOnTheScreen();
+  });
+
+  it("says the account has no permission on a 403, not that the signal is gone", async () => {
+    server.use(
+      http.get(apiUrl("/compliance/documents"), () =>
+        HttpResponse.json({ message: "no" }, { status: 403 }),
+      ),
+    );
+    await renderWithQuery(<ComplianceScreen />);
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("your documents", new ApiFailure("forbidden", 403)),
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/No signal/)).not.toBeOnTheScreen();
+    expect(
+      screen.queryByRole("button", { name: "Try again" }),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("keeps the list and the other cards when a document has a status the contract does not declare", async () => {
+    serveDocuments([
+      ...farAway,
+      {
+        ...approvedExpiringIn("c", "PUBLIC_LIABILITY", 100),
+        status: "ARCHIVED" as ComplianceDocument["status"],
+      },
+    ]);
+    await renderWithQuery(<ComplianceScreen />);
+
+    expect(await screen.findByText("Public Liability")).toBeOnTheScreen();
+    expect(screen.getByText("Status unknown")).toBeOnTheScreen();
+    expect(screen.getAllByText("Valid")).toHaveLength(2);
   });
 
   it("asks again when the tab gets the focus back", async () => {
