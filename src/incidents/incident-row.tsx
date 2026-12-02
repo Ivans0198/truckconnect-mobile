@@ -89,10 +89,12 @@ export function PendingIncidentRow({
 export function NotSentIncidentRow({
   draft,
   deletionText,
+  isUrgent,
   onPress,
 }: {
   draft: RejectedIncidentDraft;
   deletionText: string;
+  isUrgent: boolean;
   onPress: (id: string) => void;
 }): React.JSX.Element {
   const title = draft.form.title;
@@ -111,7 +113,9 @@ export function NotSentIncidentRow({
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.reason}>{reason}</Text>
       <View style={styles.footer}>
-        <Text style={styles.date}>{deletionText}</Text>
+        <Text style={[styles.date, isUrgent && styles.urgent]}>
+          {deletionText}
+        </Text>
         <View style={[styles.notSent, styles.badgeEnd]}>
           <Text style={styles.notSentText}>Not sent</Text>
         </View>
@@ -126,8 +130,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: semantic.danger.accent,
     backgroundColor: semantic.danger.background,
   },
+  urgent: { fontFamily: fontFamily.semibold, color: semantic.danger.text },
   notSentText: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,

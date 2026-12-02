@@ -210,6 +210,7 @@ function PendingRows({
             key={row.draft.id}
             draft={row.draft}
             deletionText={row.deletionText}
+            isUrgent={row.isUrgent}
             onPress={onOpenDraft}
           />
         ),

@@ -107,8 +107,8 @@ const styles = StyleSheet.create({
   list: { gap: spacing.md },
   notice: {
     gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
     backgroundColor: semantic.danger.background,
   },
   message: {
@@ -127,13 +127,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
     borderRadius: radius.xl,
-    backgroundColor: semantic.danger.text,
+    borderWidth: 2,
+    borderColor: semantic.danger.accent,
   },
   pressed: { opacity: 0.8 },
   openText: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.body,
-    color: semantic.danger.background,
+    color: semantic.danger.text,
   },
   dismiss: {
     minHeight: TOUCH_TARGET_MIN,

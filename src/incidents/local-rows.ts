@@ -31,9 +31,13 @@ export function notSentRowsOf(
   return Object.values(drafts)
     .filter((draft) => draft.driverId === driverId)
     .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))
-    .map((draft) => ({
-      kind: "not-sent",
-      draft,
-      deletionText: deletionTextOf(daysUntilDeletion(draft.expiresAt, now)),
-    }));
+    .map((draft) => {
+      const days = daysUntilDeletion(draft.expiresAt, now);
+      return {
+        kind: "not-sent",
+        draft,
+        deletionText: deletionTextOf(days),
+        isUrgent: days <= 1,
+      };
+    });
 }
