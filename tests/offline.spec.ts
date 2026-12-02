@@ -210,6 +210,8 @@ for (const vp of viewports) {
       // what shows behind the dialog does not depend on load timing.
       await expect(page.getByText("Personal info")).toBeVisible();
       await expect(page.getByLabel("Loading your profile")).toHaveCount(0);
+      await expect(page.getByLabel("Loading your vehicle")).toHaveCount(0);
+      await expect(page.getByLabel("Loading your stats")).toHaveCount(0);
       const scroll = page.getByTestId("profile-scroll");
       await scroll.evaluate((el) => {
         el.scrollTop = el.scrollHeight;
@@ -222,6 +224,9 @@ for (const vp of viewports) {
         )
         .toBeLessThanOrEqual(1);
 
+      await expect(
+        page.getByRole("button", { name: "Log out" }),
+      ).toBeInViewport();
       await page.getByRole("button", { name: "Log out" }).click();
 
       await expect(page.getByText("Log out?")).toBeVisible();
