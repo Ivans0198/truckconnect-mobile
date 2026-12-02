@@ -5,6 +5,7 @@ import {
   fontFamily,
   fontSize,
   radius,
+  semantic,
   spacing,
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
@@ -13,7 +14,13 @@ import { Text } from "@/ui/text";
 type EmptyStateProps = {
   // Sin frase, solo la acción: la pantalla ya lo dijo en otro lugar.
   message?: string;
-  action?: { label: string; onPress: () => void };
+  action?: {
+    label: string;
+    onPress: () => void;
+    // `secondary` va con borde: para cuando otra acción de la pantalla es la
+    // principal (Home: "Start Day").
+    variant?: "primary" | "secondary";
+  };
 };
 
 export function EmptyState({
@@ -30,9 +37,23 @@ export function EmptyState({
           accessibilityRole="button"
           accessibilityLabel={action.label}
           onPress={action.onPress}
-          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.button,
+            action.variant === "secondary" ? styles.secondary : styles.primary,
+            pressed &&
+              (action.variant === "secondary"
+                ? styles.secondaryPressed
+                : styles.primaryPressed),
+          ]}
         >
-          <Text style={styles.buttonText}>{action.label}</Text>
+          <Text
+            style={[
+              styles.buttonText,
+              action.variant === "secondary" && styles.secondaryText,
+            ]}
+          >
+            {action.label}
+          </Text>
         </Pressable>
       )}
     </View>
@@ -57,12 +78,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.xl,
-    backgroundColor: colors.primary,
   },
-  pressed: { backgroundColor: colors.primaryPressed },
+  primary: { backgroundColor: colors.primary },
+  secondary: { borderWidth: 2, borderColor: colors.primary },
+  primaryPressed: { backgroundColor: colors.primaryPressed },
+  secondaryPressed: { backgroundColor: semantic.info.background },
   buttonText: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
     color: colors.onPrimary,
   },
+  secondaryText: { color: colors.primary },
 });

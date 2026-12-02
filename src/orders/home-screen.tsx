@@ -154,7 +154,11 @@ export function HomeScreen(): React.JSX.Element {
       <View style={[styles.body, styles.listTop]}>
         <EmptyState
           message={cardSaysEmpty ? undefined : EMPTY_ORDERS_MESSAGE}
-          action={{ label: "Refresh", onPress: () => void refetchAll() }}
+          action={{
+            label: "Refresh",
+            onPress: () => void refetchAll(),
+            variant: "secondary",
+          }}
         />
       </View>
     );
