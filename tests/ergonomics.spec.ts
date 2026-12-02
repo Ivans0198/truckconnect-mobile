@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { expectDriverErgonomics } from "./support/ergonomics";
+import { expectDriverErgonomics, openAt } from "./support/ergonomics";
 
 async function render(page: Page, html: string): Promise<void> {
   await page.setViewportSize({ width: 393, height: 852 });
@@ -69,5 +69,19 @@ test.describe("expectDriverErgonomics", () => {
     expect(message).toMatch(/Save/);
     expect(message).toMatch(/Small print/);
     expect(message).toMatch(/horizontal scroll/);
+  });
+});
+
+test.describe("openAt", () => {
+  test("adds ?fontScale= to the URL", async ({ page }) => {
+    await openAt(page, "/", { fontScale: 1.3 });
+
+    expect(new URL(page.url()).searchParams.get("fontScale")).toBe("1.3");
+  });
+
+  test("leaves the URL alone without a font scale", async ({ page }) => {
+    await openAt(page, "/");
+
+    expect(new URL(page.url()).searchParams.has("fontScale")).toBe(false);
   });
 });
