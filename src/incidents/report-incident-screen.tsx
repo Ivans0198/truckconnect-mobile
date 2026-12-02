@@ -206,7 +206,7 @@ export function ReportIncidentScreen(): React.JSX.Element {
           </Text>
         ) : null}
         {isQueued ? (
-          <Text accessibilityLiveRegion="polite" style={styles.sent}>
+          <Text accessibilityLiveRegion="polite" style={styles.queued}>
             {QUEUED_TEXT}
           </Text>
         ) : null}
@@ -272,6 +272,15 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
     color: semantic.info.text,
+  },
+  // Guardado en el teléfono, aún no en la oficina: ámbar, como "Pending sync".
+  queued: {
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: semantic.warning.text,
+    backgroundColor: semantic.warning.background,
   },
   sent: {
     padding: spacing.lg,

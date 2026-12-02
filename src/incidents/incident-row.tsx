@@ -71,7 +71,9 @@ export function PendingIncidentRow({
       <Text style={styles.reason}>{reason}</Text>
       <View style={styles.footer}>
         <Text style={styles.date}>{time}</Text>
-        <PendingSyncBadge />
+        <View style={styles.badgeEnd}>
+          <PendingSyncBadge />
+        </View>
       </View>
     </View>
   );
@@ -106,6 +108,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     marginTop: spacing.sm,
   },
+  // Si la fecha ocupa el ancho, la marca baja pero sigue a la derecha.
+  badgeEnd: { marginLeft: "auto" },
   date: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
