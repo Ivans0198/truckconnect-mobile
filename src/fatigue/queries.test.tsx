@@ -9,6 +9,7 @@ import {
   fatigueStatusFixture,
   weekSummaryFixture,
 } from "@/test/fatigue-fixtures";
+import { itRejectsWithApiFailure } from "@/test/failure-kinds";
 import { apiUrl, server } from "@/test/server";
 
 import {
@@ -123,4 +124,15 @@ describe("fatigue hooks", () => {
       expect(result.current.data).toEqual(weekSummaryFixture),
     );
   });
+});
+
+describe("fatigue failure kinds", () => {
+  describe("status", () =>
+    itRejectsWithApiFailure("/fatigue/status", fetchFatigueStatus));
+  describe("events", () =>
+    itRejectsWithApiFailure("/fatigue/events", () =>
+      fetchFatigueEvents(new Date()),
+    ));
+  describe("week", () =>
+    itRejectsWithApiFailure("/fatigue/week-summary", fetchWeekSummary));
 });

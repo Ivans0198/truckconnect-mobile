@@ -4,6 +4,7 @@ import {
   emptyNotificationsPage,
   notificationsPage,
 } from "@/test/notification-fixtures";
+import { itRejectsWithApiFailure } from "@/test/failure-kinds";
 import { apiUrl, server } from "@/test/server";
 
 import {
@@ -85,4 +86,11 @@ describe("fetchUnreadCount", () => {
 
     await expect(fetchUnreadCount()).rejects.toThrow(/503/);
   });
+});
+
+describe("notifications failure kinds", () => {
+  describe("list", () =>
+    itRejectsWithApiFailure("/notifications", () => fetchNotificationsPage(1)));
+  describe("unread count", () =>
+    itRejectsWithApiFailure("/notifications", fetchUnreadCount));
 });

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
 
 import { summarizeDocuments } from "./attention";
@@ -20,17 +21,16 @@ export class DocumentsPageOverflowError extends Error {
   }
 }
 
-// Lanza ante un no-2xx, y con más de una página lanza en vez de mostrar una
+// Lanza un ApiFailure, y con más de una página lanza en vez de mostrar una
 // lista cortada (research R3).
 export async function fetchComplianceDocuments(): Promise<
   ComplianceDocument[]
 > {
-  const { data, response } = await api.GET("/compliance/documents", {
-    params: { query: { page: 1, limit: DOCUMENTS_PAGE_LIMIT } },
-  });
-  if (!data) {
-    throw new Error(`GET /compliance/documents failed with ${response.status}`);
-  }
+  const data = await unwrapResponse(
+    api.GET("/compliance/documents", {
+      params: { query: { page: 1, limit: DOCUMENTS_PAGE_LIMIT } },
+    }),
+  );
   if (data.totalPages > 1)
     throw new DocumentsPageOverflowError(data.totalPages);
   return data.items;

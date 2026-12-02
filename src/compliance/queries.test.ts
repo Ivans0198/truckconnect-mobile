@@ -8,6 +8,7 @@ import {
   complianceDocument,
   documentsPage,
 } from "@/test/compliance-fixtures";
+import { itRejectsWithApiFailure } from "@/test/failure-kinds";
 import { apiUrl, server } from "@/test/server";
 
 import {
@@ -123,4 +124,8 @@ describe("useComplianceAttention", () => {
     );
     expect(result.current).toBeUndefined();
   });
+});
+
+describe("compliance failure kinds", () => {
+  itRejectsWithApiFailure("/compliance/documents", fetchComplianceDocuments);
 });

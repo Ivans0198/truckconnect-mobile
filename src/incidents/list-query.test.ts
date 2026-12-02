@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 
 import { incident, incidentPage } from "@/test/incident-fixtures";
+import { itRejectsWithApiFailure } from "@/test/failure-kinds";
 import { apiUrl, server } from "@/test/server";
 
 import { fetchIncidentsPage, nextIncidentsPage } from "./list-query";
@@ -45,4 +46,8 @@ describe("nextIncidentsPage", () => {
       nextIncidentsPage(incidentPage([], { page: 2, totalPages: 2 })),
     ).toBeUndefined();
   });
+});
+
+describe("incidents list failure kinds", () => {
+  itRejectsWithApiFailure("/incidents", () => fetchIncidentsPage(1));
 });

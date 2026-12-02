@@ -4,6 +4,7 @@ import type {
   UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 
+import { unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
 
 import { INCIDENTS_PAGE_LIMIT } from "./constants";
@@ -12,16 +13,14 @@ import type { IncidentPage } from "./types";
 
 const FIRST_PAGE = 1;
 
-// Nunca lleva `driverId`: el back filtra por la cuenta del Bearer. Lanza ante
-// un no-2xx para que la lista muestre su error con "Try again".
+// Nunca lleva `driverId`: el back filtra por la cuenta del Bearer. Lanza un
+// ApiFailure para que la lista muestre su error con "Try again".
 export async function fetchIncidentsPage(page: number): Promise<IncidentPage> {
-  const { data, response } = await api.GET("/incidents", {
-    params: { query: { page, limit: INCIDENTS_PAGE_LIMIT } },
-  });
-  if (!data) {
-    throw new Error(`GET /incidents failed with ${response.status}`);
-  }
-  return data;
+  return unwrapResponse(
+    api.GET("/incidents", {
+      params: { query: { page, limit: INCIDENTS_PAGE_LIMIT } },
+    }),
+  );
 }
 
 export function nextIncidentsPage(lastPage: IncidentPage): number | undefined {
