@@ -98,7 +98,7 @@ piezas que la auditoría de E7 debe respetar:
   los vencidos con su carpeta.
 - **Selectores en `src/uploads/`.** `takePhoto` y `chooseFile` (`pick-file.ts`,
   con su `pick-file.web.ts`) y `CameraRationale` (`camera-rationale.tsx`) los
-  usan POD, compliance e incidentes. Las pantallas de E6 siguen sin mockup:
+  usan compliance e incidentes. Las pantallas de E6 siguen sin mockup:
   el estado de loading, empty y error de la lista y del detalle lo revisa E7
   contra `design-system.md`.
 
