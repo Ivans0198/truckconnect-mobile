@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: "center",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   value: {
     fontFamily: fontFamily.bold,

@@ -131,7 +131,7 @@ export const fontFamily = {
 
 // `caption` es solo para leyendas no esenciales (componente Caption).
 export const fontSize = {
-  caption: 12,
+  caption: 10,
   body: 16,
   lead: 18,
   title: 24,
