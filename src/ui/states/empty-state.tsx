@@ -11,7 +11,8 @@ import {
 import { Text } from "@/ui/text";
 
 type EmptyStateProps = {
-  message: string;
+  // Sin frase, solo la acción: la pantalla ya lo dijo en otro lugar.
+  message?: string;
   action?: { label: string; onPress: () => void };
 };
 
@@ -21,7 +22,9 @@ export function EmptyState({
 }: EmptyStateProps): React.JSX.Element {
   return (
     <View style={styles.box}>
-      <Text style={styles.message}>{message}</Text>
+      {message === undefined ? null : (
+        <Text style={styles.message}>{message}</Text>
+      )}
       {action === undefined ? null : (
         <Pressable
           accessibilityRole="button"

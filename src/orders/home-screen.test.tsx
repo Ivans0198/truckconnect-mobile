@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
+import { onlineManager } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { StyleSheet } from "react-native";
 
@@ -26,6 +27,14 @@ import { enqueue, useQueueStore } from "@/offline/queue-store";
 import { rejectedDraft, seedDrafts } from "@/test/incident-draft-fixtures";
 import { driverAccountFixture } from "@/test/auth-fixtures";
 import { fontSize } from "@/theme/tokens";
+import { ApiFailure } from "@/api/api-failure";
+import {
+  loadErrorMessage,
+  loadingLabel,
+  RETRY_LABEL,
+} from "@/ui/states/messages";
+
+import { NEUTRAL_STATUS_LABEL } from "./order-status-label";
 
 import { HomeScreen } from "./home-screen";
 import type { Order } from "./types";
@@ -122,6 +131,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+  onlineManager.setOnline(true);
 });
 
 describe("HomeScreen: the day card", () => {
@@ -404,7 +414,7 @@ describe("HomeScreen: today's orders", () => {
 });
 
 describe("HomeScreen: loading, errors and refresh", () => {
-  it("shows a skeleton while the data has not arrived", async () => {
+  it("shows a skeleton announced as a load while the data has not arrived", async () => {
     server.use(
       http.get(apiUrl("/orders"), async () => {
         await new Promise((resolve) => setTimeout(resolve, 5_000));
@@ -414,28 +424,115 @@ describe("HomeScreen: loading, errors and refresh", () => {
 
     await renderWithQuery(<HomeScreen />);
 
-    expect(screen.getByTestId("home-skeleton")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("progressbar", { name: loadingLabel("your orders") }),
+    ).toBeOnTheScreen();
+  });
+
+  it("says there is no signal on the first load and loads by itself when it comes back", async () => {
+    onlineManager.setOnline(false);
+    serveDay("working");
+    serveOrders(threeOrders);
+    await renderWithQuery(<HomeScreen />);
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("your orders", new ApiFailure("offline", undefined)),
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Your day")).toBeOnTheScreen();
+
+    await act(async () => onlineManager.setOnline(true));
+
+    expect(await screen.findByTestId("order-card-o1")).toBeOnTheScreen();
+    expect(screen.queryByTestId("load-error")).toBeNull();
   });
 
   it.each([
     {
       name: "the server fails",
       respond: () => HttpResponse.json({ message: "x" }, { status: 500 }),
+      failure: new ApiFailure("server", 500),
     },
-    { name: "there is no network", respond: () => HttpResponse.error() },
-  ])("shows an error with Try again when $name", async ({ respond }) => {
-    server.use(http.get(apiUrl("/orders"), respond));
+    {
+      name: "the network drops",
+      respond: () => HttpResponse.error(),
+      failure: new ApiFailure("offline", undefined),
+    },
+  ])(
+    "shows the common text with Try again when $name",
+    async ({ respond, failure }) => {
+      server.use(http.get(apiUrl("/orders"), respond));
+      await renderWithQuery(<HomeScreen />);
+
+      expect(
+        await screen.findByText(loadErrorMessage("your orders", failure)),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("Your day")).toBeOnTheScreen();
+
+      serveOrders(threeOrders);
+      await fireEvent.press(screen.getByRole("button", { name: RETRY_LABEL }));
+
+      expect(await screen.findByTestId("order-card-o1")).toBeOnTheScreen();
+    },
+  );
+
+  it("sends one request when Try again is pressed twice in a row", async () => {
+    server.use(
+      http.get(apiUrl("/orders"), () =>
+        HttpResponse.json({ message: "x" }, { status: 500 }),
+      ),
+    );
     await renderWithQuery(<HomeScreen />);
+    await screen.findByTestId("load-error");
 
-    expect(
-      await screen.findByText(/Could not load your orders/),
-    ).toBeOnTheScreen();
-    expect(screen.getByText("Your day")).toBeOnTheScreen();
-
-    serveOrders(threeOrders);
-    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    let calls = 0;
+    server.use(
+      http.get(apiUrl("/orders"), async ({ request }) => {
+        const isInProgress =
+          new URL(request.url).searchParams.get("status") === "in_progress";
+        if (!isInProgress) calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return HttpResponse.json(ordersPage(threeOrders));
+      }),
+    );
+    const retry = screen.getByRole("button", { name: RETRY_LABEL });
+    await fireEvent.press(retry);
+    await fireEvent.press(retry);
 
     expect(await screen.findByTestId("order-card-o1")).toBeOnTheScreen();
+    expect(calls).toBe(1);
+  });
+
+  it("keeps the orders on the screen when a reload fails", async () => {
+    serveDay("working");
+    serveOrders(threeOrders);
+    await renderWithQuery(<HomeScreen />);
+    await screen.findByTestId("order-card-o1");
+
+    server.use(
+      http.get(apiUrl("/orders"), () =>
+        HttpResponse.json({ message: "x" }, { status: 500 }),
+      ),
+    );
+    const { refreshControl } = screen.getByTestId("home-list").props;
+    await act(async () => {
+      await refreshControl.props.onRefresh();
+    });
+
+    expect(screen.getByTestId("order-card-o1")).toBeOnTheScreen();
+    expect(screen.queryByTestId("load-error")).toBeNull();
+  });
+
+  it("shows the status of the contract as a neutral label when the back sends an unknown one", async () => {
+    serveDay("working");
+    serveOrders([order("o9", 0, { status: "ON_HOLD" as Order["status"] })]);
+
+    await renderWithQuery(<HomeScreen />);
+
+    const card = await screen.findByTestId("order-card-o9");
+    expect(within(card).getByText(NEUTRAL_STATUS_LABEL)).toBeOnTheScreen();
+    expect(within(card).queryByText("Next up")).toBeNull();
   });
 
   it("refreshes the orders and the day state when the tab gets focus again", async () => {

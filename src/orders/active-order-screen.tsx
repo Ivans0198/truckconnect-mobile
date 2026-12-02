@@ -14,6 +14,7 @@ import { LocationNotice } from "@/tracking/location-notice";
 import { useBackgroundPermission } from "@/tracking/use-background-permission";
 import { TrackingStrip } from "@/tracking/tracking-strip";
 import { useTrackingState } from "@/tracking/tracking-state";
+import { viewStateOf } from "@/ui/states/view-state";
 
 import { ActiveStopCard } from "./active-stop-card";
 import { useAdvanceOrder } from "./advance-order";
@@ -23,11 +24,13 @@ import { OrderHeader } from "./order-header";
 import { PendingSyncBadge } from "@/ui/states/pending-sync-badge";
 import { QueueNoticeBanner } from "./queue-notice-banner";
 import {
-  LoadError,
   MessageScreen,
-  Skeleton,
+  OrderLoadError,
+  OrderSkeleton,
   Unavailable,
+  UnknownStatus,
 } from "./order-states";
+import { isKnownStatus } from "./order-status-label";
 import { OrderUnavailableError, useOrder, useOrderEta } from "./queries";
 import { TripFatigue } from "./trip-fatigue";
 import { TripProgress } from "./trip-progress";
@@ -55,16 +58,20 @@ export function ActiveOrderScreen({
   orderId,
 }: ActiveOrderScreenProps): React.JSX.Element {
   const order = useOrder(orderId);
+  const state = viewStateOf(order, () => false);
 
-  if (order.isError) {
-    return order.error instanceof OrderUnavailableError ? (
+  if (state.status === "error") {
+    return state.failure instanceof OrderUnavailableError ? (
       <Unavailable notice={<RejectionNotice orderId={orderId} />} />
     ) : (
-      <LoadError onRetry={() => void order.refetch()} />
+      <OrderLoadError
+        failure={state.failure}
+        onRetry={() => void order.refetch({ cancelRefetch: false })}
+      />
     );
   }
-  if (!order.data) return <Skeleton />;
-  return <ActiveOrderBody order={order.data} />;
+  if (state.status !== "ready") return <OrderSkeleton />;
+  return <ActiveOrderBody order={state.data} />;
 }
 
 // El aviso de un cambio que el back rechazó sale de la cola y se lee aquí, sea
@@ -117,7 +124,7 @@ function ActiveOrderBody({
           pendingSteps={hasPendingSync ? pendingSteps : []}
         />
       ) : isAssigned ? (
-        <Skeleton />
+        <OrderSkeleton />
       ) : (
         <EndedOrder order={order} />
       )}
@@ -155,7 +162,12 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
       />
     );
   }
-  return <Unavailable notice={<RejectionNotice orderId={order.id} />} />;
+  const notice = <RejectionNotice orderId={order.id} />;
+  return isKnownStatus(order.status) ? (
+    <Unavailable notice={notice} />
+  ) : (
+    <UnknownStatus notice={notice} />
+  );
 }
 
 function TripScreen({
