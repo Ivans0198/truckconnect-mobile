@@ -1,4 +1,9 @@
 import { StyleSheet, View } from "react-native";
+import { EmptyState } from "@/ui/states/empty-state";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import type { ViewState } from "@/ui/states/view-state";
 import { Text } from "@/ui/text";
 
 import {
@@ -17,18 +22,17 @@ import {
 
 import { fatigueTone } from "./fatigue-tone";
 import type { FatigueTone } from "./fatigue-tone";
-import { SectionError } from "./section-error";
 import { DAILY_LIMIT_HOURS, WEEKLY_LIMIT_HOURS } from "./types";
 import type { WeekSummary as WeekSummaryData } from "./types";
 
-const ERROR_MESSAGE = "Could not load this week.";
+const SUBJECT = "this week";
 const EMPTY_MESSAGE = "No hours worked yet this week.";
 const FULL_BAR_PERCENT = 100;
 const BAR_HEIGHT = 12;
 const DAY_NAME_WIDTH = 48;
 const HOURS_WIDTH = 80;
 const TONE_WIDTH = 64;
-const SKELETON_ROWS = 5;
+const SKELETON_BLOCKS = [24, 24, 24, 24, 24] as const;
 
 // El color solo no basta (design-system): cada tono lleva también su palabra.
 const TONE_LABELS: Record<FatigueTone, string> = {
@@ -38,14 +42,12 @@ const TONE_LABELS: Record<FatigueTone, string> = {
 };
 
 type WeekSummaryProps = {
-  week: WeekSummaryData | undefined;
-  isError: boolean;
+  view: ViewState<WeekSummaryData>;
   onRetry: () => void;
 };
 
 export function WeekSummary({
-  week,
-  isError,
+  view,
   onRetry,
 }: WeekSummaryProps): React.JSX.Element {
   return (
@@ -54,14 +56,23 @@ export function WeekSummary({
         <Text accessibilityRole="header" style={styles.title}>
           This week
         </Text>
-        {week ? <Text style={styles.range}>{rangeLabel(week)}</Text> : null}
+        {view.status === "ready" ? (
+          <Text style={styles.range}>{rangeLabel(view.data)}</Text>
+        ) : null}
       </View>
-      {week ? (
-        <WeekBody week={week} />
-      ) : isError ? (
-        <SectionError message={ERROR_MESSAGE} onRetry={onRetry} />
+      {view.status === "ready" ? (
+        <WeekBody week={view.data} />
+      ) : view.status === "empty" ? (
+        <EmptyState message={EMPTY_MESSAGE} />
+      ) : view.status === "error" ? (
+        <LoadError
+          subject={SUBJECT}
+          failure={view.failure}
+          variant="section"
+          onRetry={onRetry}
+        />
       ) : (
-        <WeekSkeleton />
+        <Skeleton label={loadingLabel(SUBJECT)} blocks={SKELETON_BLOCKS} />
       )}
     </View>
   );
@@ -80,20 +91,16 @@ function WeekBody({ week }: { week: WeekSummaryData }): React.JSX.Element {
   const today = melbourneCalendarDate(new Date());
   return (
     <>
-      {week.byDay.length > 0 ? (
-        <View style={styles.list}>
-          {week.byDay.map((day) => (
-            <DayRow
-              key={day.date}
-              date={day.date}
-              hours={day.hours}
-              isToday={day.date === today}
-            />
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.empty}>{EMPTY_MESSAGE}</Text>
-      )}
+      <View style={styles.list}>
+        {week.byDay.map((day) => (
+          <DayRow
+            key={day.date}
+            date={day.date}
+            hours={day.hours}
+            isToday={day.date === today}
+          />
+        ))}
+      </View>
       <View style={styles.footer}>
         <Text style={styles.totalLabel}>Total worked</Text>
         <View style={styles.totalValue}>
@@ -141,20 +148,6 @@ function DayRow({
       <Text style={[styles.tone, { color: semantic[tone].text }]}>
         {TONE_LABELS[tone]}
       </Text>
-    </View>
-  );
-}
-
-function WeekSkeleton(): React.JSX.Element {
-  return (
-    <View
-      testID="week-summary-skeleton"
-      accessibilityLabel="Loading this week"
-      style={styles.list}
-    >
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <View key={index} style={styles.skeletonRow} />
-      ))}
     </View>
   );
 }
@@ -213,11 +206,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
   },
-  empty: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
   footer: {
     flexDirection: "row",
     alignItems: "center",
@@ -241,10 +229,5 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
     color: colors.textMuted,
-  },
-  skeletonRow: {
-    height: BAR_HEIGHT * 2,
-    borderRadius: radius.md,
-    backgroundColor: colors.border,
   },
 });

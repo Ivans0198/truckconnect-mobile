@@ -129,7 +129,14 @@ export const fontFamily = {
   extrabold: "Inter_800ExtraBold",
 } as const;
 
-export const fontSize = { body: 16, lead: 18, title: 24, display: 30 } as const;
+// `caption` es solo para leyendas no esenciales (componente Caption).
+export const fontSize = {
+  caption: 12,
+  body: 16,
+  lead: 18,
+  title: 24,
+  display: 30,
+} as const;
 
 // La cámara del POD es oscura como la del mockup 15: el visor y sus textos
 // no usan la paleta clara de las demás pantallas.

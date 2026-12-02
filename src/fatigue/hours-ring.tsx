@@ -10,6 +10,7 @@ import {
   semantic,
   spacing,
 } from "@/theme/tokens";
+import { labelFor } from "@/format/enum-label";
 import { formatHoursMinutes } from "@/format/time";
 
 import { fatigueTone } from "./fatigue-tone";
@@ -23,6 +24,8 @@ const RING_CENTER = RING_VIEWBOX / 2;
 const RING_RADIUS = 86;
 const RING_STROKE = 14;
 const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+const UNKNOWN_STATE_LABEL = "Status unknown";
 
 const STATE_LABEL: Record<FatigueState, string> = {
   working: "Working",
@@ -49,7 +52,7 @@ export function HoursRing({
   const tone = fatigueTone(hoursWorked);
   const progress = Math.min(hoursWorked / DAILY_LIMIT_HOURS, 1);
   const worked = formatHoursMinutes(hoursWorked);
-  const stateLabel = STATE_LABEL[state];
+  const stateLabel = labelFor(STATE_LABEL, state, UNKNOWN_STATE_LABEL);
 
   return (
     <View
