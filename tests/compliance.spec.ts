@@ -10,6 +10,7 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { expectDriverErgonomics } from "./support/ergonomics";
 
 const MS_PER_DAY = 86_400_000;
 // La query reintenta antes de rendirse: el error tarda en aparecer.
@@ -57,8 +58,11 @@ async function serveDocuments(page: Page, items: unknown[]): Promise<void> {
   );
 }
 
-async function openDocs(page: Page): Promise<void> {
-  await signInAsDriver(page);
+async function openDocs(
+  page: Page,
+  options: { fontScale?: number } = {},
+): Promise<void> {
+  await signInAsDriver(page, options);
   await page.getByRole("tab", { name: /Docs/ }).click();
   await page.getByRole("heading", { name: "Compliance" }).waitFor();
 }
@@ -83,6 +87,11 @@ const withAttention = [
   }),
 ];
 
+const LONG_REASON =
+  "The photo is blurry and the expiry date is cut off at the bottom. " +
+  "Take it again on a flat surface with good light, make sure all four " +
+  "corners of the licence are in the frame and upload the sharper photo.";
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FIXED_NOW);
   await mockEmptyLists(page);
@@ -102,6 +111,7 @@ for (const vp of viewports) {
       await expect(page.getByText(/need.* attention/)).toHaveCount(0);
       await expect(page.getByText("How alerts work")).toBeVisible();
       await expectFullPageScreenshot(page, `docs-valid-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -121,6 +131,25 @@ for (const vp of viewports) {
         page.getByRole("button", { name: "Upload again" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `docs-attention-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits a rejection reason three times longer than expected", async ({
+      page,
+    }) => {
+      await serveDocuments(page, [
+        documentIn("a", "DRIVER_LICENCE", 400, {
+          status: "REJECTED",
+          rejectionReason: LONG_REASON,
+          createdAt: "2026-11-25T00:00:00.000Z",
+        }),
+      ]);
+      await openDocs(page);
+
+      await expect(page.getByText(/four corners/)).toBeVisible();
+      await expectFullPageScreenshot(page, `docs-long-text-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -132,6 +161,7 @@ for (const vp of viewports) {
 
       await expect(page.getByText("No documents yet")).toBeVisible();
       await expectFullPageScreenshot(page, `docs-empty-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -147,6 +177,7 @@ for (const vp of viewports) {
           .getByRole("button", { name: "Try again" }),
       ).toBeVisible({ timeout: QUERY_RETRIES_MS });
       await expectFullPageScreenshot(page, `docs-error-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
 
       await serveDocuments(page, allValid);
@@ -155,6 +186,61 @@ for (const vp of viewports) {
         .getByRole("button", { name: "Try again" })
         .click();
       await expect(page.getByText("Driver Licence")).toBeVisible();
+    });
+
+    test("says the account has no permission on a 403", async ({ page }) => {
+      await page.route("**/compliance/documents**", (route) =>
+        route.fulfill(fulfillJson({ message: "no" }, 403)),
+      );
+      await openDocs(page);
+
+      await expect(
+        page.getByText(/Your account cannot see this/),
+      ).toBeVisible();
+      await expect(page.getByText(/No signal/)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
+        0,
+      );
+      await expectFullPageScreenshot(page, `docs-forbidden-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows a neutral label for a status the contract does not declare", async ({
+      page,
+    }) => {
+      await serveDocuments(page, [
+        documentIn("a", "DRIVER_LICENCE", 400),
+        documentIn("c", "PUBLIC_LIABILITY", 100, { status: "ARCHIVED" }),
+      ]);
+      await openDocs(page);
+
+      await expect(page.getByText("Status unknown")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `docs-unknown-status-${vp.name}.png`,
+      );
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits the cards with the letter at 130%", async ({ page }) => {
+      await serveDocuments(page, withAttention);
+      await openDocs(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("Rejected")).toBeVisible();
+      await expectFullPageScreenshot(page, `docs-130-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits the empty state with the letter at 130%", async ({ page }) => {
+      await serveDocuments(page, []);
+      await openDocs(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("No documents yet")).toBeVisible();
+      await expectFullPageScreenshot(page, `docs-empty-130-${vp.name}.png`);
+      await expectDriverErgonomics(page);
     });
   });
 }

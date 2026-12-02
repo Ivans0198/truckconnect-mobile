@@ -13,6 +13,7 @@ import {
   waitForHomeLoaded,
   viewports,
 } from "./support/app";
+import { expectDriverErgonomics } from "./support/ergonomics";
 
 const MS_PER_DAY = 86_400_000;
 
@@ -121,6 +122,7 @@ for (const vp of viewports) {
       ).toBeVisible();
       await waitForHomeLoaded(page);
       await expectFullPageScreenshot(page, `home-amber-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -137,6 +139,7 @@ for (const vp of viewports) {
       await expect(page.getByText("and 1 more")).toBeVisible();
       await waitForHomeLoaded(page);
       await expectFullPageScreenshot(page, `home-red-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -164,6 +167,7 @@ for (const vp of viewports) {
       await expect(
         page.getByRole("tab", { name: "Docs, needs attention" }),
       ).toHaveCount(0);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -184,6 +188,21 @@ for (const vp of viewports) {
           .getByText("Public Liability expires in 5 days"),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `fatigue-compliance-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits the amber banner with the letter at 130%", async ({ page }) => {
+      await serveDocuments(page, amber);
+      await mockWorkingFatigue(page);
+      await signInAsDriver(page, { fontScale: 1.3 });
+
+      await expect(
+        page.getByText(/Public Liability expires in 32 days/),
+      ).toBeVisible();
+      await waitForHomeLoaded(page);
+      await expectFullPageScreenshot(page, `home-amber-130-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
   });

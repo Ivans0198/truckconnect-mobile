@@ -10,6 +10,7 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { expectDriverErgonomics } from "./support/ergonomics";
 
 const MS_PER_DAY = 86_400_000;
 const UPLOAD_HOST = "https://uploads.test";
@@ -138,8 +139,11 @@ async function openTrailerRegistration(
   await page.getByRole("radio", { name: "Trailer Registration" }).click();
 }
 
-async function openFormFromCard(page: Page): Promise<void> {
-  await signInAsDriver(page);
+async function openFormFromCard(
+  page: Page,
+  options: { fontScale?: number } = {},
+): Promise<void> {
+  await signInAsDriver(page, options);
   await page.getByRole("tab", { name: /Docs/ }).click();
   await page.getByRole("button", { name: "Upload renewed document" }).click();
   await page.getByRole("heading", { name: "Upload document" }).waitFor();
@@ -185,11 +189,13 @@ for (const vp of viewports) {
       ).toBeVisible();
       await expect(page.getByRole("radio")).toHaveCount(0);
       await expectFullPageScreenshot(page, `form-type-chosen-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
 
       await chooseFile(page);
       await fillDates(page);
       await expectFullPageScreenshot(page, `form-file-chosen-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
 
       await page.getByRole("button", { name: "Submit" }).click();
@@ -218,6 +224,7 @@ for (const vp of viewports) {
 
       await expect(page.getByRole("radio")).toHaveCount(5);
       await expectFullPageScreenshot(page, `form-no-type-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -244,11 +251,13 @@ for (const vp of viewports) {
       await page.getByRole("radio", { name: "Vehicle Registration" }).click();
 
       await expect(page.getByLabel("Loading your vehicles")).toBeVisible();
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
 
       releaseVehicles();
       await expect(page.getByRole("radio", { name: /Isuzu/ })).toBeVisible();
       await expect(page.getByRole("radio", { name: /Hino/ })).toBeVisible();
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -260,6 +269,7 @@ for (const vp of viewports) {
       await expect(page.getByText("Isuzu FRR110 · 1AB2CD")).toBeVisible();
       await expect(page.getByRole("radio", { name: /Isuzu/ })).toHaveCount(0);
       await expectFullPageScreenshot(page, `form-vehicle-one-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -278,6 +288,7 @@ for (const vp of viewports) {
       ).not.toBeChecked();
       await expect(page.getByRole("radio", { name: /Hino/ })).not.toBeChecked();
       await expectFullPageScreenshot(page, `form-vehicle-two-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -286,6 +297,7 @@ for (const vp of viewports) {
 
       await expect(page.getByText(/You have no active vehicle/)).toBeVisible();
       await expectFullPageScreenshot(page, `form-vehicle-none-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -304,6 +316,7 @@ for (const vp of viewports) {
       await expect(page.getByText("Select the issue date.")).toBeVisible();
       await expect(page.getByText("Select the expiry date.")).toBeVisible();
       await expectFullPageScreenshot(page, `form-errors-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
       expect(backend.registered).toEqual([]);
     });
@@ -318,6 +331,7 @@ for (const vp of viewports) {
 
       await expect(page.getByText("Uploading your document...")).toBeVisible();
       await expectFullPageScreenshot(page, `form-uploading-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
       backend.openRegister();
       await expect(
@@ -346,6 +360,102 @@ for (const vp of viewports) {
         page.getByRole("button", { name: "Try again" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `form-error-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("asks to wait on a 429 and keeps the file and the dates", async ({
+      page,
+    }) => {
+      await serveBackend(page);
+      await page.route("**/compliance/documents/upload-url", (route) =>
+        route.fulfill(fulfillJson({ message: "slow down" }, 429)),
+      );
+      await openFormFromCard(page);
+      await chooseFile(page);
+      await fillDates(page);
+
+      await page.getByRole("button", { name: "Submit" }).click();
+
+      await expect(
+        page.getByText(/Wait a moment, then try again/),
+      ).toBeVisible();
+      await expect(page.getByText("policy.pdf")).toBeVisible();
+      await expectFullPageScreenshot(page, `form-rate-limited-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the shared error when the vehicles cannot be loaded", async ({
+      page,
+    }) => {
+      await serveBackend(page);
+      await page.route("**/vehicles**", (route) =>
+        route.fulfill(fulfillJson({ message: "no" }, 403)),
+      );
+      await signInAsDriver(page);
+      await page.getByRole("tab", { name: /Docs/ }).click();
+      await page.getByRole("button", { name: "Add document" }).click();
+      await page.getByRole("radio", { name: "Trailer Registration" }).click();
+
+      await expect(
+        page.getByText(/Could not load your vehicles/),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `form-vehicles-error-${vp.name}.png`,
+      );
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits the type options with the letter at 130%", async ({ page }) => {
+      await serveBackend(page);
+      await signInAsDriver(page, { fontScale: 1.3 });
+      await page.getByRole("tab", { name: /Docs/ }).click();
+      await page.getByRole("button", { name: "Add document" }).click();
+
+      await expect(page.getByRole("radio")).toHaveCount(5);
+      await expectFullPageScreenshot(page, `form-no-type-130-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits the filled form with the letter at 130%", async ({ page }) => {
+      await serveBackend(page);
+      await openFormFromCard(page, { fontScale: 1.3 });
+      await chooseFile(page);
+      await fillDates(page);
+
+      await expectFullPageScreenshot(
+        page,
+        `form-file-chosen-130-${vp.name}.png`,
+      );
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits two vehicles with names three times longer than expected", async ({
+      page,
+    }) => {
+      await openTrailerRegistration(page, [
+        vehicle(
+          "v-1",
+          "Mercedes-Benz Heavy Trucks",
+          "Actros 2663 Prime Mover",
+          "1AB2CD",
+        ),
+        vehicle(
+          "v-2",
+          "Kenworth Australia Pty Ltd",
+          "T610 SAR Sleeper Cab",
+          "7XY321",
+        ),
+      ]);
+
+      await expect(page.getByRole("radio", { name: /Mercedes/ })).toBeVisible();
+      await expectFullPageScreenshot(page, `form-long-text-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
   });

@@ -176,8 +176,17 @@ export async function mockDriverLogin(page: Page): Promise<void> {
   );
 }
 
-export async function signInAsDriver(page: Page): Promise<void> {
-  await page.goto(APP_URL);
+// `fontScale` abre la app con la letra del sistema escalada (tope 1.3); la
+// web la lee una sola vez al arrancar, así que va en la URL de entrada.
+export async function signInAsDriver(
+  page: Page,
+  { fontScale }: { fontScale?: number } = {},
+): Promise<void> {
+  const url = new URL(APP_URL);
+  if (fontScale !== undefined) {
+    url.searchParams.set("fontScale", String(fontScale));
+  }
+  await page.goto(url.toString());
   await page.getByLabel("Email", { exact: true }).fill(DRIVER_EMAIL);
   await page.getByLabel("Password", { exact: true }).fill("secret");
   await page.getByRole("button", { name: "Sign in" }).click();
