@@ -4,10 +4,10 @@ import {
   PanResponder,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
 } from "react-native";
+import { Text } from "@/ui/text";
 import Svg, { Path, Rect } from "react-native-svg";
 
 import {

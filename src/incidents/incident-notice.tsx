@@ -1,11 +1,11 @@
 import {
   Pressable,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { Text } from "@/ui/text";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { noticeKeyOf, type QueueNotice } from "@/offline/types";

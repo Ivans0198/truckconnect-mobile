@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 
 import type { Account } from "@/auth/types";
 import { SectionError } from "@/fatigue/section-error";

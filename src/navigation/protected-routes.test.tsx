@@ -1,4 +1,4 @@
-import { Text } from "react-native";
+import { Text } from "@/ui/text";
 import { renderRouter, screen } from "expo-router/testing-library";
 
 import { queryClient } from "@/api/query-client";

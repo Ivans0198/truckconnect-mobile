@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 
 import { fatigueTone, type FatigueTone } from "@/fatigue/fatigue-tone";
 import { nextBreakFor, type NextBreak } from "@/fatigue/next-break";

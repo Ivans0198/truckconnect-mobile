@@ -1,13 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FormButton } from "@/compliance/form-button";

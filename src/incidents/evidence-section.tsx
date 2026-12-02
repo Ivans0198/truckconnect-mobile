@@ -1,12 +1,6 @@
 import { useState } from "react";
-import {
-  Image,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 
 import { FormButton } from "@/compliance/form-button";
 import { CameraRationale } from "@/uploads/camera-rationale";

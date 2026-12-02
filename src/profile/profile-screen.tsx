@@ -1,13 +1,8 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import Constants from "expo-constants";
 import { useCallback, useRef, useState } from "react";
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 
 import { SignOutButton } from "@/auth/sign-out-button";
 import { useCurrentAccount } from "@/auth/use-current-account";

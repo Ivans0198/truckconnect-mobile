@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/ui/text";
 
 import { useActiveVehicles } from "@/profile/queries";
 import { CameraRationale } from "@/uploads/camera-rationale";
