@@ -43,7 +43,7 @@ carga: un skeleton con la forma de lo que viene, nunca una pantalla en blanco
 ni un spinner suelto. Si no hay nada que mostrar, la pantalla lo dice con una
 frase útil y, cuando existe, la acción que sigue. Si algo falla, la pantalla
 dice qué pasó con las mismas palabras que el resto de la app, distingue "no
-hay señal" de "TruckConnect no respondió", y ofrece "Retry". Nunca se cierra
+hay señal" de "TruckConnect no respondió", y ofrece "Try again". Nunca se cierra
 la app por un error de red.
 
 **Why this priority**: es la mitad de la épica y la que el conductor más
@@ -53,7 +53,7 @@ días, no la excepción.
 **Independent Test**: con el back simulado, se fuerza en cada pantalla con
 datos la carga lenta, la respuesta vacía, la falta de red y el error del
 servidor, y se comprueba que cada caso muestra el estado que le corresponde,
-con el texto común y un "Retry" que vuelve a pedir.
+con el texto común y un "Try again" que vuelve a pedir.
 
 **Acceptance Scenarios**:
 
@@ -66,16 +66,16 @@ con el texto común y un "Retry" que vuelve a pedir.
    incidents), el botón para hacerla.
 3. **Given** el teléfono sin red, **When** una pantalla no puede cargar,
    **Then** el mensaje dice que no hay conexión, con el mismo texto en todas
-   las pantallas, y ofrece "Retry".
+   las pantallas, y ofrece "Try again".
 4. **Given** el back responde con un error de servidor, **When** una
    pantalla no puede cargar, **Then** el mensaje dice que TruckConnect no
-   respondió, no le pide al conductor revisar su señal, y ofrece "Retry".
+   respondió, no le pide al conductor revisar su señal, y ofrece "Try again".
 5. **Given** cualquiera de los dos errores, **When** el conductor toca
-   "Retry" y la respuesta llega bien, **Then** la pantalla muestra los datos
+   "Try again" y la respuesta llega bien, **Then** la pantalla muestra los datos
    sin que tenga que salir y volver a entrar.
 6. **Given** una pantalla con varias secciones que cargan por separado (por
    ejemplo Fatigue con el ring, los eventos de hoy y la semana), **When**
-   falla solo una, **Then** solo esa sección muestra su error y su "Retry";
+   falla solo una, **Then** solo esa sección muestra su error y su "Try again";
    las demás siguen mostrando sus datos.
 7. **Given** una pantalla con datos ya cargados, **When** una recarga en
    segundo plano falla, **Then** el conductor sigue viendo los datos que
@@ -236,14 +236,14 @@ línea.
 ### Edge Cases
 
 - Una pantalla que carga varias consultas a la vez y todas fallan: muestra un
-  solo error con un solo "Retry", no uno por sección.
-- Un "Retry" tocado varias veces seguidas: pide una vez, no varias.
+  solo error con un solo "Try again", no uno por sección.
+- Un "Try again" tocado varias veces seguidas: pide una vez, no varias.
 - La red vuelve sola mientras la pantalla muestra el error: la pantalla puede
   recargar sola, pero nunca pierde lo que el conductor estaba escribiendo
   (un formulario de incidente o de documento a medio llenar).
 - Un error al cargar más elementos de una lista larga (My incidents,
   Notifications): la lista ya cargada se queda, y el error aparece al final,
-  con su "Retry".
+  con su "Try again".
 - Un 403 porque la cuenta perdió el rol DRIVER o está suspendida: la app no
   lo trata como un error de red.
 - Un 429 porque la app pidió demasiado en poco tiempo: el mensaje pide
@@ -265,7 +265,7 @@ línea.
   mensaje que explique el vacío y, cuando la pantalla tiene una acción
   natural, el botón para hacerla.
 - **FR-003**: Todo error de carga MUST mostrar un mensaje y un botón
-  "Retry". El mensaje MUST distinguir al menos cuatro casos con textos comunes a
+  "Try again". El mensaje MUST distinguir al menos cuatro casos con textos comunes a
   toda la app: sin conexión, el servidor no respondió, el conductor no tiene
   permiso y demasiados intentos seguidos (429).
 - **FR-004**: Los textos de error, vacío y carga MUST salir de un único lugar,
