@@ -2,8 +2,12 @@ import type { ApiFailure } from "@/api/api-failure";
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { applyPendingChanges, type OrderWithPending } from "@/offline/pending";
 import { usePendingActions } from "@/offline/queue-store";
-import { OrderUnavailableError, useOrder } from "@/orders/queries";
 import { viewStateOf } from "@/ui/states/view-state";
+import {
+  OrderUnavailableError,
+  orderViewState,
+  useOrder,
+} from "@/orders/queries";
 
 type PodOrderState =
   | { kind: "loading" }
@@ -19,7 +23,7 @@ export function usePodOrder(orderId: string): PodOrderState {
   const driverId = account.data?.id;
   const pending = usePendingActions(driverId);
 
-  const orderState = viewStateOf(order, () => false);
+  const orderState = orderViewState(order);
   const accountState = viewStateOf(account, () => false);
 
   if (orderState.status === "error") {

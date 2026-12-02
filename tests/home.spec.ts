@@ -4,20 +4,23 @@ import {
   FIXED_NOW,
   driverAccount,
   expectFullPageScreenshot,
-  expectNoAxeViolations,
   fulfillJson,
   mockDriverLogin,
   mockEmptyLists,
   signInAsDriver,
   viewports,
 } from "./support/app";
-import { expectTargetsAtLeast60 } from "./support/ergonomics";
+import {
+  expectScreenChecks,
+  hang,
+  noSignal,
+  QUERY_RETRIES_MS,
+  triple,
+} from "./support/screen-states";
 
 const HOUR_MS = 3_600_000;
 // 9:00 AM en Melbourne del día fijo.
 const NINE_AM = Date.parse("2026-11-26T22:00:00.000Z");
-// La query reintenta antes de rendirse: el error tarda en aparecer.
-const QUERY_RETRIES_MS = 30_000;
 
 function order(
   id: string,
@@ -117,8 +120,7 @@ for (const vp of viewports) {
       ).toBeVisible();
       await expect(page.getByText("Next up")).toBeVisible();
       await expectFullPageScreenshot(page, `home-ready-${vp.name}.png`);
-      await expectNoAxeViolations(page);
-      await expectTargetsAtLeast60(page);
+      await expectScreenChecks(page);
     });
 
     test("notice of a report the back rejected, above Report incident", async ({
@@ -182,7 +184,7 @@ for (const vp of viewports) {
           fullPage: false,
         },
       );
-      await expectNoAxeViolations(page);
+      await expectScreenChecks(page);
     });
 
     test("no orders, with Start Day", async ({ page }) => {
@@ -195,8 +197,7 @@ for (const vp of viewports) {
         page.getByRole("button", { name: "Start Day" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `home-no-orders-${vp.name}.png`);
-      await expectNoAxeViolations(page);
-      await expectTargetsAtLeast60(page);
+      await expectScreenChecks(page);
     });
 
     test("day started with an order in progress", async ({ page }) => {
@@ -211,8 +212,7 @@ for (const vp of viewports) {
         page.getByRole("button", { name: "Open active order" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `home-in-progress-${vp.name}.png`);
-      await expectNoAxeViolations(page);
-      await expectTargetsAtLeast60(page);
+      await expectScreenChecks(page);
     });
 
     test("day started and nothing assigned", async ({ page }) => {
@@ -227,25 +227,75 @@ for (const vp of viewports) {
         0,
       );
       await expectFullPageScreenshot(page, `home-empty-${vp.name}.png`);
-      await expectNoAxeViolations(page);
+      await expectScreenChecks(page);
     });
 
-    test("error with Try again", async ({ page }) => {
+    test("loading skeleton", async ({ page }) => {
+      await serveDay(page, "working");
+      await page.route("**/orders?**", hang);
+      await signInAsDriver(page);
+
+      await expect(
+        page.getByRole("progressbar", { name: "Loading your orders" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `home-skeleton-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("error: no signal", async ({ page }) => {
+      await serveDay(page, "working");
+      await page.route("**/orders?**", noSignal);
+      await signInAsDriver(page);
+
+      await expect(
+        page.getByText("Could not load your orders. No signal."),
+      ).toBeVisible({ timeout: QUERY_RETRIES_MS });
+      await expectFullPageScreenshot(page, `home-offline-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("error: the server did not respond", async ({ page }) => {
       await serveDay(page, "working");
       await page.route("**/orders?**", (route) =>
         route.fulfill(fulfillJson({ message: "down" }, 500)),
       );
       await signInAsDriver(page);
 
-      await expect(page.getByText(/Could not load your orders/)).toBeVisible({
-        timeout: QUERY_RETRIES_MS,
-      });
+      await expect(
+        page.getByText(/Could not load your orders. TruckConnect did not/),
+      ).toBeVisible({ timeout: QUERY_RETRIES_MS });
       await expect(
         page.getByRole("button", { name: "Try again" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `home-error-${vp.name}.png`);
-      await expectNoAxeViolations(page);
-      await expectTargetsAtLeast60(page);
+      await expectScreenChecks(page);
+    });
+
+    test("ready at 130% font size", async ({ page }) => {
+      await serveDay(page, "off_duty");
+      await serveOrders(page, threeOrders);
+      await signInAsDriver(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("Ready to start")).toBeVisible();
+      await expectFullPageScreenshot(page, `home-130-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("order cards with texts three times longer", async ({ page }) => {
+      await serveDay(page, "working");
+      await serveOrders(page, [
+        order("o1", 0, {
+          pickupSuburb: triple("Laverton North"),
+          pickupAddress: triple("42 Boundary Rd"),
+          deliverySuburb: triple("Mulgrave"),
+          deliveryAddress: triple("Woolworths Distribution Centre"),
+        }),
+      ]);
+      await signInAsDriver(page);
+
+      await expect(page.getByTestId("order-card-o1")).toBeVisible();
+      await expectFullPageScreenshot(page, `home-long-text-${vp.name}.png`);
+      await expectScreenChecks(page);
     });
   });
 }

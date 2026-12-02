@@ -14,7 +14,6 @@ import { LocationNotice } from "@/tracking/location-notice";
 import { useBackgroundPermission } from "@/tracking/use-background-permission";
 import { TrackingStrip } from "@/tracking/tracking-strip";
 import { useTrackingState } from "@/tracking/tracking-state";
-import { viewStateOf } from "@/ui/states/view-state";
 
 import { ActiveStopCard } from "./active-stop-card";
 import { useAdvanceOrder } from "./advance-order";
@@ -31,7 +30,12 @@ import {
   UnknownStatus,
 } from "./order-states";
 import { isKnownStatus } from "./order-status-label";
-import { OrderUnavailableError, useOrder, useOrderEta } from "./queries";
+import {
+  OrderUnavailableError,
+  orderViewState,
+  useOrder,
+  useOrderEta,
+} from "./queries";
 import { TripFatigue } from "./trip-fatigue";
 import { TripProgress } from "./trip-progress";
 import { TripStatusCard } from "./trip-status-card";
@@ -58,7 +62,7 @@ export function ActiveOrderScreen({
   orderId,
 }: ActiveOrderScreenProps): React.JSX.Element {
   const order = useOrder(orderId);
-  const state = viewStateOf(order, () => false);
+  const state = orderViewState(order);
 
   if (state.status === "error") {
     return state.failure instanceof OrderUnavailableError ? (

@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useNow } from "@/fatigue/use-now";
 import { colors, spacing } from "@/theme/tokens";
-import { viewStateOf } from "@/ui/states/view-state";
 
 import { AcceptBar } from "./accept-bar";
 import { isInProgress } from "./lifecycle";
@@ -16,7 +15,7 @@ import {
   PickupBanner,
   StopsCard,
 } from "./order-detail-sections";
-import { OrderUnavailableError, useOrder } from "./queries";
+import { OrderUnavailableError, orderViewState, useOrder } from "./queries";
 import { OrderHeader } from "./order-header";
 import { isKnownStatus } from "./order-status-label";
 import {
@@ -34,7 +33,7 @@ export function OrderDetailScreen({
   orderId,
 }: OrderDetailScreenProps): React.JSX.Element {
   const order = useOrder(orderId);
-  const state = viewStateOf(order, () => false);
+  const state = orderViewState(order);
 
   if (state.status === "error") {
     return state.failure instanceof OrderUnavailableError ? (

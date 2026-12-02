@@ -13,6 +13,7 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { expectScreenChecks } from "./support/screen-states";
 
 const MIN_TARGET = 60;
 
@@ -92,7 +93,10 @@ function seededDraft() {
   };
 }
 
-async function openSignatureStep(page: Page): Promise<void> {
+async function openSignatureStep(
+  page: Page,
+  fontScale?: number,
+): Promise<void> {
   await page.addInitScript(
     ({ key, value }) => localStorage.setItem(key, value),
     { key: DRAFTS_KEY, value: JSON.stringify(seededDraft()) },
@@ -107,7 +111,7 @@ async function openSignatureStep(page: Page): Promise<void> {
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
   );
-  await signInAsDriver(page);
+  await signInAsDriver(page, { fontScale });
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
   await page.getByRole("button", { name: "Complete delivery" }).click();
   await expect(page.getByText("Customer signature")).toBeVisible();
@@ -267,6 +271,14 @@ for (const vp of viewports) {
       await page.getByRole("button", { name: "Complete delivery" }).click();
 
       await expect(page.getByLabel("Confirm, current step")).toBeVisible();
+    });
+
+    test("shows the step at 130% font size", async ({ page }) => {
+      await openSignatureStep(page, 1.3);
+
+      await expect(page.getByText("Customer signature")).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-signature-130-${vp.name}.png`);
+      await expectScreenChecks(page);
     });
   });
 }
