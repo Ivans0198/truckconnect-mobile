@@ -1,0 +1,29 @@
+import type { ApiFailure, ApiFailureKind } from "@/api/api-failure";
+
+export const RETRY_LABEL = "Try again";
+
+const NOT_FOUND_FALLBACK = "It is no longer available.";
+
+const REASONS: Record<Exclude<ApiFailureKind, "not-found">, string> = {
+  offline: "No signal. Check your connection.",
+  server: "TruckConnect did not respond. Try again in a moment.",
+  forbidden: "Your account cannot see this. Contact the office.",
+  "rate-limited": "Too many tries. Wait a moment, then try again.",
+  rejected: "Something in the request was not accepted. Contact the office.",
+};
+
+// Dos frases: qué no cargó y por qué. Solo el `subject` ("your hours") y, para
+// `not-found`, la razón son de la pantalla (specs/148-endurecimiento R2).
+export function loadErrorMessage(
+  subject: string,
+  failure: ApiFailure,
+  notFoundReason: string = NOT_FOUND_FALLBACK,
+): string {
+  const reason =
+    failure.kind === "not-found" ? notFoundReason : REASONS[failure.kind];
+  return `Could not load ${subject}. ${reason}`;
+}
+
+export function loadingLabel(subject: string): string {
+  return `Loading ${subject}`;
+}

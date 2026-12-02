@@ -14,7 +14,10 @@ import {
 } from "@/theme/tokens";
 
 import { tripStepOf } from "./lifecycle";
-import { PENDING_SYNC_LABEL, PendingSyncBadge } from "./pending-sync-badge";
+import {
+  PENDING_SYNC_LABEL,
+  PendingSyncBadge,
+} from "@/ui/states/pending-sync-badge";
 import type { OrderBadge, TodayOrder } from "./today";
 
 type BadgeLook = { background: string; text: string; dot: string | null };

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import {
   fontFamily,
@@ -7,6 +7,8 @@ import {
   semantic,
   spacing,
 } from "@/theme/tokens";
+
+import { Text } from "@/ui/text";
 
 export const PENDING_SYNC_LABEL = "Pending sync";
 
