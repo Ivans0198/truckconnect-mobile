@@ -80,6 +80,28 @@ archivos. E6 (evidencia de incidentes) lo repite así
   envío espera, Home lo marca "Pending sync". Sigue abierto hasta que el back
   acepte la hora, como en el hueco 5.
 
+**Traspaso de E6 a E7.** E6 (incidentes, `specs/123-incidentes/`) deja tres
+piezas que la auditoría de E7 debe respetar:
+
+- **Carriles de la cola.** `laneOf` (`src/offline/lane.ts`) da a cada incidente
+  el carril `incident:<action.id>`; `order-status` y `pod` siguen en el de su
+  `orderId`. Un incidente no espera detrás de los cambios de su orden y su
+  rechazo no saca nada más de la cola. `applyPendingChanges` y lo que lee
+  pendientes de una orden solo miran `order-status` y `pod`, así que un
+  incidente encolado no marca la orden con "Pending sync".
+- **Avisos `order` e `incident`.** `QueueNotice` (`src/offline/types.ts`) es
+  una unión por `subject`, y `noticeKeyOf` da la clave (`order:<orderId>` o
+  `incident:<draftId>`) que usan `addNotice` y `dismissNotice`. Un reporte
+  rechazado vuelve a ser borrador con vencimiento
+  (`INCIDENT_DRAFT_RETENTION_DAYS`, 15 días por defecto, configurable con
+  `EXPO_PUBLIC_INCIDENT_DRAFT_RETENTION_DAYS`) y `useIncidentDraftPurge` borra
+  los vencidos con su carpeta.
+- **Selectores en `src/uploads/`.** `takePhoto` y `chooseFile` (`pick-file.ts`,
+  con su `pick-file.web.ts`) y `CameraRationale` (`camera-rationale.tsx`) los
+  usan POD, compliance e incidentes. Las pantallas de E6 siguen sin mockup:
+  el estado de loading, empty y error de la lista y del detalle lo revisa E7
+  contra `design-system.md`.
+
 Fuera de las épicas, porque no hay código que un worker escriba:
 
 - **Verificación en dispositivo** (después de E3): GPS en background
