@@ -107,6 +107,41 @@ async function seedQueue(page: Page): Promise<void> {
   );
 }
 
+const DRAFTS_KEY = "incident-drafts.json";
+
+// A report the back sent back, as the phone stored it: one that expires a day
+// after the fixed clock, so its row reads "Deleted in 1 day".
+function rejectedDraft() {
+  return {
+    id: "rejected-1",
+    driverId: driverAccount.id,
+    form: {
+      title: "Dock door jammed",
+      reason: "EQUIPMENT_FAILURE",
+      reasonOther: "",
+      description: "The roller door would not open.",
+      orderId: null,
+    },
+    evidence: [],
+    rejectedAt: "2026-11-13T01:35:00.000Z",
+    expiresAt: "2026-11-28T01:35:00.000Z",
+    message: "The order is no longer yours.",
+  };
+}
+
+async function seedDraft(page: Page): Promise<void> {
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, value),
+    {
+      key: DRAFTS_KEY,
+      value: JSON.stringify({
+        state: { drafts: { "rejected-1": rejectedDraft() } },
+        version: 0,
+      }),
+    },
+  );
+}
+
 async function openMyIncidents(page: Page): Promise<void> {
   await signInAsDriver(page);
   await page.getByRole("tab", { name: /Profile/ }).click();
@@ -196,6 +231,60 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(
         page,
         `my-incidents-pending-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the notice and the Not sent rows above the rest", async ({
+      page,
+    }) => {
+      await seedDraft(page);
+      await seedQueue(page);
+      // The back refuses the queued report: it comes back as a draft.
+      await page.route("**/incidents**", (route) => {
+        if (route.request().resourceType() === "document") {
+          return route.fallback();
+        }
+        if (route.request().method() === "POST") {
+          return route.fulfill(
+            fulfillJson(
+              {
+                statusCode: 403,
+                message: "The order is no longer yours.",
+                error: "Forbidden",
+              },
+              403,
+            ),
+          );
+        }
+        return route.fulfill(
+          fulfillJson({
+            items: reports,
+            total: reports.length,
+            page: 1,
+            limit: 20,
+            totalPages: 1,
+          }),
+        );
+      });
+      await openMyIncidents(page);
+
+      // Home stays mounted under the tab: the visible notice is the last one.
+      await expect(page.getByText(/was not accepted/).last()).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Open report" }).last(),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Deleted in 1 day", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Deleted in 15 days", { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText("Not sent", { exact: true })).toHaveCount(2);
+      await expectFullPageScreenshot(
+        page,
+        `my-incidents-not-sent-${vp.name}.png`,
         { fullPage: false },
       );
       await expectNoAxeViolations(page);
