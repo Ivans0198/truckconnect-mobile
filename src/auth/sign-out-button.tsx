@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { usePendingCount } from "@/offline/queue-store";
-import { formatChangeCount } from "@/orders/pending-sync-badge";
+import { formatChangeCount } from "@/ui/states/pending-sync-badge";
 import { ConfirmDialog } from "@/ui/confirm-dialog";
 import {
   colors,

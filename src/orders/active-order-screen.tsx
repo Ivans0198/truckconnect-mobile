@@ -19,7 +19,7 @@ import { useAdvanceOrder } from "./advance-order";
 import { tripStepOf, type TripStep } from "./lifecycle";
 import { NextStepButton } from "./next-step-button";
 import { OrderHeader } from "./order-header";
-import { PendingSyncBadge } from "./pending-sync-badge";
+import { PendingSyncBadge } from "@/ui/states/pending-sync-badge";
 import { QueueNoticeBanner } from "./queue-notice-banner";
 import {
   LoadError,

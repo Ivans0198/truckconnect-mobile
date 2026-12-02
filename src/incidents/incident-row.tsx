@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatMelbourneDate, formatMelbourneDateTime } from "@/format/time";
-import { PendingSyncBadge } from "@/orders/pending-sync-badge";
+import { PendingSyncBadge } from "@/ui/states/pending-sync-badge";
 import {
   colors,
   fontFamily,

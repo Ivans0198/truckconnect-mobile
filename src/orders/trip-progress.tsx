@@ -15,7 +15,7 @@ import {
 import type { PendingStep } from "@/offline/pending";
 
 import { TRIP_STEPS } from "./lifecycle";
-import { PENDING_SYNC_LABEL } from "./pending-sync-badge";
+import { PENDING_SYNC_LABEL } from "@/ui/states/pending-sync-badge";
 import type { OrderEvent, OrderStatus } from "./types";
 
 type ProgressStep = { status: OrderStatus | "COMPLETE"; label: string };
