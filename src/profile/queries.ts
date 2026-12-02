@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 
+import { unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
 import type { components } from "@/api/schema";
 
@@ -12,14 +13,13 @@ export const PROFILE_VEHICLES_KEY = ["profile", "vehicles"] as const;
 // El máximo que acepta el contrato: un conductor tiene uno o dos vehículos.
 const VEHICLES_PAGE_LIMIT = 100;
 
-// Lanzan ante un no-2xx: la sección del perfil muestra su error con "Try again".
+// Lanzan un ApiFailure: la sección del perfil muestra su error con "Try again".
 export async function fetchDriverStats(driverId: string): Promise<DriverStats> {
-  const { data, response } = await api.GET("/drivers/{id}/stats", {
-    params: { path: { id: driverId }, query: { period: "month" } },
-  });
-  if (!data) {
-    throw new Error(`GET /drivers/{id}/stats failed with ${response.status}`);
-  }
+  const data = await unwrapResponse(
+    api.GET("/drivers/{id}/stats", {
+      params: { path: { id: driverId }, query: { period: "month" } },
+    }),
+  );
   // Una respuesta 2xx con otra forma (un proxy, un mock) no es un conteo: se
   // trata como error para que la cabecera no quede en "…" para siempre.
   if (typeof data.totalOrders !== "number") {
@@ -29,10 +29,11 @@ export async function fetchDriverStats(driverId: string): Promise<DriverStats> {
 }
 
 export async function fetchActiveVehicles(): Promise<Vehicle[]> {
-  const { data, response } = await api.GET("/vehicles", {
-    params: { query: { page: 1, limit: VEHICLES_PAGE_LIMIT } },
-  });
-  if (!data) throw new Error(`GET /vehicles failed with ${response.status}`);
+  const data = await unwrapResponse(
+    api.GET("/vehicles", {
+      params: { query: { page: 1, limit: VEHICLES_PAGE_LIMIT } },
+    }),
+  );
   return data.items.filter((vehicle) => vehicle.isActive);
 }
 

@@ -6,6 +6,7 @@ import {
   ordersPage,
   yesterdayInProgressOrder,
 } from "@/test/order-fixtures";
+import { itRejectsWithApiFailure } from "@/test/failure-kinds";
 import { apiUrl, server } from "@/test/server";
 
 import {
@@ -174,4 +175,13 @@ describe("fetchEta", () => {
 
     await expect(fetchEta("order-1")).rejects.toThrow(/500/);
   });
+});
+
+describe("orders failure kinds", () => {
+  describe("today", () =>
+    itRejectsWithApiFailure("/orders", () => fetchTodayOrders(NOW)));
+  describe("one order", () =>
+    itRejectsWithApiFailure("/orders/:id", () => fetchOrder("o1")));
+  describe("eta", () =>
+    itRejectsWithApiFailure("/tracking/order/:id/eta", () => fetchEta("o1")));
 });

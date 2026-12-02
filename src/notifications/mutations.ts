@@ -5,6 +5,7 @@ import type {
   UseMutationResult,
 } from "@tanstack/react-query";
 
+import { unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
 
 import {
@@ -53,15 +54,9 @@ export function useMarkRead(): UseMutationResult<
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data, response } = await api.PATCH("/notifications/{id}/read", {
-        params: { path: { id } },
-      });
-      if (!data) {
-        throw new Error(
-          `PATCH /notifications/{id}/read failed with ${response.status}`,
-        );
-      }
-      return data;
+      return unwrapResponse(
+        api.PATCH("/notifications/{id}/read", { params: { path: { id } } }),
+      );
     },
     onMutate: async (id) => {
       await client.cancelQueries({ queryKey: NOTIFICATIONS_KEY });
@@ -94,13 +89,7 @@ export function useMarkAllRead(): UseMutationResult<unknown, Error, void> {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { data, response } = await api.PATCH("/notifications/read-all");
-      if (!data) {
-        throw new Error(
-          `PATCH /notifications/read-all failed with ${response.status}`,
-        );
-      }
-      return data;
+      return unwrapResponse(api.PATCH("/notifications/read-all"));
     },
     onSuccess: async () => {
       await Promise.all([

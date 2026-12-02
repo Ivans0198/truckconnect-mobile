@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 
-import { NotRetryableError } from "./not-retryable-error";
+import { ApiFailure } from "./api-failure";
 
 // Los tres reintentos que TanStack Query hace por defecto.
 const MAX_RETRIES = 3;
@@ -10,7 +10,8 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: (failures, error) =>
-        !(error instanceof NotRetryableError) && failures < MAX_RETRIES,
+        !(error instanceof ApiFailure && !error.isRetryable) &&
+        failures < MAX_RETRIES,
     },
   },
 });

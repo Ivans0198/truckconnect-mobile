@@ -6,6 +6,7 @@ import {
   driverStatsFixture,
   inactiveVehicleFixture,
 } from "@/test/profile-fixtures";
+import { itRejectsWithApiFailure } from "@/test/failure-kinds";
 import { apiUrl, server } from "@/test/server";
 
 import { fetchDriverStats, fetchActiveVehicles } from "./queries";
@@ -82,4 +83,11 @@ describe("fetchActiveVehicles", () => {
 
     await expect(fetchActiveVehicles()).rejects.toThrow(/503/);
   });
+});
+
+describe("profile failure kinds", () => {
+  describe("stats", () =>
+    itRejectsWithApiFailure("/drivers/:id/stats", () => fetchDriverStats("x")));
+  describe("vehicles", () =>
+    itRejectsWithApiFailure("/vehicles", fetchActiveVehicles));
 });

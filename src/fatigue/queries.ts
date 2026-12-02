@@ -2,6 +2,7 @@ import { useIsFocused } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 
+import { unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
 import { startOfMelbourneDay } from "@/format/time";
 
@@ -14,36 +15,26 @@ export const FATIGUE_WEEK_KEY = ["fatigue", "week"] as const;
 
 const REFRESH_INTERVAL_MS = 60_000;
 
-// Los fetchers lanzan ante un no-2xx, como toda query de la app.
+// Los fetchers lanzan un ApiFailure ante un fallo, como toda query de la app.
 export async function fetchFatigueStatus(): Promise<FatigueStatus> {
-  const { data, response } = await api.GET("/fatigue/status");
-  if (!data) {
-    throw new Error(`GET /fatigue/status failed with ${response.status}`);
-  }
-  return data;
+  return unwrapResponse(api.GET("/fatigue/status"));
 }
 
 export async function fetchFatigueEvents(now: Date): Promise<FatigueEvent[]> {
-  const { data, response } = await api.GET("/fatigue/events", {
-    params: {
-      query: {
-        from: startOfMelbourneDay(now).toISOString(),
-        to: now.toISOString(),
+  return unwrapResponse(
+    api.GET("/fatigue/events", {
+      params: {
+        query: {
+          from: startOfMelbourneDay(now).toISOString(),
+          to: now.toISOString(),
+        },
       },
-    },
-  });
-  if (!data) {
-    throw new Error(`GET /fatigue/events failed with ${response.status}`);
-  }
-  return data;
+    }),
+  );
 }
 
 export async function fetchWeekSummary(): Promise<WeekSummary> {
-  const { data, response } = await api.GET("/fatigue/week-summary");
-  if (!data) {
-    throw new Error(`GET /fatigue/week-summary failed with ${response.status}`);
-  }
-  return data;
+  return unwrapResponse(api.GET("/fatigue/week-summary"));
 }
 
 // Cada minuto solo mientras la pestaña está a la vista (research R2). La

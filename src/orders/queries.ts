@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
+import { ApiFailure, unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
-import { NotRetryableError } from "@/api/not-retryable-error";
 import { startOfMelbourneDay } from "@/format/time";
 
 import type { Eta, Order } from "./types";
@@ -38,12 +38,13 @@ type ListFilter = {
 };
 
 async function fetchOrderList(filter: ListFilter): Promise<Order[]> {
-  const { data, response } = await api.GET("/orders", {
-    params: {
-      query: { ...filter, page: 1, limit: ORDERS_PAGE_LIMIT },
-    },
-  });
-  if (!data) throw new Error(`GET /orders failed with ${response.status}`);
+  const data = await unwrapResponse(
+    api.GET("/orders", {
+      params: {
+        query: { ...filter, page: 1, limit: ORDERS_PAGE_LIMIT },
+      },
+    }),
+  );
   if (data.total > ORDERS_PAGE_LIMIT)
     throw new OrdersTruncatedError(data.total);
   return data.items;
@@ -70,35 +71,36 @@ export function fetchInProgressOrders(): Promise<Order[]> {
 // 403 y 404 dicen lo mismo al conductor: esa orden ya no es suya.
 const UNAVAILABLE_STATUSES: readonly number[] = [403, 404];
 
-export class OrderUnavailableError extends NotRetryableError {
-  constructor(status: number) {
-    super(`GET /orders/{id} failed with ${status}`);
+export class OrderUnavailableError extends ApiFailure {
+  constructor(failure: ApiFailure) {
+    super(failure.kind, failure.status);
     this.name = "OrderUnavailableError";
   }
 }
 
 export async function fetchOrder(id: string): Promise<Order> {
-  const { data, response } = await api.GET("/orders/{id}", {
-    params: { path: { id } },
-  });
-  if (data) return data;
-  if (UNAVAILABLE_STATUSES.includes(response.status)) {
-    throw new OrderUnavailableError(response.status);
+  try {
+    return await unwrapResponse(
+      api.GET("/orders/{id}", { params: { path: { id } } }),
+    );
+  } catch (error) {
+    if (
+      error instanceof ApiFailure &&
+      error.status !== undefined &&
+      UNAVAILABLE_STATUSES.includes(error.status)
+    ) {
+      throw new OrderUnavailableError(error);
+    }
+    throw error;
   }
-  throw new Error(`GET /orders/{id} failed with ${response.status}`);
 }
 
 // El contrato dice "null if untrackable": el tipo generado no lo refleja, así
 // que se lee de la respuesta y no del tipo.
 export async function fetchEta(id: string): Promise<Eta | null> {
-  const { data, response } = await api.GET("/tracking/order/{id}/eta", {
-    params: { path: { id } },
-  });
-  if (!response.ok) {
-    throw new Error(
-      `GET /tracking/order/{id}/eta failed with ${response.status}`,
-    );
-  }
+  const data = await unwrapResponse(
+    api.GET("/tracking/order/{id}/eta", { params: { path: { id } } }),
+  );
   return (data as Eta | null | undefined) ?? null;
 }
 

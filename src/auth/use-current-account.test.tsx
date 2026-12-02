@@ -4,10 +4,15 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 
 import { driverAccountFixture } from "@/test/auth-fixtures";
+import { itRejectsWithApiFailure } from "@/test/failure-kinds";
 import { apiUrl, server } from "@/test/server";
 
 import { readStoredAccount, saveTokens } from "./token-storage";
-import { CURRENT_ACCOUNT_KEY, useCurrentAccount } from "./use-current-account";
+import {
+  CURRENT_ACCOUNT_KEY,
+  fetchCurrentAccount,
+  useCurrentAccount,
+} from "./use-current-account";
 
 const storedAccount = { ...driverAccountFixture, fullName: "Stored Name" };
 const freshAccount = { ...driverAccountFixture, fullName: "Fresh Name" };
@@ -74,4 +79,9 @@ describe("useCurrentAccount", () => {
       expect(await readStoredAccount()).toEqual(freshAccount),
     );
   });
+});
+
+describe("fetchCurrentAccount failure kinds", () => {
+  beforeEach(() => saveTokens({ accessToken: "a", refreshToken: "r" }));
+  itRejectsWithApiFailure("/auth/me", fetchCurrentAccount);
 });

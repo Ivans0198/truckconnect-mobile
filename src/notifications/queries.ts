@@ -6,6 +6,7 @@ import type {
 } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
+import { unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
 import type { components, operations } from "@/api/schema";
 
@@ -20,27 +21,24 @@ export const NOTIFICATIONS_PAGE_SIZE = 20;
 export const UNREAD_REFRESH_MS = 60_000;
 const FIRST_PAGE = 1;
 
-// Lanzan ante un no-2xx: la lista muestra su error con "Try again".
+// Lanzan un ApiFailure: la lista muestra su error con "Try again".
 export async function fetchNotificationsPage(
   page: number,
 ): Promise<NotificationsPage> {
-  const { data, response } = await api.GET("/notifications", {
-    params: { query: { page, limit: NOTIFICATIONS_PAGE_SIZE } },
-  });
-  if (!data) {
-    throw new Error(`GET /notifications failed with ${response.status}`);
-  }
-  return data;
+  return unwrapResponse(
+    api.GET("/notifications", {
+      params: { query: { page, limit: NOTIFICATIONS_PAGE_SIZE } },
+    }),
+  );
 }
 
 // El punto de la campana solo necesita el total: se pide un único elemento.
 export async function fetchUnreadCount(): Promise<number> {
-  const { data, response } = await api.GET("/notifications", {
-    params: { query: { page: FIRST_PAGE, limit: 1, unread: true } },
-  });
-  if (!data) {
-    throw new Error(`GET /notifications?unread failed with ${response.status}`);
-  }
+  const data = await unwrapResponse(
+    api.GET("/notifications", {
+      params: { query: { page: FIRST_PAGE, limit: 1, unread: true } },
+    }),
+  );
   return data.total;
 }
 
