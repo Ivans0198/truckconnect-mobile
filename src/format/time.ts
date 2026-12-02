@@ -157,6 +157,11 @@ export function formatMelbourneDate(value: string): string {
   return formatDayMonth(dateFormat, date);
 }
 
+// "27 Nov 2026, 9:10 AM", un instante en hora de Melbourne.
+export function formatMelbourneDateTime(instant: string): string {
+  return `${formatMelbourneDate(instant)}, ${formatMelbourneTime(instant)}`;
+}
+
 // "in 1y 10m", "in 6m", "in 32 days", "today". Un valor negativo se lee
 // como "today": quien lo llama decide antes si el documento ya venció.
 export function formatTimeLeft(days: number): string {
