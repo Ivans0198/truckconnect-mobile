@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { useCurrentAccount } from "@/auth/use-current-account";
 import { SectionError } from "@/fatigue/section-error";
 import {
   colors,
@@ -22,9 +23,12 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
-import { IncidentRow } from "./incident-row";
+import { useQueueStore } from "@/offline/queue-store";
+
+import { IncidentRow, PendingIncidentRow } from "./incident-row";
 import { useMyIncidents } from "./list-query";
-import type { Incident } from "./types";
+import { pendingRowsOf } from "./local-rows";
+import type { Incident, LocalIncidentRow } from "./types";
 
 const LOAD_ERROR = "Could not load your reports. Check your connection.";
 const SKELETON_ROWS = [0, 1, 2];
@@ -38,6 +42,12 @@ export function MyIncidentsScreen(): React.JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const list = useMyIncidents();
+  const driverId = useCurrentAccount().data?.id;
+  const actions = useQueueStore((state) => state.actions);
+  const pending = useMemo(
+    () => pendingRowsOf(actions, driverId),
+    [actions, driverId],
+  );
   const [isPulling, setIsPulling] = useState(false);
 
   const { refetch } = list;
@@ -96,6 +106,7 @@ export function MyIncidentsScreen(): React.JSX.Element {
       </View>
       {list.isError && !list.data ? (
         <View style={styles.padded}>
+          <PendingRows rows={pending} />
           <SectionError message={LOAD_ERROR} onRetry={() => void refetch()} />
         </View>
       ) : !list.data ? (
@@ -103,6 +114,7 @@ export function MyIncidentsScreen(): React.JSX.Element {
           accessibilityLabel="Loading your reports"
           style={[styles.padded, styles.skeleton]}
         >
+          <PendingRows rows={pending} />
           {SKELETON_ROWS.map((row) => (
             <View key={row} style={styles.skeletonRow} />
           ))}
@@ -116,6 +128,7 @@ export function MyIncidentsScreen(): React.JSX.Element {
             <IncidentRow incident={item} onPress={openDetail} />
           )}
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={<PendingRows rows={pending} />}
           ItemSeparatorComponent={Separator}
           ListFooterComponent={
             list.isFetchingNextPage ? (
@@ -134,7 +147,9 @@ export function MyIncidentsScreen(): React.JSX.Element {
             ) : undefined
           }
           ListEmptyComponent={
-            <EmptyState onReport={() => router.push("/incidents/new")} />
+            pending.length === 0 ? (
+              <EmptyState onReport={() => router.push("/incidents/new")} />
+            ) : undefined
           }
           onEndReached={() => {
             if (
@@ -150,6 +165,24 @@ export function MyIncidentsScreen(): React.JSX.Element {
             <RefreshControl refreshing={isPulling} onRefresh={onRefresh} />
           }
         />
+      )}
+    </View>
+  );
+}
+
+// Los reportes en la cola, arriba de los del back.
+function PendingRows({
+  rows,
+}: {
+  rows: LocalIncidentRow[];
+}): React.JSX.Element | null {
+  if (rows.length === 0) return null;
+  return (
+    <View style={styles.pendingRows}>
+      {rows.map((row) =>
+        row.kind === "pending" ? (
+          <PendingIncidentRow key={row.action.id} action={row.action} />
+        ) : null,
       )}
     </View>
   );
@@ -204,6 +237,7 @@ const styles = StyleSheet.create({
   },
   padded: { padding: spacing.xl },
   listContent: { flexGrow: 1, padding: spacing.xl },
+  pendingRows: { gap: spacing.md, marginBottom: spacing.md },
   separator: { height: spacing.md },
   footer: { paddingVertical: spacing.lg },
   footerError: { marginTop: spacing.md },

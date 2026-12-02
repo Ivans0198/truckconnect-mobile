@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { formatMelbourneDate } from "@/format/time";
+import { formatMelbourneDate, formatMelbourneDateTime } from "@/format/time";
+import { PendingSyncBadge } from "@/orders/pending-sync-badge";
 import {
   colors,
   fontFamily,
@@ -12,7 +13,7 @@ import {
 
 import { INCIDENT_STATUS_LABELS, reasonTextOf, titleTextOf } from "./labels";
 import { StatusBadge } from "./status-badge";
-import type { Incident } from "./types";
+import type { Incident, PendingIncidentAction } from "./types";
 
 type IncidentRowProps = {
   incident: Incident;
@@ -46,6 +47,38 @@ export function IncidentRow({
   );
 }
 
+// Un reporte en la cola: todavía no existe en el back, así que la fila no abre
+// nada. Lleva la hora del toque y la marca "Pending sync".
+export function PendingIncidentRow({
+  action,
+}: {
+  action: PendingIncidentAction;
+}): React.JSX.Element {
+  const title = action.body.title;
+  const reason = reasonTextOf({
+    reason: action.body.reason,
+    reasonOther: action.body.reasonOther ?? null,
+  });
+  const time = formatMelbourneDateTime(action.createdAt);
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${title}, ${reason}, ${time}, Pending sync`}
+      style={styles.row}
+    >
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.reason}>{reason}</Text>
+      <View style={styles.footer}>
+        <Text style={styles.date}>{time}</Text>
+        <View style={styles.badgeEnd}>
+          <PendingSyncBadge />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: {
     minHeight: TOUCH_TARGET_MIN,
@@ -69,11 +102,14 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
     marginTop: spacing.sm,
   },
+  // Si la fecha ocupa el ancho, la marca baja pero sigue a la derecha.
+  badgeEnd: { marginLeft: "auto" },
   date: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,

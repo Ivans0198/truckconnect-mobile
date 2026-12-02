@@ -1,9 +1,14 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 
 import { CURRENT_ACCOUNT_KEY } from "@/auth/use-current-account";
 import { driverAccountFixture } from "@/test/auth-fixtures";
+import { useQueueStore } from "@/offline/queue-store";
 import { directories, files } from "@/test/file-system-double";
 import { incident } from "@/test/incident-fixtures";
 import { apiUrl, INCIDENT_UPLOAD_URL, server } from "@/test/server";
@@ -39,6 +44,8 @@ let recorded: Recorded;
 let client: QueryClient;
 
 beforeEach(() => {
+  onlineManager.setOnline(true);
+  useQueueStore.setState({ actions: [], notices: [] });
   recorded = { uploadUrls: [], registered: [], puts: 0 };
   files.set(PHOTO.uri, "photo-bytes");
   client = new QueryClient({
@@ -78,6 +85,11 @@ function setup() {
   );
   return renderHook(() => useSubmitIncident(), { wrapper });
 }
+
+const queuedIncidents = () =>
+  useQueueStore
+    .getState()
+    .actions.flatMap((action) => (action.kind === "incident" ? [action] : []));
 
 const reportFolders = () =>
   [...directories].filter((uri) => uri.includes("/incidents/"));
@@ -216,14 +228,14 @@ describe("useSubmitIncident: rejected by the back", () => {
   );
 });
 
-describe("useSubmitIncident: temporary failures keep everything", () => {
+describe("useSubmitIncident: temporary failures go to the queue", () => {
   it.each([
     ["a server error", () => HttpResponse.json({}, { status: 503 })],
     ["rate limiting", () => HttpResponse.json({}, { status: 429 })],
     ["no network", () => HttpResponse.error()],
   ])(
-    "returns not-saved on %s and keeps the originals",
-    async (_name, reply) => {
+    "queues the report on %s with its files on the phone",
+    async (_n, reply) => {
       server.use(http.post(apiUrl("/incidents"), reply));
       const { result } = await setup();
 
@@ -232,31 +244,105 @@ describe("useSubmitIncident: temporary failures keep everything", () => {
         outcome = await result.current.submit(BODY, [PHOTO]);
       });
 
-      expect(outcome).toEqual({
-        kind: "not-saved",
-        message: expect.stringContaining("Nothing you entered was lost"),
+      expect(outcome).toEqual({ kind: "queued" });
+      const [queued] = queuedIncidents();
+      expect(queued).toMatchObject({
+        kind: "incident",
+        driverId: driverAccountFixture.id,
+        body: BODY,
+        files: [{ name: "photo.jpg", fileKey: "incidents/key-1" }],
       });
       expect(files.get(PHOTO.uri)).toBe("photo-bytes");
-      expect(reportFolders()).toEqual([]);
+      expect(files.get(queued?.files[0]?.uri ?? "")).toBe("photo-bytes");
+      expect(reportFolders()).toEqual([
+        `file:///documents/incidents/${driverAccountFixture.id}/${queued?.id}/`,
+      ]);
     },
   );
 
-  it("can send again after a failure", async () => {
+  it("keeps the keys it already got when a later upload fails", async () => {
+    const second: EvidenceFile = {
+      ...PHOTO,
+      uri: "file:///cache/two.jpg",
+      name: "two.jpg",
+    };
+    files.set(second.uri, "two-bytes");
+    let puts = 0;
     server.use(
-      http.post(apiUrl("/incidents"), () => HttpResponse.error(), {
-        once: true,
+      http.put(INCIDENT_UPLOAD_URL, () => {
+        puts += 1;
+        return new HttpResponse(null, { status: puts === 1 ? 200 : 500 });
       }),
+    );
+    const { result } = await setup();
+
+    await act(async () => {
+      await result.current.submit(BODY, [PHOTO, second]);
+    });
+
+    expect(queuedIncidents()[0]?.files.map((file) => file.fileKey)).toEqual([
+      "incidents/key-1",
+      null,
+    ]);
+  });
+
+  it("queues at once, with no request, when there is no network from the start", async () => {
+    onlineManager.setOnline(false);
+    const { result } = await setup();
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.submit(BODY, [PHOTO]);
+    });
+
+    expect(outcome).toEqual({ kind: "queued" });
+    expect(recorded.uploadUrls).toEqual([]);
+    expect(recorded.registered).toEqual([]);
+    expect(queuedIncidents()[0]?.files[0]?.fileKey).toBeNull();
+  });
+
+  it("uses the id of the report folder as the id of the queued action", async () => {
+    onlineManager.setOnline(false);
+    const { result } = await setup();
+
+    await act(async () => {
+      await result.current.submit(BODY, []);
+    });
+
+    expect(queuedIncidents()).toHaveLength(1);
+    expect(queuedIncidents()[0]?.createdAt).toEqual(expect.any(String));
+  });
+
+  it("queues nothing and keeps the form when a file cannot be copied", async () => {
+    onlineManager.setOnline(false);
+    files.delete(PHOTO.uri);
+    const { result } = await setup();
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.submit(BODY, [PHOTO]);
+    });
+
+    expect(outcome).toEqual({
+      kind: "not-saved",
+      message: expect.stringContaining("Nothing you entered was lost"),
+    });
+    expect(queuedIncidents()).toEqual([]);
+    expect(reportFolders()).toEqual([]);
+  });
+
+  it("queues nothing when the report is rejected", async () => {
+    server.use(
+      http.post(apiUrl("/incidents"), () =>
+        HttpResponse.json({ message: "no" }, { status: 400 }),
+      ),
     );
     const { result } = await setup();
 
     await act(async () => {
       await result.current.submit(BODY, []);
     });
-    let outcome;
-    await act(async () => {
-      outcome = await result.current.submit(BODY, []);
-    });
 
-    expect(outcome).toEqual({ kind: "sent", incidentId: "inc-new" });
+    expect(queuedIncidents()).toEqual([]);
   });
 });

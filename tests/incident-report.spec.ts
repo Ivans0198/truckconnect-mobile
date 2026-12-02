@@ -44,7 +44,7 @@ function createdIncident(id: string) {
 // El back y el almacenamiento simulados de los reportes (contracts/api-usage.md).
 async function serveBackend(
   page: Page,
-  options: { rejectWith?: string } = {},
+  options: { rejectWith?: string; failWith?: number } = {},
 ): Promise<Backend> {
   const backend: Backend = { registered: [], uploadUrlRequests: 0 };
   await page.route("**/incidents**", async (route) => {
@@ -63,6 +63,9 @@ async function serveBackend(
           201,
         ),
       );
+    }
+    if (request.method() === "POST" && options.failWith !== undefined) {
+      return route.fulfill(fulfillJson({}, options.failWith));
     }
     if (request.method() === "POST" && options.rejectWith !== undefined) {
       return route.fulfill(
@@ -93,6 +96,30 @@ async function serveBackend(
     }),
   );
   return backend;
+}
+
+// Hold the screen's own redirect timer (SENT_NOTICE_MS) so the capture of the
+// notice never races the navigation that follows it.
+async function holdRedirectTimer(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const held: (() => void)[] = [];
+    const original = window.setTimeout.bind(window);
+    const w = window as unknown as {
+      __releaseSentRedirect: () => void;
+    };
+    w.__releaseSentRedirect = () => held.splice(0).forEach((fn) => fn());
+    window.setTimeout = ((
+      handler: TimerHandler,
+      timeout?: number,
+      ...args: unknown[]
+    ) => {
+      if (timeout === 1500 && typeof handler === "function") {
+        held.push(() => handler(...args));
+        return 0;
+      }
+      return original(handler, timeout, ...args);
+    }) as typeof window.setTimeout;
+  });
 }
 
 function homeOrder() {
@@ -437,27 +464,7 @@ for (const vp of viewports) {
       page,
     }) => {
       const backend = await serveBackend(page);
-      // Hold the screen's own redirect timer (SENT_NOTICE_MS) so the capture
-      // of the notice never races the navigation to the detail.
-      await page.addInitScript(() => {
-        const held: (() => void)[] = [];
-        const original = window.setTimeout.bind(window);
-        const w = window as unknown as {
-          __releaseSentRedirect: () => void;
-        };
-        w.__releaseSentRedirect = () => held.splice(0).forEach((fn) => fn());
-        window.setTimeout = ((
-          handler: TimerHandler,
-          timeout?: number,
-          ...args: unknown[]
-        ) => {
-          if (timeout === 1500 && typeof handler === "function") {
-            held.push(() => handler(...args));
-            return 0;
-          }
-          return original(handler, timeout, ...args);
-        }) as typeof window.setTimeout;
-      });
+      await holdRedirectTimer(page);
       await openForm(page);
       await fillValidForm(page);
       await takePhoto(page, 1);
@@ -490,6 +497,27 @@ for (const vp of viewports) {
           ],
         },
       ]);
+    });
+
+    test("saves the report in the queue when the server fails and says it will send later", async ({
+      page,
+    }) => {
+      const backend = await serveBackend(page, { failWith: 503 });
+      await holdRedirectTimer(page);
+      await openForm(page);
+      await fillValidForm(page);
+      await takePhoto(page, 1);
+
+      await page.getByRole("button", { name: "Submit report" }).click();
+
+      await expect(
+        page.getByText("Saved. It will send when you're back online"),
+      ).toBeVisible();
+      expect(backend.registered).toEqual([]);
+      await expectFullPageScreenshot(page, `incident-queued-${vp.name}.png`, {
+        fullPage: false,
+      });
+      await expectNoAxeViolations(page);
     });
 
     test("the back rejects the report and the form is kept", async ({

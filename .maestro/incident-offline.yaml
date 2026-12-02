@@ -1,0 +1,77 @@
+# Reportar un incidente sin señal: apaga la red (modo avión), llena el
+# formulario, toca "Submit report" y ve "Saved. It will send when you're back
+# online". En "My incidents" el reporte figura arriba con "Pending sync". Al
+# salir del modo avión la cola lo manda y la fila pasa a "Open". Es lo único que
+# Playwright no puede probar: el modo avión, el archivo de la cola y el
+# reintento al volver la red son nativos.
+#
+# Corre con `pnpm e2e:android` (emulador o teléfono por USB, dev build instalado
+# con `pnpm android`, Metro corriendo con `pnpm start`). Sin EXPO_PUBLIC_API_URL
+# los mocks de src/mocks aceptan el reporte. Fuera del gate a propósito: ver
+# CLAUDE.md → Testing layers. No se ha corrido en un emulador desde esta rama.
+appId: au.com.truckconnect.driver
+env:
+  DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
+---
+- launchApp:
+    # `unset` deja la cámara sin decidir para que el diálogo del sistema
+    # aparezca de verdad.
+    clearState: true
+    permissions:
+      camera: unset
+- extendedWaitUntil:
+    visible: "Development Build"
+    timeout: 60000
+- openLink: ${DEV_CLIENT_LINK}
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 180000
+- tapOn: "Email"
+- inputText: driver@truckconnect.test
+- tapOn: "Password"
+- inputText: driver-password
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Your day"
+    timeout: 60000
+- tapOn: "Report incident"
+- extendedWaitUntil:
+    visible: "Submit report"
+    timeout: 15000
+# Desde aquí no hay red: el formulario se completa sin señal.
+- setAirplaneMode: enabled
+- tapOn:
+    id: "incident-title"
+- inputText: "Gate locked at Braeside"
+- hideKeyboard
+- tapOn:
+    id: "incident-reason"
+- tapOn: "Site access denied"
+- tapOn:
+    id: "incident-description"
+- inputText: "Nobody answering at the gate after 20 minutes."
+- hideKeyboard
+- tapOn: "Submit report"
+- extendedWaitUntil:
+    visible: "Saved. It will send when you're back online"
+    timeout: 30000
+# Tras leer el aviso vuelve a Home; "My incidents" está en el perfil.
+- extendedWaitUntil:
+    visible: "Your day"
+    timeout: 15000
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "My incidents"
+- tapOn: "My incidents"
+- extendedWaitUntil:
+    visible: "Pending sync"
+    timeout: 30000
+- assertVisible: "Gate locked at Braeside"
+- setAirplaneMode: disabled
+# Con la red de vuelta la cola lo registra: la marca desaparece y la fila del
+# back figura "Open".
+- extendedWaitUntil:
+    notVisible: "Pending sync"
+    timeout: 90000
+- assertVisible: "Open"

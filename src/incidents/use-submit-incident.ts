@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
@@ -8,18 +8,18 @@ import {
   discardIncidentFiles,
   type IncidentReport,
 } from "./incident-files";
+import { enqueueIncident } from "./enqueue-incident";
 import { INCIDENTS_KEY } from "./query-keys";
 import { sendIncident } from "./send-incident";
 import type {
   EvidenceFile,
   IncidentBody,
+  QueuedEvidence,
   SubmitIncidentOutcome,
 } from "./types";
 
 export type SubmitResult = SubmitIncidentOutcome | { kind: "ignored" };
 
-export const NOT_SENT_MESSAGE =
-  "The report was not sent. Check your connection and try again. Nothing you entered was lost.";
 const NOT_SAVED_MESSAGE =
   "The files could not be prepared for sending. Try again. Nothing you entered was lost.";
 const SIGNED_OUT_MESSAGE =
@@ -29,8 +29,8 @@ function newReportId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-// La carpeta del reporte solo existe mientras se envía; si no se puede
-// borrar, el envío no falla por eso.
+// La carpeta del reporte solo vive más allá del envío si el reporte se encola.
+// Si no se puede borrar, el envío no falla por eso.
 async function cleanUp(report: IncidentReport): Promise<void> {
   try {
     await discardIncidentFiles(report);
@@ -47,9 +47,9 @@ type Submitter = {
   isSending: boolean;
 };
 
-// Envía un reporte con red (research R4): copia la evidencia, sube cada
-// archivo, registra el reporte y borra la copia. Un fallo temporal o un
-// rechazo no tocan lo que el conductor cargó: el formulario sigue siendo suyo.
+// Con red envía directo; sin red, o con un fallo temporal, el reporte entra en
+// la cola de E2 con su evidencia en el teléfono (research R4, regla 3). Un
+// rechazo no toca lo que el conductor cargó: el formulario sigue siendo suyo.
 export function useSubmitIncident(): Submitter {
   const queryClient = useQueryClient();
   const driverId = useCurrentAccount().data?.id;
@@ -65,10 +65,20 @@ export function useSubmitIncident(): Submitter {
       inFlight.current = true;
       setIsSending(true);
       const report = { driverId, reportId: newReportId() };
+      // La carpeta sigue en el teléfono solo si el reporte quedó en la cola.
+      let isQueued = false;
       try {
-        const files = await copyEvidence(report, [...evidence]);
-        const result = await sendIncident({ body, files });
-        await cleanUp(report);
+        const copies = await copyEvidence(report, [...evidence]);
+        const queue = (files: QueuedEvidence[]): SubmitIncidentOutcome => {
+          enqueueIncident(
+            { orderId: body.orderId ?? null, body, files },
+            { driverId, id: report.reportId },
+          );
+          isQueued = true;
+          return { kind: "queued" };
+        };
+        if (!onlineManager.isOnline()) return queue(copies);
+        const result = await sendIncident({ body, files: copies });
         switch (result.kind) {
           case "done":
             await queryClient.invalidateQueries({ queryKey: INCIDENTS_KEY });
@@ -76,13 +86,13 @@ export function useSubmitIncident(): Submitter {
           case "rejected":
             return { kind: "rejected", message: result.message };
           case "retry":
-            return { kind: "not-saved", message: NOT_SENT_MESSAGE };
+            return queue(result.files);
         }
       } catch (error) {
         console.error("The incident could not be sent", error);
-        await cleanUp(report);
         return { kind: "not-saved", message: NOT_SAVED_MESSAGE };
       } finally {
+        if (!isQueued) await cleanUp(report);
         inFlight.current = false;
         setIsSending(false);
       }

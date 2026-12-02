@@ -1,4 +1,5 @@
 import type { components, operations } from "@/api/schema";
+import type { QueuedAction } from "@/offline/types";
 
 export type IncidentReason = components["schemas"]["IncidentReason"];
 export type IncidentStatus = components["schemas"]["IncidentStatus"];
@@ -64,14 +65,7 @@ export type RejectedIncidentDraft = {
   message: string;
 };
 
-// La variante `incident` de la cola llega con la historia de envío; aquí solo
-// se nombra lo mínimo que la fila local necesita.
-export type PendingIncidentAction = {
-  id: string;
-  kind: "incident";
-  driverId: string;
-  createdAt: string;
-};
+export type PendingIncidentAction = Extract<QueuedAction, { kind: "incident" }>;
 
 export type LocalIncidentRow =
   | { kind: "not-sent"; draft: RejectedIncidentDraft; deletionText: string }

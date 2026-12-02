@@ -18,7 +18,13 @@ import {
 import { apiUrl, server } from "@/test/server";
 import { incident } from "@/test/incident-fixtures";
 import type { Order } from "@/orders/types";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+
+import { useQueueStore } from "@/offline/queue-store";
 
 import { INCIDENT_REASON_LABELS } from "./labels";
 import { ReportIncidentScreen, SENT_NOTICE_MS } from "./report-incident-screen";
@@ -41,6 +47,7 @@ jest.mock("@/uploads/pick-file", () => ({
 }));
 
 const TITLE_PLACEHOLDER = "e.g. Gate locked at Braeside";
+const QUEUED_TEXT = "Saved. It will send when you're back online";
 const VALID_TITLE = "Gate locked at Braeside";
 const VALID_DESCRIPTION = "Nobody answering at the gate after 20 minutes.";
 
@@ -78,6 +85,8 @@ let registered: Record<string, unknown>[];
 
 beforeEach(() => {
   jest.clearAllMocks();
+  onlineManager.setOnline(true);
+  useQueueStore.setState({ actions: [], notices: [] });
   mockParams = {};
   registered = [];
   serveOrders({ today: [] });
@@ -452,7 +461,7 @@ describe("ReportIncidentScreen: sending", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("keeps everything and can retry after a server error", async () => {
+  it("queues the report after a server error and says it will send later", async () => {
     server.use(
       http.post(apiUrl("/incidents"), () =>
         HttpResponse.json({}, { status: 503 }),
@@ -463,11 +472,45 @@ describe("ReportIncidentScreen: sending", () => {
 
     await fireEvent.press(button("Submit report"));
 
-    expect(
-      await screen.findByText(/Nothing you entered was lost/),
-    ).toBeOnTheScreen();
-    expect(screen.getByLabelText("Title")).toHaveProp("value", VALID_TITLE);
-    expect(button("Submit report")).toBeEnabled();
+    expect(await screen.findByText(QUEUED_TEXT)).toBeOnTheScreen();
+    expect(useQueueStore.getState().actions).toHaveLength(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("goes back after the queued notice has been read", async () => {
+    jest.useFakeTimers({
+      advanceTimers: true,
+      doNotFake: ["nextTick", "setImmediate", "queueMicrotask"],
+    });
+    try {
+      onlineManager.setOnline(false);
+      await renderScreen();
+      await fillValidForm();
+
+      await fireEvent.press(button("Submit report"));
+      await screen.findByText(QUEUED_TEXT);
+      expect(mockBack).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(SENT_NOTICE_MS);
+      });
+
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("closes without a discard dialog once the report is queued", async () => {
+    onlineManager.setOnline(false);
+    await renderScreen();
+    await fillValidForm();
+    await fireEvent.press(button("Submit report"));
+    await screen.findByText(QUEUED_TEXT);
+
+    await fireEvent.press(button("Close"));
+
+    expect(mockBack).toHaveBeenCalled();
+    expect(screen.queryByText("Discard this report?")).not.toBeOnTheScreen();
   });
 
   it("cannot be closed while the report is being sent", async () => {
