@@ -48,12 +48,12 @@ rutas nuevas
 
 _GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
-| Principio                    | Cómo lo cumple el plan                                                                                                                                                                                                                                                                                     |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| I. Test-first                | Cada pieza nueva (`ApiFailure`, `viewStateOf`, `labelFor`, los textos, el chequeo de ergonomía) nace de una prueba que falla. En cada pantalla, la prueba del estado nuevo va antes del cambio.                                                                                                            |
-| II. Historias independientes | Lo que todas usan (`ApiFailure`, `src/ui/states/`, `src/ui/text.tsx`, el chequeo de ergonomía) va en Foundational. US1, US2, US3 y US5 se entregan solas después. US4 depende de US1: revisa los estados que US1 deja.                                                                                     |
-| III. Spec fija               | El plan no cambia la spec. La única edición, "Retry" por "Try again", se hizo antes del merge, en este mismo PR, para seguir a la app y al mockup.                                                                                                                                                         |
-| IV. Perfil del stack         | Tipos estrictos y uniones discriminadas (`ApiFailure`, `ViewState`); sin valores mágicos (`MAX_FONT_SCALE`, `TOUCH_TARGET_MIN`); textos y estilos de tokens; consultas por el cliente generado; pruebas por rol y texto; `429` nunca descarta lo cargado. Ver Complexity Tracking para la única excepción. |
+| Principio                    | Cómo lo cumple el plan                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I. Test-first                | Cada pieza nueva (`ApiFailure`, `viewStateOf`, `labelFor`, los textos, el chequeo de ergonomía) nace de una prueba que falla. En cada pantalla, la prueba del estado nuevo va antes del cambio.                                                                                                                                                                                           |
+| II. Historias independientes | Las historias se reparten por zona (US1 Sign in, Home, orden y POD; US2 Fatigue; US3 Docs y Profile; US4 Notifications e Incidents; US5 la auditoría). Lo que todas usan (`ApiFailure`, `src/ui/states/`, `src/ui/text.tsx` con el cambio de los imports, `labelFor`, el chequeo de ergonomía) va en Foundational. Después, las cinco se entregan solas y no cambian los mismos archivos. |
+| III. Spec fija               | El plan no cambia la spec. La única edición, "Retry" por "Try again", se hizo antes del merge, en este mismo PR, para seguir a la app y al mockup.                                                                                                                                                                                                                                        |
+| IV. Perfil del stack         | Tipos estrictos y uniones discriminadas (`ApiFailure`, `ViewState`); sin valores mágicos (`MAX_FONT_SCALE`, `TOUCH_TARGET_MIN`); textos y estilos de tokens; consultas por el cliente generado; pruebas por rol y texto; `429` nunca descarta lo cargado. Ver Complexity Tracking para la única excepción.                                                                                |
 
 **Re-check después del diseño**: sin violaciones nuevas. El parámetro
 `fontScale` de web está justificado abajo.
@@ -115,26 +115,26 @@ las piezas comunes; las pantallas se quedan en su carpeta de dominio.
 
 ## Orden sugerido
 
-1. **Foundational**: `ApiFailure` y `unwrapResponse`; `messages.ts`;
-   `viewStateOf` y `combineSections`; los componentes de `src/ui/states/`;
-   `src/ui/text.tsx` con `font-scale`; `labelFor`; `expectDriverErgonomics`.
-2. **US1** por dominio: cada pantalla pasa a `viewStateOf` y a los
-   componentes compartidos, con sus capturas por estado.
-3. **US2**: el cambio de imports de `Text`, la regla de lint, el estado
-   presionado del selector, las capturas a 130% y el chequeo de ergonomía en
-   todas las specs.
-4. **US3**: `docs/api-audit.md`, `labelFor` en cada enum, pruebas de cada
-   error documentado y la regla de lint de `fetch`.
-5. **US4** (después de US1) y **US5**, en cualquier orden.
-6. **Polish**: la prueba lenta del POD.
+1. **Foundational**: `ApiFailure` y `unwrapResponse` con el `retry` del
+   `queryClient`; `messages.ts`; `viewStateOf` y `combineSections`; los
+   componentes de `src/ui/states/`; `src/ui/text.tsx` con `font-scale`, el
+   cambio de imports en los 65 archivos y la regla de lint; `labelFor`;
+   `expectDriverErgonomics` y `openAt` con `fontScale`. Las `queryFn` pasan a
+   `unwrapResponse` aquí, porque viven en archivos `queries.ts` que comparten
+   varias zonas.
+2. **US1 a US5**, en paralelo: cada zona adopta los estados compartidos,
+   `labelFor`, el chequeo de ergonomía y las capturas a 130% en sus pantallas
+   y en sus specs de Playwright. US5 escribe la auditoría y la regla de lint de
+   `fetch`.
+3. **Polish**: la prueba lenta del POD y el cierre en `docs/plan-maestro.md`.
 
 ## Riesgos
 
-- **Muchas capturas cambian.** US1 y US2 tocan casi todas las pantallas. Cada
+- **Muchas capturas cambian.** Las cinco zonas tocan casi todas las pantallas. Cada
   PR lista las capturas desde el job visual, y una persona las acepta.
 - **El cambio de imports de `Text` toca 65 archivos.** Es mecánico, pero choca
-  con cualquier rama abierta. Conviene hacerlo en un PR propio y temprano
-  dentro de US2.
+  con cualquier rama abierta. Va en Foundational, en una issue propia, antes
+  de que arranquen las zonas.
 - **La letra a 130% en Android no la prueba ningún job.** Queda en
   **⚠ Not verified** de cada PR que la toque, con la pasada manual de
   `quickstart.md`.

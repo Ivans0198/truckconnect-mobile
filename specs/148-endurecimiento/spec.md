@@ -14,6 +14,7 @@
 
 - Q: ¿La app respeta el tamaño de letra que el conductor eligió en los ajustes de Android, y hasta qué escala? → A: Lo respeta hasta 130%; por encima deja de crecer. Las pantallas se prueban a esa escala en los dos viewports.
 - Q: ¿E7 también corrige los defectos anotados en PRs anteriores que no son de estados, accesibilidad ni contrato? → A: Sí, los dos. Fatigue sigue el mockup 12 (título centrado, etiquetas en mayúsculas, "Next break in" en una línea) salvo la flecha de volver, porque es una pestaña. La prueba e2e lenta de `tests/pod-confirm.spec.ts` se estabiliza.
+- Q: (al dividir en tareas) ¿Las historias se reparten por tipo de regla o por zona de la app? → A: Por zona. Las reglas comunes (E-1 a E-6, A-1 a A-4, C-1 y C-2) valen para toda pantalla; US1 cubre Sign in, Home, la orden y el POD; US2, Fatigue con su mockup; US3, Docs y Profile; US4, Notifications e Incidents con la revisión heurística; US5, la auditoría escrita. Así las historias no cambian los mismos archivos y ninguna recorre las 15 pantallas.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -36,200 +37,228 @@ orden, orden en curso, los tres pasos del POD, Fatigue, Docs (y el formulario
 de documento), Profile, Notifications, Report incident, My incidents y el
 detalle de un incidente.
 
-### User Story 1 - Cada pantalla avisa igual cuando carga, está vacía o falla (Priority: P1)
+### Lo que vale para toda pantalla
 
-El conductor abre cualquier pantalla con datos y siempre ve lo mismo mientras
-carga: un skeleton con la forma de lo que viene, nunca una pantalla en blanco
-ni un spinner suelto. Si no hay nada que mostrar, la pantalla lo dice con una
-frase útil y, cuando existe, la acción que sigue. Si algo falla, la pantalla
-dice qué pasó con las mismas palabras que el resto de la app, distingue "no
-hay señal" de "TruckConnect no respondió", y ofrece "Try again". Nunca se cierra
-la app por un error de red.
+Las historias se reparten por zona de la app: cada una deja sus pantallas
+cumpliendo estas reglas, con escenarios propios. Las piezas que todas usan
+(los estados compartidos, sus textos, el tope de letra y la medición de
+ergonomía) llegan antes de las historias, en la base común del plan.
 
-**Why this priority**: es la mitad de la épica y la que el conductor más
-nota. Una pantalla que falla en un sótano sin señal es el caso de todos los
-días, no la excepción.
+- **E-1. Carga.** Mientras una pantalla o sección carga por primera vez, se
+  ve un skeleton con la forma del contenido, que el lector de pantalla anuncia
+  como carga. Nunca una pantalla en blanco ni un spinner suelto.
+- **E-2. Vacío.** Si no hay nada que mostrar, una frase explica por qué y,
+  cuando existe, el botón de la acción que sigue.
+- **E-3. Error.** Si una carga falla, el mensaje dice qué no cargó y por qué,
+  con el texto común de la app para cada caso: sin señal, TruckConnect no
+  respondió, la cuenta no tiene permiso o demasiados intentos seguidos. Ofrece
+  "Try again", salvo cuando reintentar no arregla nada. Al tocarlo y llegar
+  bien la respuesta, se ven los datos sin salir de la pantalla. Sin red en la
+  primera carga, la pantalla dice que no hay señal (no se queda cargando) y
+  carga sola cuando vuelve la red.
+- **E-4. Secciones.** Si falla una sola sección, solo ella muestra su error;
+  las demás siguen con sus datos. Si fallan todas, se ve un solo error.
+- **E-5. Recarga.** Si una recarga falla con datos ya mostrados, el conductor
+  sigue viendo sus datos, no un error a pantalla completa.
+- **E-6. Pending sync.** Lo que espera en la cola offline se marca "Pending
+  sync" con el mismo aspecto en todas las pantallas.
+- **A-1. Tocar.** Todo lo que se toca mide al menos 60×60px en 393×852 y en
+  360×800, y muestra un estado presionado; deshabilitado se ve distinto.
+- **A-2. Leer.** Todo texto que el conductor necesita para decidir o actuar
+  mide al menos 16px, con contraste de al menos 4.5:1 (3:1 desde 24px).
+  Ningún estado se distingue solo por el color.
+- **A-3. Letra del sistema.** Con la letra de Android en 130% o más, el texto
+  crece hasta 130% y no más, y nada se corta, se superpone ni genera scroll
+  horizontal en los dos viewports. Lo mismo con contenido tres veces más largo
+  de lo esperado.
+- **A-4. Lector de pantalla.** Cada control dice qué es y qué hace; lo que
+  cambia sin que el conductor lo toque se anuncia. El chequeo automático de
+  accesibilidad no reporta hallazgos en ningún estado.
+- **C-1. Enums.** Cada valor de un enum del contrato que la pantalla muestra
+  tiene su etiqueta; un valor que el contrato no declara se ve con una
+  etiqueta neutra y la pantalla sigue funcionando.
+- **C-2. Errores del contrato.** Cada error que el contrato documenta para un
+  endpoint que la pantalla usa (400, 401, 403, 404 y 429) tiene un mensaje que
+  dice qué hacer. Un 401 tras el refresh fallido vuelve a Sign in, sin otro
+  error encima.
 
-**Independent Test**: con el back simulado, se fuerza en cada pantalla con
-datos la carga lenta, la respuesta vacía, la falta de red y el error del
-servidor, y se comprueba que cada caso muestra el estado que le corresponde,
-con el texto común y un "Try again" que vuelve a pedir.
+### User Story 1 - Sign in, Home, la orden y el POD siguen las reglas comunes (Priority: P1)
 
-**Acceptance Scenarios**:
+Es el camino de todos los días: entrar, ver el día, abrir una orden, llevarla
+y entregar con POD. El conductor lo recorre muchas veces por jornada, a
+menudo en un dock o un sótano sin señal, y es donde un estado raro más le
+cuesta.
 
-1. **Given** una pantalla con datos y una respuesta que tarda, **When** el
-   conductor la abre, **Then** ve un skeleton con la forma del contenido, y
-   el lector de pantalla anuncia que se está cargando.
-2. **Given** una pantalla con datos y una respuesta vacía, **When** termina
-   de cargar, **Then** ve un mensaje que explica por qué no hay nada y, si la
-   pantalla tiene una acción natural (por ejemplo "Report incident" en My
-   incidents), el botón para hacerla.
-3. **Given** el teléfono sin red, **When** una pantalla no puede cargar,
-   **Then** el mensaje dice que no hay conexión, con el mismo texto en todas
-   las pantallas, y ofrece "Try again".
-4. **Given** el back responde con un error de servidor, **When** una
-   pantalla no puede cargar, **Then** el mensaje dice que TruckConnect no
-   respondió, no le pide al conductor revisar su señal, y ofrece "Try again".
-5. **Given** cualquiera de los dos errores, **When** el conductor toca
-   "Try again" y la respuesta llega bien, **Then** la pantalla muestra los datos
-   sin que tenga que salir y volver a entrar.
-6. **Given** una pantalla con varias secciones que cargan por separado (por
-   ejemplo Fatigue con el ring, los eventos de hoy y la semana), **When**
-   falla solo una, **Then** solo esa sección muestra su error y su "Try again";
-   las demás siguen mostrando sus datos.
-7. **Given** una pantalla con datos ya cargados, **When** una recarga en
-   segundo plano falla, **Then** el conductor sigue viendo los datos que
-   tenía y no un error a pantalla completa.
-8. **Given** contenido real de largo extremo (una dirección, un nombre o una
-   descripción tres veces más larga de lo esperado), **When** se muestra,
-   **Then** nada se superpone, nada sale de su contenedor y no aparece
-   scroll horizontal.
-9. **Given** una acción que el conductor hizo sin red y que espera en la cola,
-   **When** mira la pantalla donde vive (la orden, el POD, el incidente),
-   **Then** ve "Pending sync" con el mismo aspecto en todas.
+**Why this priority**: es la zona de las reglas críticas 2 y 3 de
+`docs/CLAUDE_MOBILE.md` (el conductor maneja; offline primero).
 
----
-
-### User Story 2 - Un conductor con guantes y al sol puede usar cada pantalla (Priority: P1)
-
-El conductor toca cada botón, fila, pestaña y opción de la app sin errar, con
-guantes o con el camión en movimiento, porque todo lo que se toca mide al
-menos 60×60px. Lee todo lo que necesita para decidir algo a 16px o más, con
-contraste suficiente para el sol directo. Cada control que toca responde con
-un estado "presionado" visible. Un estado nunca se distingue solo por el
-color. Con el lector de pantalla, cada control dice qué es y qué hace, y lo
-que cambia sin que el conductor lo toque se anuncia.
-
-**Why this priority**: es la regla 2 de `docs/CLAUDE_MOBILE.md`, la que
-define el producto. Las pantallas la cumplen en su mayoría, pero cada una la
-verificó por su cuenta y quedaron huecos conocidos.
-
-**Independent Test**: en los dos viewports (393×852 y 360×800) se recorre
-cada pantalla con su chequeo automático de accesibilidad y una medición de
-targets y tamaños de texto; cualquier control bajo 60px o texto esencial bajo
-16px hace fallar la prueba.
+**Independent Test**: con el back simulado, se fuerza en Home, el detalle de
+orden, la orden en curso y los tres pasos del POD la carga lenta, la
+respuesta vacía, cada tipo de error y la recarga fallida; en Sign in, la falta
+de red y el error del servidor. Cada estado tiene su captura en los dos
+viewports y a 130%, y pasa la medición de ergonomía y el chequeo de
+accesibilidad.
 
 **Acceptance Scenarios**:
 
-1. **Given** cualquier pantalla en cualquiera de los dos viewports, **When**
-   se miden sus elementos tocables, **Then** ninguno mide menos de 60×60px
-   de área táctil.
-2. **Given** cualquier pantalla, **When** se mide el texto que el conductor
-   necesita para decidir o actuar (instrucciones, estados, acciones, montos,
-   horas), **Then** ninguno está por debajo de 16px.
-3. **Given** cualquier texto sobre su fondo, **When** se mide el contraste,
-   **Then** es de al menos 4.5:1 (3:1 si mide 24px o más); los íconos que
-   transmiten información, de al menos 3:1.
-4. **Given** cualquier control tocable (incluido el selector de tipo de
-   documento), **When** el conductor lo presiona, **Then** ve un estado
-   presionado; deshabilitado se ve distinto de habilitado.
-5. **Given** un skeleton, un aviso de cola o un cambio de estado que el
-   conductor no provocó, **When** aparece, **Then** el lector de pantalla
-   lo anuncia con su rol y su texto, sin hallazgos del chequeo automático.
-6. **Given** un estado de orden, de documento, de fatiga o de incidente,
-   **When** se muestra, **Then** lleva un texto o un ícono además del color.
-7. **Given** el chequeo automático de accesibilidad, **When** corre sobre
-   cada pantalla y cada estado nuevo de la User Story 1, **Then** no reporta
-   ningún hallazgo.
-8. **Given** el tamaño de letra de Android en 130% o más, **When** el
-   conductor abre cualquier pantalla, **Then** el texto crece hasta 130% y no
-   más, y en los dos viewports nada se corta, se superpone ni genera scroll
-   horizontal.
+1. **Given** Home cargando, **When** el conductor la abre, **Then** ve un
+   skeleton que se anuncia como carga (E-1).
+2. **Given** un día sin órdenes, **When** Home termina de cargar, **Then** ve
+   la frase de vacío y "Start Day" si el día no empezó (E-2).
+3. **Given** el teléfono sin red, **When** abre Home o una orden por primera
+   vez, **Then** el mensaje dice que no hay señal, con el texto común, y la
+   pantalla carga sola al volver la red (E-3).
+4. **Given** el back responde 500 al abrir una orden, **When** carga, **Then**
+   el mensaje dice que TruckConnect no respondió y "Try again" la vuelve a
+   pedir (E-3).
+5. **Given** una orden que ya no es del conductor (404), **When** la abre,
+   **Then** el mensaje lo dice y ofrece volver, sin "Try again" (E-3, C-2).
+6. **Given** Home con órdenes y una recarga que falla, **When** el conductor
+   tira para recargar, **Then** sigue viendo sus órdenes (E-5).
+7. **Given** un cambio de estado o un POD en la cola, **When** mira Home o la
+   orden, **Then** ve "Pending sync" con el aspecto común (E-6).
+8. **Given** Sign in sin red o con el servidor caído, **When** intenta entrar,
+   **Then** ve el texto común del caso, no uno propio de Sign in (E-3).
+9. **Given** cualquiera de estas pantallas en cualquier estado, **When** se
+   mide, **Then** cumple A-1 a A-4, también a 130%.
+10. **Given** un estado de orden que el contrato no declara, **When** llega,
+    **Then** la tarjeta y el detalle muestran la etiqueta neutra (C-1).
 
 ---
 
-### User Story 3 - Lo que la app pide y lo que espera coincide con el contrato (Priority: P2)
+### User Story 2 - Fatigue sigue las reglas comunes y su mockup (Priority: P1)
 
-La oficina cambia algo en el back y la app no se rompe en silencio. Todo lo
-que la app pide pasa por el cliente generado del contrato; cada campo que
-lee existe en `docs/openapi.json`; cada valor de un enum que el contrato
-declara tiene qué mostrar; y cada respuesta de error que el contrato
-documenta para un endpoint (400, 401, 403, 404 y 429) tiene un
-mensaje claro en la pantalla que lo llama. El resultado de la auditoría
-queda escrito en el repo, endpoint por endpoint.
+El conductor mira Fatigue para saber cuánto le queda antes de un break o del
+fin del día. Hoy, si falla la semana, el error puede tapar el ring, y la
+pantalla se aparta del mockup 12 en el título y las etiquetas de los stats.
 
-**Why this priority**: hoy no hay un fallo visible, y la búsqueda rápida no
-encontró tipos de API escritos a mano ni pedidos al back por fuera del
-cliente. Pero nadie verificó de punta a punta los enums y los errores, y es
-lo que más rompe cuando el back evoluciona.
+**Why this priority**: es la pantalla de la regla HVNL. Si no se lee de una
+mirada, el conductor puede pasarse de horas.
 
-**Independent Test**: un documento de auditoría lista cada endpoint que la app
-usa, con su pantalla, los campos que lee, los enums que muestra y los errores
-que maneja; las pruebas simulan cada error documentado y cada valor de cada
-enum y comprueban el mensaje o la etiqueta.
+**Independent Test**: con el back simulado, se fuerza el fallo de cada
+sección (estado, eventos de hoy, semana) por separado y de todas juntas, y se
+comparan las capturas con el mockup 12 en los dos viewports y a 130%.
+
+**Acceptance Scenarios**:
+
+1. **Given** Fatigue cargando, **When** el conductor la abre, **Then** cada
+   sección muestra su skeleton, anunciado como carga (E-1).
+2. **Given** falla solo la semana, **When** carga, **Then** el ring y los
+   eventos de hoy se ven, y solo la tarjeta de la semana muestra su error y
+   "Try again" (E-4).
+3. **Given** fallan las tres secciones, **When** carga, **Then** se ve un
+   solo error con un solo "Try again" (E-4).
+4. **Given** un día sin eventos y una semana sin horas, **When** carga,
+   **Then** cada sección muestra su frase de vacío (E-2).
+5. **Given** Fatigue con datos en 360×800, **When** se compara con el mockup
+   12, **Then** el título está centrado, las etiquetas de los stats van en
+   mayúsculas y "Next break in" ocupa una sola línea. No hay flecha de
+   volver, porque Fatigue es una pestaña.
+6. **Given** cualquier estado de Fatigue, **When** se mide, **Then** cumple
+   A-1 a A-4, también a 130%.
+
+---
+
+### User Story 3 - Docs y Profile siguen las reglas comunes (Priority: P2)
+
+El conductor revisa sus documentos, sube uno renovado y mira su perfil.
+Pasa pocas veces por semana, pero es donde un documento vencido le bloquea el
+trabajo.
+
+**Why this priority**: menos frecuente que US1 y US2, pero el bloqueo por
+compliance depende de que estas pantallas se entiendan.
+
+**Independent Test**: con el back simulado, se fuerzan en Docs, el
+formulario de documento y Profile los estados de E-1 a E-5, y se comprueba
+el estado presionado del selector de tipo de documento. Cada estado tiene su
+captura en los dos viewports y a 130%.
+
+**Acceptance Scenarios**:
+
+1. **Given** Docs sin documentos, **When** carga, **Then** ve "No documents
+   yet" con el botón para subir uno (E-2).
+2. **Given** el back responde 403 al pedir los documentos, **When** carga,
+   **Then** el mensaje dice que la cuenta no tiene permiso, no que falta señal
+   (E-3, C-2).
+3. **Given** Profile con la cuenta cargada y las estadísticas fallidas,
+   **When** carga, **Then** se ve la cuenta y solo las estadísticas muestran
+   su error (E-4).
+4. **Given** el selector de tipo de documento, **When** el conductor toca una
+   opción, **Then** ve un estado presionado (A-1).
+5. **Given** un estado de documento que el contrato no declara, **When**
+   llega, **Then** se ve la etiqueta neutra (C-1).
+6. **Given** un 429 al subir un documento, **When** ocurre, **Then** el
+   mensaje pide esperar y no se pierde lo que el conductor cargó (C-2).
+7. **Given** cualquier estado de estas pantallas, **When** se mide, **Then**
+   cumple A-1 a A-4, también a 130%.
+
+---
+
+### User Story 4 - Notifications e Incidents siguen las reglas comunes y se ven como el resto (Priority: P2)
+
+Notifications, Report incident, My incidents y el detalle de un incidente no
+tienen mockup. Además de las reglas comunes, el conductor no debería notar
+cuáles lo tenían: mismos tokens, mismo radio, mismo ritmo de espacios, una
+sola acción principal por pantalla.
+
+**Why this priority**: la revisión visual de E5 y E6 aprobó estas pantallas
+una por una; esta historia las mira juntas contra `design-system.md`.
+
+**Independent Test**: con el back simulado, se fuerzan los estados de E-1 a
+E-6 en las cuatro pantallas, incluido el error al cargar más en las listas.
+El revisor visual pasa las nueve preguntas heurísticas de `design-system.md`
+sobre cada una, en cada estado y en los dos viewports.
+
+**Acceptance Scenarios**:
+
+1. **Given** My incidents o Notifications con una página cargada, **When**
+   falla la carga de la siguiente, **Then** la lista se queda y el error
+   aparece al final con "Try again" (E-5).
+2. **Given** My incidents sin reportes, **When** carga, **Then** ve "No
+   incidents yet" con el botón "Report incident" (E-2).
+3. **Given** un incidente en la cola, **When** se ve en My incidents, **Then**
+   lleva "Pending sync" con el aspecto común (E-6).
+4. **Given** un estado de incidente, un motivo o un tipo de notificación que
+   el contrato no declara, **When** llega, **Then** se ve la etiqueta neutra
+   (C-1).
+5. **Given** cada una de las cuatro pantallas, **When** se revisa con las
+   preguntas heurísticas de `design-system.md`, **Then** las nueve se
+   responden que sí: espacios de la escala, radio de las tarjetas y una sola
+   acción principal visible sin scroll.
+6. **Given** cualquier estado de estas pantallas, **When** se mide, **Then**
+   cumple A-1 a A-4, también a 130%.
+
+---
+
+### User Story 5 - La auditoría del contrato queda escrita (Priority: P2)
+
+La oficina cambia algo en el back y la app no se rompe en silencio. Para eso
+hace falta saber, endpoint por endpoint, qué usa la app, qué lee y cómo
+reacciona a cada error, y que nadie pueda pedir al back por fuera del cliente
+generado.
+
+**Why this priority**: hoy no hay un fallo visible, pero es lo que más rompe
+cuando el back evoluciona. Las historias de zona aplican C-1 y C-2 a sus
+pantallas; esta deja el registro y el candado.
+
+**Independent Test**: un documento lista cada endpoint que aparece en el
+código; lint falla si un archivo fuera de las excepciones usa `fetch`; y cada
+error documentado de cada endpoint tiene su prueba de clasificación.
 
 **Acceptance Scenarios**:
 
 1. **Given** el código de la app, **When** se busca cualquier pedido al back,
-   **Then** todos pasan por el cliente generado; las únicas excepciones son
-   la subida directa a la URL prefirmada y la lectura de archivos locales en
-   web, y quedan nombradas en la auditoría.
-2. **Given** cada enum del contrato que la app muestra (estado de orden, de
-   documento, de incidente, tipo de notificación, motivos), **When** el back
-   manda cualquiera de sus valores, **Then** la pantalla muestra una etiqueta
-   para él, nunca un vacío ni el código en crudo.
-3. **Given** un valor que el contrato no declara (el back agregó uno nuevo),
-   **When** llega, **Then** la pantalla muestra una etiqueta neutra y sigue
-   funcionando, sin cerrarse.
-4. **Given** cada respuesta de error que el contrato documenta para un
-   endpoint que la app usa, **When** el back la devuelve, **Then** la
-   pantalla que lo llamó muestra un mensaje que dice qué hacer, con el texto
-   común de la User Story 1 cuando aplica.
-5. **Given** un 401 en cualquier pantalla después del refresh fallido,
-   **When** ocurre, **Then** la app vuelve a Sign in como ya lo hace E1, y no
-   muestra además un error de la pantalla.
-6. **Given** la auditoría, **When** encuentra algo que la app necesita y el
-   contrato no tiene, **Then** no lo inventa: lo anota como hueco del
-   contrato en `docs/plan-maestro.md`, junto a los seis que ya existen.
-
----
-
-### User Story 4 - Las pantallas sin mockup se ven como las que sí lo tienen (Priority: P3)
-
-Notifications, Report incident, My incidents y el detalle de un incidente no
-tienen mockup. El conductor no debería notar cuáles lo tenían: usan los mismos
-tokens, el mismo radio, el mismo ritmo de espacios, una sola acción principal
-por pantalla y la misma jerarquía que Home o Docs.
-
-**Why this priority**: la revisión visual de E6 aprobó estas pantallas una
-por una; esta historia las mira juntas contra las preguntas de
-`design-system.md`. Importa, pero no bloquea a nadie.
-
-**Independent Test**: el revisor visual pasa las nueve preguntas heurísticas
-de `design-system.md` sobre cada una de las cuatro pantallas en los dos
-viewports y en cada estado, y las capturas nuevas muestran cada estado.
-
-**Acceptance Scenarios**:
-
-1. **Given** cada pantalla sin mockup, **When** se revisa con las preguntas
-   heurísticas de `design-system.md`, **Then** las nueve se responden que sí.
-2. **Given** cada pantalla sin mockup, **When** se compara con Home y Docs,
-   **Then** los espacios salen de la escala, el radio es el de las tarjetas y
-   hay una sola acción principal visible sin scroll.
-
----
-
-### User Story 5 - Fatigue se ve como su mockup (Priority: P3)
-
-El conductor abre Fatigue y ve la pantalla del mockup 12: el título centrado,
-las etiquetas de los stats en mayúsculas y "Next break in" en una línea, sin
-que la etiqueta salte a dos renglones en un teléfono chico. Es el último
-desvío visual que E4 dejó anotado.
-
-**Why this priority**: no cambia lo que el conductor puede hacer; corrige lo
-que se ve distinto del resto de la app.
-
-**Independent Test**: las capturas de Fatigue en los dos viewports muestran
-el título centrado, las etiquetas en mayúsculas y "Next break in" en una
-línea.
-
-**Acceptance Scenarios**:
-
-1. **Given** Fatigue con datos, **When** el conductor la abre en 360×800,
-   **Then** "Next break in" ocupa una sola línea y las tres etiquetas de los
-   stats van en mayúsculas.
-2. **Given** Fatigue, **When** se compara con el mockup 12, **Then** el título
-   está centrado y no hay flecha de volver, porque Fatigue es una pestaña.
+   **Then** todos pasan por el cliente generado. Las únicas excepciones son la
+   subida a la URL prefirmada y la lectura de archivos locales en web, y
+   quedan nombradas en la auditoría.
+2. **Given** un archivo nuevo que llama a `fetch` fuera de esas excepciones,
+   **When** corre lint, **Then** falla.
+3. **Given** la auditoría, **When** se lee, **Then** tiene una fila por
+   endpoint con la pantalla o el envío que lo usa, los campos que lee, los
+   enums que muestra y el mensaje de cada error documentado.
+4. **Given** la auditoría, **When** encuentra algo que la app necesita y el
+   contrato no tiene, **Then** lo anota como hueco en `docs/plan-maestro.md`,
+   sin inventar campos ni endpoints.
 
 ---
 
