@@ -74,6 +74,39 @@ async function serveIncidents(page: Page, items: unknown[]): Promise<void> {
   );
 }
 
+const QUEUE_KEY = "offline-queue.json";
+
+// A report saved without a connection, as the phone stored it.
+function queuedReport() {
+  return {
+    id: "queued-1",
+    kind: "incident",
+    driverId: driverAccount.id,
+    createdAt: "2026-11-27T01:20:00.000Z",
+    attempts: 0,
+    orderId: null,
+    body: {
+      title: "Gate locked at Braeside",
+      reason: "SITE_ACCESS_DENIED",
+      description: "Nobody answering at the gate.",
+    },
+    files: [],
+  };
+}
+
+async function seedQueue(page: Page): Promise<void> {
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, value),
+    {
+      key: QUEUE_KEY,
+      value: JSON.stringify({
+        state: { actions: [queuedReport()] },
+        version: 0,
+      }),
+    },
+  );
+}
+
 async function openMyIncidents(page: Page): Promise<void> {
   await signInAsDriver(page);
   await page.getByRole("tab", { name: /Profile/ }).click();
@@ -129,6 +162,42 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(page, `my-incidents-list-${vp.name}.png`, {
         fullPage: false,
       });
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows a report waiting for signal above the ones of the office", async ({
+      page,
+    }) => {
+      await seedQueue(page);
+      // The queue keeps trying: the server stays down so the row stays put.
+      await page.route("**/incidents**", (route) => {
+        if (route.request().resourceType() === "document") {
+          return route.fallback();
+        }
+        if (route.request().method() === "POST") {
+          return route.fulfill(fulfillJson({}, 503));
+        }
+        return route.fulfill(
+          fulfillJson({
+            items: reports,
+            total: reports.length,
+            page: 1,
+            limit: 20,
+            totalPages: 1,
+          }),
+        );
+      });
+      await openMyIncidents(page);
+
+      await expect(page.getByText("Pending sync")).toBeVisible();
+      await expect(page.getByText("Gate locked at Braeside")).toBeVisible();
+      await expect(page.getByText("27 Nov 2026, 12:20 PM")).toBeVisible();
+      await expect(page.getByText("Flat tyre on the Monash")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `my-incidents-pending-${vp.name}.png`,
+        { fullPage: false },
+      );
       await expectNoAxeViolations(page);
     });
 

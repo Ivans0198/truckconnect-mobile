@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 
 import {
@@ -7,9 +7,12 @@ import {
   otherReasonIncident,
   redactedIncident,
 } from "@/test/incident-fixtures";
+import { useQueueStore } from "@/offline/queue-store";
+import { DRIVER_ID } from "@/test/queue-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 
+import { enqueueIncident } from "./enqueue-incident";
 import { MyIncidentsScreen } from "./my-incidents-screen";
 import type { Incident, IncidentPage } from "./types";
 
@@ -25,6 +28,7 @@ jest.mock("expo-router", () => ({
 }));
 
 beforeEach(() => {
+  useQueueStore.setState({ actions: [], notices: [] });
   mockPush.mockClear();
   mockBack.mockClear();
 });
@@ -197,5 +201,125 @@ describe("MyIncidentsScreen", () => {
     });
 
     expect(await screen.findByText("After")).toBeOnTheScreen();
+  });
+});
+
+describe("MyIncidentsScreen: reports waiting in the queue", () => {
+  function queue(id: string, title: string, driverId = DRIVER_ID) {
+    return enqueueIncident(
+      {
+        orderId: null,
+        body: {
+          title,
+          reason: "OTHER",
+          reasonOther: "Dock door jammed",
+          description: "d",
+        },
+        files: [],
+      },
+      { driverId, id },
+    );
+  }
+
+  it("shows the queued report above the ones of the back with Pending sync", async () => {
+    serveItems([incident({ id: "a", title: "From the back" })]);
+    queue("q1", "Saved offline");
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(await screen.findByText("From the back")).toBeOnTheScreen();
+    expect(screen.getByText("Saved offline")).toBeOnTheScreen();
+    expect(screen.getByText("Dock door jammed")).toBeOnTheScreen();
+    expect(screen.getByText("Pending sync")).toBeOnTheScreen();
+    const titles = screen
+      .getAllByText(/From the back|Saved offline/)
+      .map((node) => node.props.children);
+    expect(titles).toEqual(["Saved offline", "From the back"]);
+  });
+
+  it("shows the tap time of the queued report in Melbourne time", async () => {
+    serveItems([]);
+    const action = queue("q1", "Saved offline");
+    useQueueStore.setState({
+      actions: [{ ...action, createdAt: "2026-10-30T23:10:00.000Z" }],
+    });
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(await screen.findByText("31 Oct 2026, 10:10 AM")).toBeOnTheScreen();
+  });
+
+  it("puts Pending sync in a live region", async () => {
+    serveItems([]);
+    queue("q1", "Saved offline");
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    const badge = await screen.findByLabelText("Pending sync");
+    expect(badge).toHaveProp("accessibilityLiveRegion", "polite");
+  });
+
+  it("does not navigate when the queued row is tapped", async () => {
+    serveItems([]);
+    queue("q1", "Saved offline");
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    await fireEvent.press(await screen.findByText("Saved offline"));
+
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: /Saved offline/ }),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("does not explain an empty list while a report is waiting", async () => {
+    serveItems([]);
+    queue("q1", "Saved offline");
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    await screen.findByText("Saved offline");
+    expect(screen.queryByText("No incidents yet")).not.toBeOnTheScreen();
+  });
+
+  it("shows the queued report even when the list does not load", async () => {
+    server.use(
+      http.get(apiUrl("/incidents"), () =>
+        HttpResponse.json({ message: "x" }, { status: 500 }),
+      ),
+    );
+    queue("q1", "Saved offline");
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(await screen.findByText("Saved offline")).toBeOnTheScreen();
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("hides the reports of another driver", async () => {
+    serveItems([]);
+    queue("q1", "Not mine", "another-driver");
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(await screen.findByText("No incidents yet")).toBeOnTheScreen();
+    expect(screen.queryByText("Not mine")).not.toBeOnTheScreen();
+  });
+
+  it("swaps the queued row for the one of the back once it is registered", async () => {
+    serveItems([]);
+    queue("q1", "Saved offline");
+    await renderWithQuery(<MyIncidentsScreen />);
+    await screen.findByText("Pending sync");
+    serveItems([incident({ id: "new", title: "Saved offline" })]);
+
+    await act(async () => {
+      useQueueStore.getState().remove(["q1"]);
+    });
+    const list = screen.getByTestId("incidents-list");
+    await act(async () => {
+      await list.props.refreshControl.props.onRefresh();
+    });
+
+    const row = await screen.findByRole("button", { name: /Saved offline/ });
+    expect(within(row).getByText("Open")).toBeOnTheScreen();
+    expect(screen.queryByText("Pending sync")).not.toBeOnTheScreen();
+    expect(screen.getAllByText("Saved offline")).toHaveLength(1);
   });
 });

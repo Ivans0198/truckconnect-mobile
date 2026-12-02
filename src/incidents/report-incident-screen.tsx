@@ -33,6 +33,7 @@ import { validateIncidentForm } from "./validation";
 export const SENT_NOTICE_MS = 1500;
 const TITLE_PLACEHOLDER = "e.g. Gate locked at Braeside";
 const SENT_TEXT = "Report sent. The office has been notified";
+export const QUEUED_TEXT = "Saved. It will send when you're back online";
 const SENDING_TEXT = "Sending your report...";
 
 export function ReportIncidentScreen(): React.JSX.Element {
@@ -53,6 +54,7 @@ export function ReportIncidentScreen(): React.JSX.Element {
   const [isConfirmingClose, setIsConfirmingClose] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [sentId, setSentId] = useState<string | null>(null);
+  const [isQueued, setIsQueued] = useState(false);
 
   const validation = validateIncidentForm(form);
   const errors =
@@ -61,7 +63,7 @@ export function ReportIncidentScreen(): React.JSX.Element {
   // Con algo escrito, el botón atrás de Android pregunta antes de salir.
   const { isDirty } = state;
   useEffect(() => {
-    if (!isDirty || sentId !== null) return undefined;
+    if (!isDirty || sentId !== null || isQueued) return undefined;
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
@@ -70,7 +72,7 @@ export function ReportIncidentScreen(): React.JSX.Element {
       },
     );
     return () => subscription.remove();
-  }, [isDirty, sentId]);
+  }, [isDirty, sentId, isQueued]);
 
   useEffect(() => {
     if (sentId === null) return undefined;
@@ -81,8 +83,14 @@ export function ReportIncidentScreen(): React.JSX.Element {
     return () => clearTimeout(timer);
   }, [sentId]);
 
+  useEffect(() => {
+    if (!isQueued) return undefined;
+    const timer = setTimeout(() => router.back(), SENT_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [isQueued]);
+
   const send = async (): Promise<void> => {
-    if (isSending || sentId !== null) return;
+    if (isSending || sentId !== null || isQueued) return;
     setShowErrors(true);
     if (validation.kind === "invalid") return;
     setFailure(null);
@@ -96,14 +104,17 @@ export function ReportIncidentScreen(): React.JSX.Element {
         setFailure(outcome.message);
         return;
       case "queued":
+        setIsQueued(true);
+        return;
       case "ignored":
         return;
     }
   };
 
   const close = (): void => {
-    // Ya registrado: no hay nada que descartar, se pasa al detalle.
+    // Ya registrado o en la cola: no hay nada que descartar.
     if (sentId !== null) router.replace(`/incidents/${sentId}`);
+    else if (isQueued) router.back();
     else if (isDirty) setIsConfirmingClose(true);
     else router.back();
   };
@@ -194,11 +205,16 @@ export function ReportIncidentScreen(): React.JSX.Element {
             {SENT_TEXT}
           </Text>
         ) : null}
+        {isQueued ? (
+          <Text accessibilityLiveRegion="polite" style={styles.sent}>
+            {QUEUED_TEXT}
+          </Text>
+        ) : null}
         <FormButton
           label="Submit report"
           variant="primary"
           isBusy={isSending}
-          isDisabled={sentId !== null}
+          isDisabled={sentId !== null || isQueued}
           onPress={() => void send()}
         />
       </View>
