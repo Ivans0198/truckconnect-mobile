@@ -5,7 +5,11 @@ import { renderWithQuery } from "@/test/render";
 import { MyIncidentsScreen } from "./my-incidents-screen";
 import { ReportIncidentScreen } from "./report-incident-screen";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock("expo-router", () => ({
+  router: { replace: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: () => ({}),
+  useRouter: () => ({ push: jest.fn() }),
+}));
 
 describe("the incident screens", () => {
   it.each([

@@ -76,7 +76,10 @@ export function createFileSystemDouble() {
       files.delete(this.uri);
     }
 
-    copy(destination: { uri: string }): void {
+    // Como el módulo real, copiar es asíncrono: quien no espera la promesa no
+    // ve el archivo y deja un rechazo sin atender.
+    async copy(destination: { uri: string }): Promise<void> {
+      await Promise.resolve();
       failIfBroken(destination.uri);
       const content = files.get(this.uri);
       if (content === undefined) throw new Error(`${this.uri} does not exist`);

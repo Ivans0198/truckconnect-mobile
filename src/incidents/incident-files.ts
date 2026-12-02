@@ -45,9 +45,9 @@ export async function copyEvidence(
       folder,
       `${index + 1}.${EXTENSIONS[file.mimeType]}`,
     );
-    await withPath(destination.uri, () => {
+    await withPath(destination.uri, async () => {
       if (!folder.exists) folder.create({ intermediates: true });
-      new File(file.uri).copy(destination);
+      await new File(file.uri).copy(destination);
     });
     copies.push({ ...file, uri: destination.uri, fileKey: null });
   }

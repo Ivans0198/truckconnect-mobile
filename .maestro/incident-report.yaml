@@ -1,0 +1,81 @@
+# Reportar un incidente desde Home: toca "Report incident", llena motivo,
+# título y descripción, saca una foto (explicación de la cámara y permiso del
+# sistema), toca "Submit report" y ve "Report sent". La primera aserción es
+# sobre un texto que solo tiene el formulario. Es lo único que Playwright no
+# puede probar: el permiso y la cámara son nativos.
+#
+# Corre con `pnpm e2e:android` (emulador o teléfono por USB, dev build con
+# expo-image-picker instalado con `pnpm android`, Metro corriendo con
+# `pnpm start`). Sin EXPO_PUBLIC_API_URL los mocks de src/mocks aceptan la
+# subida y el reporte. Fuera del gate a propósito: ver CLAUDE.md → Testing
+# layers. No se ha corrido en un emulador desde esta rama.
+appId: au.com.truckconnect.driver
+env:
+  DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
+---
+- launchApp:
+    # `unset` deja la cámara sin decidir para que el diálogo del sistema
+    # aparezca de verdad.
+    clearState: true
+    permissions:
+      camera: unset
+- extendedWaitUntil:
+    visible: "Development Build"
+    timeout: 60000
+- openLink: ${DEV_CLIENT_LINK}
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 180000
+- tapOn: "Email"
+- inputText: driver@truckconnect.test
+- tapOn: "Password"
+- inputText: driver-password
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Your day"
+    timeout: 60000
+- tapOn: "Report incident"
+# "Submit report" y el marcador del título solo existen en el formulario: el
+# botón de Home se llama "Report incident".
+- extendedWaitUntil:
+    visible: "Submit report"
+    timeout: 15000
+- assertVisible: "e.g. Gate locked at Braeside"
+- tapOn:
+    id: "incident-title"
+- inputText: "Gate locked at Braeside"
+- hideKeyboard
+- tapOn:
+    id: "incident-reason"
+- tapOn: "Site access denied"
+- tapOn:
+    id: "incident-description"
+- inputText: "Nobody answering at the gate after 20 minutes."
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Take photo"
+- tapOn: "Take photo"
+- assertVisible: "TruckConnect needs the camera.*"
+- tapOn: "Continue"
+# El diálogo del sistema; el texto del botón cambia según la versión de Android.
+- tapOn:
+    text: "While using the app|Only this time|Allow"
+# La cámara del sistema: el id y la descripción del botón de captura y del de
+# confirmación varían según la app de cámara.
+- extendedWaitUntil:
+    visible:
+      id: "(?i).*(shutter|capture).*"
+    timeout: 15000
+- tapOn:
+    id: "(?i).*(shutter|capture).*"
+- tapOn:
+    id: "(?i).*(done|ok|confirm|accept).*"
+    optional: true
+- extendedWaitUntil:
+    visible: "1 of 5"
+    timeout: 15000
+- tapOn: "Submit report"
+- extendedWaitUntil:
+    visible: "Report sent.*"
+    timeout: 30000

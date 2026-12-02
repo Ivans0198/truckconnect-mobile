@@ -557,3 +557,43 @@ describe("HomeScreen: changes waiting to sync", () => {
     expect(screen.queryByText("Pending sync")).toBeNull();
   });
 });
+
+describe("HomeScreen: the Report incident button", () => {
+  it("opens the report form without an order in progress", async () => {
+    serveDay("working");
+    serveOrders([]);
+
+    await renderWithQuery(<HomeScreen />);
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Report incident" }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith("/incidents/new");
+  });
+
+  it("opens the report form with an order in progress too", async () => {
+    serveDay("working");
+    serveOrders([enRoutePickupOrder], [enRoutePickupOrder]);
+
+    await renderWithQuery(<HomeScreen />);
+    await screen.findByTestId(`order-card-${enRoutePickupOrder.id}`);
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Report incident" }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith("/incidents/new");
+  });
+
+  it("has a 60 point touch target", async () => {
+    serveDay("working");
+    serveOrders([]);
+
+    await renderWithQuery(<HomeScreen />);
+
+    const reportButton = await screen.findByRole("button", {
+      name: "Report incident",
+    });
+    expect(StyleSheet.flatten(reportButton.props.style).minHeight).toBe(60);
+  });
+});

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
+import { ReportIncidentButton } from "@/incidents/report-incident-button";
 import { applyPendingChanges, type PendingStep } from "@/offline/pending";
 import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
 import { noticeKeyOf } from "@/offline/types";
@@ -208,6 +209,7 @@ function TripScreen({
           }
         />
         <ActiveStopCard order={order} stop={step.stop} />
+        <ReportIncidentButton orderId={order.id} />
         <TripProgress
           status={order.status}
           events={order.events ?? []}
