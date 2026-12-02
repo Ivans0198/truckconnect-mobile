@@ -206,6 +206,27 @@ for (const vp of viewports) {
       await page.getByRole("button", { name: "Back" }).click();
       await page.getByRole("tab", { name: /Profile/ }).click();
 
+      // Wait for every profile section, then pin the scroll to the bottom, so
+      // what shows behind the dialog does not depend on load timing.
+      await expect(page.getByText("Personal info")).toBeVisible();
+      await expect(page.getByLabel("Loading your profile")).toHaveCount(0);
+      await expect(page.getByLabel("Loading your vehicle")).toHaveCount(0);
+      await expect(page.getByLabel("Loading your stats")).toHaveCount(0);
+      const scroll = page.getByTestId("profile-scroll");
+      await scroll.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await expect
+        .poll(() =>
+          scroll.evaluate(
+            (el) => el.scrollHeight - el.scrollTop - el.clientHeight,
+          ),
+        )
+        .toBeLessThanOrEqual(1);
+
+      await expect(
+        page.getByRole("button", { name: "Log out" }),
+      ).toBeInViewport();
       await page.getByRole("button", { name: "Log out" }).click();
 
       await expect(page.getByText("Log out?")).toBeVisible();
