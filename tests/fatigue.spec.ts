@@ -254,6 +254,21 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(page, `fatigue-week-error-${vp.name}.png`);
     });
 
+    test("shows the week error below the fold", async ({ page }) => {
+      await mockFatigue(page, {}, todayEvents, "error");
+      await openFatigue(page);
+
+      const week = page.getByTestId("week-summary");
+      await expect(week.getByText(/^Could not load this week\./)).toBeVisible({
+        timeout: QUERY_RETRY_TIMEOUT_MS,
+      });
+      await week.scrollIntoViewIfNeeded();
+      await expectElementScreenshot(
+        week,
+        `fatigue-week-error-section-${vp.name}.png`,
+      );
+    });
+
     test("shows the week with a row per day", async ({ page }) => {
       await mockFatigue(page);
       await openFatigue(page);
@@ -322,10 +337,6 @@ for (const vp of viewports) {
       );
       await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
-      await expectFullPageScreenshot(
-        page,
-        `fatigue-week-only-error-${vp.name}.png`,
-      );
     });
 
     test("shows one error with one Try again when all three fail", async ({
