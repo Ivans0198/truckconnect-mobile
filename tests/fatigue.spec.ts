@@ -330,17 +330,17 @@ for (const vp of viewports) {
 
       await expect(page.getByText(/^Could not load this week\./)).toBeVisible({
         timeout: QUERY_RETRY_TIMEOUT_MS,
-      await expectFullPageScreenshot(
-        page,
-        `fatigue-week-only-error-${vp.name}.png`,
-      );
-    });
+      });
       await expect(page.getByText("5 events")).toBeVisible();
       await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
         1,
       );
       await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
+      await expectFullPageScreenshot(
+        page,
+        `fatigue-week-only-error-${vp.name}.png`,
+      );
     });
 
     test("shows one error with one Try again when all three fail", async ({
