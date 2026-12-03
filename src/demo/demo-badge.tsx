@@ -9,8 +9,11 @@ import { isDemo } from "./is-demo";
 // Marca fija del build demo: se monta una sola vez en el layout raíz, por
 // encima del Stack. pointerEvents="none" para no bloquear lo que hay debajo.
 export function DemoBadge(): React.JSX.Element | null {
+  return isDemo ? <Badge /> : null;
+}
+
+function Badge(): React.JSX.Element {
   const insets = useSafeAreaInsets();
-  if (!isDemo) return null;
 
   return (
     <View
