@@ -5,6 +5,7 @@ import { useIsFocused } from "expo-router";
 import { ApiFailure, unwrapResponse } from "@/api/api-failure";
 import { api } from "@/api/client";
 import { startOfMelbourneDay } from "@/format/time";
+import { type ViewState, viewStateOf } from "@/ui/states/view-state";
 
 import type { Eta, Order } from "./types";
 
@@ -116,6 +117,20 @@ export function useInProgressOrders(): UseQueryResult<Order[]> {
     queryKey: ORDERS_IN_PROGRESS_KEY,
     queryFn: fetchInProgressOrders,
   });
+}
+
+// Lo que una pantalla de la orden muestra. Una recarga fallida con la orden ya
+// en pantalla la deja en pantalla (E-5), salvo que el back diga que ya no es
+// del conductor: eso no se tapa con datos viejos.
+export function orderViewState(query: UseQueryResult<Order>): ViewState<Order> {
+  const state = viewStateOf(query, () => false);
+  if (
+    state.status === "ready" &&
+    state.staleFailure instanceof OrderUnavailableError
+  ) {
+    return { status: "error", failure: state.staleFailure };
+  }
+  return state;
 }
 
 export function useOrder(id: string): UseQueryResult<Order> {

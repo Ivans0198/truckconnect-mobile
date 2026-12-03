@@ -3,10 +3,16 @@ import { applyPendingChanges } from "@/offline/pending";
 import type { QueuedAction } from "@/offline/types";
 
 import { isInProgress } from "./lifecycle";
+import { isKnownStatus } from "./order-status-label";
 import type { Order } from "./types";
 
 export type OrderBadge =
-  "next-up" | "scheduled" | "in-progress" | "delivered" | "cancelled";
+  | "next-up"
+  | "scheduled"
+  | "in-progress"
+  | "delivered"
+  | "cancelled"
+  | "unknown"; // un estado que el contrato no declara (C-1)
 
 export type TodayOrder = {
   order: Order;
@@ -61,6 +67,7 @@ export function buildTodayList(
       badge,
       hasPendingSync,
     });
+    if (!isKnownStatus(order.status)) return entry("unknown");
     if (order.status === "DELIVERED") return entry("delivered");
     if (order.status === "CANCELLED") return entry("cancelled");
     if (isInProgress(order.status)) return entry("in-progress");

@@ -1,7 +1,11 @@
 import { StyleSheet, View } from "react-native";
 
 import type { OrderWithPending } from "@/offline/pending";
-import { LoadError, Skeleton, Unavailable } from "@/orders/order-states";
+import {
+  OrderLoadError,
+  OrderSkeleton,
+  Unavailable,
+} from "@/orders/order-states";
 import { colors } from "@/theme/tokens";
 
 import { PodHeader } from "./pod-header";
@@ -28,9 +32,10 @@ export function PodStepFrame({
   children,
 }: PodStepFrameProps): React.JSX.Element {
   const state = usePodOrder(orderId);
-  if (state.kind === "loading") return <Skeleton />;
+  if (state.kind === "loading") return <OrderSkeleton />;
   if (state.kind === "unavailable") return <Unavailable />;
-  if (state.kind === "error") return <LoadError onRetry={state.retry} />;
+  if (state.kind === "error")
+    return <OrderLoadError failure={state.failure} onRetry={state.retry} />;
   return (
     <View style={styles.screen}>
       <PodHeader

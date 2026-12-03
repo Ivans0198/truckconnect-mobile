@@ -1,4 +1,7 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
+
+import { ApiFailure } from "@/api/api-failure";
 
 import {
   acceptedOrder,
@@ -18,6 +21,8 @@ import {
   ORDERS_KEY,
   ORDERS_PAGE_LIMIT,
   OrdersTruncatedError,
+  OrderUnavailableError,
+  orderViewState,
 } from "./queries";
 
 // Viernes 27 de noviembre de 2026, 12:35 en Melbourne (UTC+11).
@@ -184,4 +189,29 @@ describe("orders failure kinds", () => {
     itRejectsWithApiFailure("/orders/:id", () => fetchOrder("o1")));
   describe("eta", () =>
     itRejectsWithApiFailure("/tracking/order/:id/eta", () => fetchEta("o1")));
+});
+
+describe("orderViewState", () => {
+  const failedReload = (error: Error): UseQueryResult<typeof acceptedOrder> =>
+    ({
+      data: acceptedOrder,
+      error,
+      status: "error",
+      fetchStatus: "idle",
+    }) as UseQueryResult<typeof acceptedOrder>;
+
+  it("keeps the order shown when a reload fails", () => {
+    expect(
+      orderViewState(failedReload(new ApiFailure("server", 500))),
+    ).toMatchObject({ status: "ready", data: acceptedOrder });
+  });
+
+  it("does not hide behind old data when the order is no longer the driver's", () => {
+    const failure = new OrderUnavailableError(new ApiFailure("not-found", 404));
+
+    expect(orderViewState(failedReload(failure))).toEqual({
+      status: "error",
+      failure,
+    });
+  });
 });

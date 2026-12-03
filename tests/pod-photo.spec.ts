@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Route } from "@playwright/test";
 
 import {
   FIXED_NOW,
@@ -13,6 +13,14 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import {
+  expectScreenChecks,
+  hang,
+  noSignal,
+  pushRoute,
+  QUERY_RETRIES_MS,
+  triple,
+} from "./support/screen-states";
 
 const MIN_TARGET = 60;
 
@@ -61,7 +69,7 @@ const atDelivery = {
   ],
 };
 
-async function openPhotoStep(page: Page): Promise<void> {
+async function openPhotoStep(page: Page, fontScale?: number): Promise<void> {
   await page.route("**/orders**", (route) => {
     const { pathname } = new URL(route.request().url());
     const body = pathname.endsWith(`/orders/${atDelivery.id}`)
@@ -72,12 +80,36 @@ async function openPhotoStep(page: Page): Promise<void> {
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
   );
-  await signInAsDriver(page);
+  await signInAsDriver(page, { fontScale });
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
   await page.getByRole("button", { name: "Complete delivery" }).click();
   await expect(
     page.getByRole("heading", { name: "Complete Delivery" }),
   ).toBeVisible();
+}
+
+function listOf(order: unknown) {
+  return { items: [order], total: 1, page: 1, limit: 100, totalPages: 1 };
+}
+
+// Entra al paso 1 sin pasar por la orden activa, que dejaría la orden en la
+// caché: así el pedido de la orden sola es el primero y puede fallar.
+async function openPodWithOrderFailing(
+  page: Page,
+  fail: (route: Route) => unknown,
+): Promise<void> {
+  await page.route("**/orders**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (!pathname.endsWith(`/orders/${atDelivery.id}`)) {
+      return route.fulfill(fulfillJson(listOf(atDelivery)));
+    }
+    return fail(route);
+  });
+  await page.route("**/tracking/**", (route) =>
+    route.fulfill(fulfillJson(null)),
+  );
+  await signInAsDriver(page);
+  await pushRoute(page, `/orders/${atDelivery.id}/pod`);
 }
 
 async function expectTargetsAtLeast60(page: Page): Promise<void> {
@@ -191,6 +223,96 @@ for (const vp of viewports) {
       await expect(
         page.getByRole("button", { name: "Flash on" }),
       ).toBeVisible();
+    });
+
+    test("shows the camera at 130% font size", async ({ page }) => {
+      await openPhotoStep(page, 1.3);
+
+      await expect(page.getByLabel("Photo, current step")).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-camera-130-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("shows a skeleton while the order loads", async ({ page }) => {
+      await openPodWithOrderFailing(page, hang);
+
+      await expect(
+        page.getByRole("progressbar", { name: "Loading this order" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-skeleton-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("says there is no signal when the order cannot load", async ({
+      page,
+    }) => {
+      await openPodWithOrderFailing(page, noSignal);
+
+      await expect(
+        page.getByText("Could not load this order. No signal."),
+      ).toBeVisible({ timeout: QUERY_RETRIES_MS });
+      await expectFullPageScreenshot(page, `pod-offline-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("says the server did not respond and offers Try again", async ({
+      page,
+    }) => {
+      await openPodWithOrderFailing(page, (route) =>
+        route.fulfill(fulfillJson({ message: "down" }, 500)),
+      );
+
+      await expect(page.getByText(/TruckConnect did not respond/)).toBeVisible({
+        timeout: QUERY_RETRIES_MS,
+      });
+      await expect(
+        page.getByRole("button", { name: "Try again" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-server-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("says the order is no longer the driver's on a 404", async ({
+      page,
+    }) => {
+      await openPodWithOrderFailing(page, (route) =>
+        route.fulfill(fulfillJson({ message: "gone" }, 404)),
+      );
+
+      await expect(
+        page.getByText("This order is no longer assigned to you"),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-not-found-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("keeps the order number on one screen with a long text", async ({
+      page,
+    }) => {
+      await page.route("**/orders**", (route) => {
+        const { pathname } = new URL(route.request().url());
+        const order = {
+          ...atDelivery,
+          deliveryAddress: triple(atDelivery.deliveryAddress),
+        };
+        return route.fulfill(
+          fulfillJson(
+            pathname.endsWith(`/orders/${atDelivery.id}`)
+              ? order
+              : listOf(order),
+          ),
+        );
+      });
+      await page.route("**/tracking/**", (route) =>
+        route.fulfill(fulfillJson(null)),
+      );
+      await signInAsDriver(page);
+      await page.getByTestId(`order-card-${atDelivery.id}`).click();
+      await page.getByRole("button", { name: "Complete delivery" }).click();
+
+      await expect(page.getByLabel("Photo, current step")).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-long-text-${vp.name}.png`);
+      await expectScreenChecks(page);
     });
   });
 }

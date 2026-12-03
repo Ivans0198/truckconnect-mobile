@@ -11,6 +11,13 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import {
+  expectScreenChecks,
+  hang,
+  noSignal,
+  QUERY_RETRIES_MS,
+  triple,
+} from "./support/screen-states";
 
 const HOUR_MS = 3_600_000;
 // 9:00 AM en Melbourne del día fijo; el pickup del test es 4 horas después,
@@ -220,6 +227,120 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(page, `reject-other-${vp.name}.png`);
       await expectNoAxeViolations(page);
       await expectTargetsAtLeast60(page);
+    });
+
+    test("loading skeleton", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await page.route(`**/orders/${assigned.id}`, hang);
+      await signInAsDriver(page);
+      await page.getByTestId(`order-card-${assigned.id}`).click();
+
+      await expect(
+        page.getByRole("progressbar", { name: "Loading this order" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-skeleton-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("error: no signal", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await page.route(`**/orders/${assigned.id}`, noSignal);
+      await signInAsDriver(page);
+      await page.getByTestId(`order-card-${assigned.id}`).click();
+
+      await expect(
+        page.getByText("Could not load this order. No signal."),
+      ).toBeVisible({ timeout: QUERY_RETRIES_MS });
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-offline-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("error: the server did not respond", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await page.route(`**/orders/${assigned.id}`, (route) =>
+        route.fulfill(fulfillJson({ message: "down" }, 500)),
+      );
+      await signInAsDriver(page);
+      await page.getByTestId(`order-card-${assigned.id}`).click();
+
+      await expect(page.getByText(/TruckConnect did not respond/)).toBeVisible({
+        timeout: QUERY_RETRIES_MS,
+      });
+      await expect(
+        page.getByRole("button", { name: "Try again" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-server-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("not found: the order is no longer the driver's", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await page.route(`**/orders/${assigned.id}`, (route) =>
+        route.fulfill(fulfillJson({ message: "gone" }, 404)),
+      );
+      await signInAsDriver(page);
+      await page.getByTestId(`order-card-${assigned.id}`).click();
+
+      await expect(
+        page.getByText("This order is no longer assigned to you"),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
+        0,
+      );
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-not-found-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("available at 130% font size", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await signInAsDriver(page, { fontScale: 1.3 });
+      await page.getByTestId(`order-card-${assigned.id}`).click();
+
+      await expect(page.getByText("Assigned order")).toBeVisible();
+      await expectFullPageScreenshot(page, `order-detail-130-${vp.name}.png`, {
+        fullPage: false,
+      });
+      await expectScreenChecks(page);
+    });
+
+    test("texts three times longer", async ({ page }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page);
+      await page.route(`**/orders/${assigned.id}`, (route) =>
+        route.fulfill(
+          fulfillJson({
+            ...assigned,
+            pickupAddress: triple(assigned.pickupAddress),
+            deliveryAddress: triple(assigned.deliveryAddress),
+            deliveryInstructions: triple("Reception bay 4"),
+          }),
+        ),
+      );
+      await openDetail(page);
+
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-long-text-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectScreenChecks(page);
     });
   });
 }
