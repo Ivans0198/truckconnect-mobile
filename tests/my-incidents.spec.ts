@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { expectDriverErgonomics } from "./support/ergonomics";
 import {
   FIXED_NOW,
   driverAccount,
@@ -142,8 +143,8 @@ async function seedDraft(page: Page): Promise<void> {
   );
 }
 
-async function openMyIncidents(page: Page): Promise<void> {
-  await signInAsDriver(page);
+async function openMyIncidents(page: Page, fontScale?: number): Promise<void> {
+  await signInAsDriver(page, { fontScale });
   await page.getByRole("tab", { name: /Profile/ }).click();
   const row = page.getByRole("button", { name: "My incidents" });
   await row.scrollIntoViewIfNeeded();
@@ -180,6 +181,7 @@ for (const vp of viewports) {
         },
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("lists the reports with a redacted one and an Other reason", async ({
@@ -198,6 +200,7 @@ for (const vp of viewports) {
         fullPage: false,
       });
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("shows a report waiting for signal above the ones of the office", async ({
@@ -234,6 +237,7 @@ for (const vp of viewports) {
         { fullPage: false },
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("shows the notice and the Not sent rows above the rest", async ({
@@ -288,6 +292,42 @@ for (const vp of viewports) {
         { fullPage: false },
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
+    });
+
+    test("shows the neutral label for a status and a reason the contract does not declare", async ({
+      page,
+    }) => {
+      await serveIncidents(page, [
+        incident({
+          id: "inc-x",
+          status: "ESCALATED",
+          reason: "SOMETHING_NEW",
+          title: "Strange one",
+        }),
+      ]);
+      await openMyIncidents(page);
+
+      await expect(page.getByText("Strange one")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `my-incidents-unknown-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
+    });
+
+    test("fits at 130% letter size", async ({ page }) => {
+      await serveIncidents(page, reports);
+      await openMyIncidents(page, 1.3);
+
+      await expect(page.getByText("Flat tyre on the Monash")).toBeVisible();
+      await expectFullPageScreenshot(page, `my-incidents-130-${vp.name}.png`, {
+        fullPage: false,
+      });
+      await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("explains an empty list", async ({ page }) => {
@@ -306,6 +346,7 @@ for (const vp of viewports) {
         },
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("shows an error with Try again", async ({ page }) => {
@@ -331,6 +372,7 @@ for (const vp of viewports) {
         },
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("shows the loading skeleton before the first page arrives", async ({
@@ -399,6 +441,35 @@ for (const vp of viewports) {
         { fullPage: false },
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
   });
 }
+
+test.describe("my incidents with long texts @ 360x800", () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("wraps titles and reasons three times longer than expected", async ({
+    page,
+  }) => {
+    const longTitle =
+      "Gate locked at the Braeside depot on Governor Road and nobody answered the intercom";
+    await serveIncidents(page, [
+      incident({
+        id: "inc-long",
+        reason: "OTHER",
+        reasonOther:
+          "The roller door at Unit 14B, 1280 Princes Highway would not open",
+        title: `${longTitle} ${longTitle}`,
+      }),
+    ]);
+    await openMyIncidents(page);
+
+    await expect(page.getByText(/Gate locked at the Braeside/)).toBeVisible();
+    await expectFullPageScreenshot(page, "my-incidents-long-text-360x800.png", {
+      fullPage: false,
+    });
+    await expectNoAxeViolations(page);
+    await expectDriverErgonomics(page);
+  });
+});

@@ -13,7 +13,7 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
-import { INCIDENT_STATUS_LABELS, reasonTextOf, titleTextOf } from "./labels";
+import { reasonTextOf, statusLabelOf, titleTextOf } from "./labels";
 import { StatusBadge } from "./status-badge";
 import type {
   Incident,
@@ -34,7 +34,7 @@ export function IncidentRow({
   const title = titleTextOf(incident);
   const reason = reasonTextOf(incident);
   const date = formatMelbourneDate(incident.createdAt);
-  const status = INCIDENT_STATUS_LABELS[incident.status];
+  const status = statusLabelOf(incident.status);
 
   return (
     <Pressable

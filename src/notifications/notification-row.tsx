@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
+import { labelFor } from "@/format/enum-label";
 import { formatNotificationTime } from "@/format/time";
 import {
   colors,
@@ -14,6 +15,13 @@ import {
 } from "@/theme/tokens";
 
 import type { AppNotification } from "./queries";
+
+// El contrato declara `type` como texto libre: solo se nombran los tipos que
+// la app conoce y el resto se ve con la etiqueta neutra (C-1).
+export const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
+  COMPLIANCE_EXPIRING: "Compliance",
+};
+export const UNKNOWN_NOTIFICATION_TYPE_LABEL = "Notification";
 
 type NotificationRowProps = {
   notification: AppNotification;
@@ -33,7 +41,12 @@ export function NotificationRow({
     notification.sentAt ?? notification.createdAt,
     now,
   );
-  const label = `${isUnread ? "Unread, " : ""}${notification.title}, ${notification.body}, ${time}`;
+  const typeLabel = labelFor(
+    NOTIFICATION_TYPE_LABELS,
+    notification.type,
+    UNKNOWN_NOTIFICATION_TYPE_LABEL,
+  );
+  const label = `${isUnread ? "Unread, " : ""}${typeLabel}, ${notification.title}, ${notification.body}, ${time}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -47,6 +60,7 @@ export function NotificationRow({
         pressed && styles.pressed,
       ]}
     >
+      <Text style={styles.type}>{typeLabel}</Text>
       <View style={styles.top}>
         <Text style={[styles.title, isUnread && styles.titleUnread]}>
           {notification.title}
@@ -87,6 +101,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
     color: colors.text,
+  },
+  type: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: palette.slate600,
   },
   titleUnread: { fontFamily: fontFamily.bold },
   time: {

@@ -1,3 +1,5 @@
+import { labelFor } from "@/format/enum-label";
+
 import type { Incident, IncidentReason, IncidentStatus } from "./types";
 
 // Orden del contrato (IncidentReason).
@@ -21,6 +23,14 @@ export const INCIDENT_STATUS_LABELS: Record<IncidentStatus, string> = {
   SOLVED: "Solved",
 };
 
+// El back puede mandar un valor que el contrato no declara (C-1).
+export const UNKNOWN_STATUS_LABEL = "Unknown status";
+export const UNKNOWN_REASON_LABEL = "Unknown reason";
+
+export function statusLabelOf(status: string): string {
+  return labelFor(INCIDENT_STATUS_LABELS, status, UNKNOWN_STATUS_LABEL);
+}
+
 export const REDACTED_TITLE_TEXT = "Details cleared";
 
 // Los campos que la retención deja en null pasan siempre por estas funciones.
@@ -30,7 +40,11 @@ export function reasonTextOf(
   if (incident.reason === "OTHER" && incident.reasonOther) {
     return incident.reasonOther;
   }
-  return INCIDENT_REASON_LABELS[incident.reason];
+  return labelFor(
+    INCIDENT_REASON_LABELS,
+    incident.reason,
+    UNKNOWN_REASON_LABEL,
+  );
 }
 
 export function titleTextOf(incident: Pick<Incident, "title">): string {

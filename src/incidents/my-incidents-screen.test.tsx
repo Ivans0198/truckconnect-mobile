@@ -14,6 +14,8 @@ import {
   seedDrafts,
 } from "@/test/incident-draft-fixtures";
 import { DRIVER_ID } from "@/test/queue-fixtures";
+import { ApiFailure } from "@/api/api-failure";
+import { loadErrorMessage } from "@/ui/states/messages";
 import { renderedTexts } from "@/test/tree-order";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
@@ -140,11 +142,73 @@ describe("MyIncidentsScreen", () => {
     expect(requested).toEqual(["1", "2"]);
   });
 
+  it("keeps the loaded list and puts the error at the end when the next page fails", async () => {
+    let failPage2 = true;
+    server.use(
+      http.get(apiUrl("/incidents"), ({ request }) => {
+        const page = new URL(request.url).searchParams.get("page") ?? "1";
+        if (page === "2" && failPage2) {
+          return HttpResponse.json({ message: "x" }, { status: 500 });
+        }
+        return HttpResponse.json(
+          incidentPage(
+            [
+              incident({
+                id: `p${page}`,
+                title: page === "1" ? "On page one" : "On page two",
+              }),
+            ],
+            { page: Number(page), totalPages: 2 },
+          ),
+        );
+      }),
+    );
+    await renderWithQuery(<MyIncidentsScreen />);
+    await screen.findByText("On page one");
+
+    await scrollToEnd();
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("your reports", new ApiFailure("server", 500)),
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("On page one")).toBeOnTheScreen();
+
+    failPage2 = false;
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("On page two")).toBeOnTheScreen();
+    expect(screen.getByText("On page one")).toBeOnTheScreen();
+    expect(screen.queryByTestId("load-error")).not.toBeOnTheScreen();
+  });
+
+  it("shows neutral labels for a status and a reason the contract does not declare", async () => {
+    serveItems([
+      {
+        ...incident({ id: "odd", title: "Strange one" }),
+        status: "ESCALATED",
+        reason: "ALIEN_ENCOUNTER",
+      } as unknown as Incident,
+    ]);
+    await renderWithQuery(<MyIncidentsScreen />);
+
+    expect(await screen.findByText("Strange one")).toBeOnTheScreen();
+    expect(screen.getByText("Unknown status")).toBeOnTheScreen();
+    expect(screen.getByText("Unknown reason")).toBeOnTheScreen();
+    expect(screen.queryByText(/ESCALATED|ALIEN/)).not.toBeOnTheScreen();
+  });
+
   it("explains an empty list and opens the form from Report incident", async () => {
     serveItems([]);
     await renderWithQuery(<MyIncidentsScreen />);
 
     expect(await screen.findByText("No incidents yet")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Reports you send to the office will show up here with their status.",
+      ),
+    ).toBeOnTheScreen();
     await fireEvent.press(
       screen.getByRole("button", { name: "Report incident" }),
     );

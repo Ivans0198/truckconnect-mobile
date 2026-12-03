@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { expectDriverErgonomics } from "./support/ergonomics";
 import {
   FIXED_NOW,
   driverAccount,
@@ -85,8 +86,8 @@ async function serveIncident(
 
 // La web no tiene aún un acceso al detalle: se navega por dentro de la app,
 // con la sesión ya abierta.
-async function openDetail(page: Page): Promise<void> {
-  await signInAsDriver(page);
+async function openDetail(page: Page, fontScale?: number): Promise<void> {
+  await signInAsDriver(page, { fontScale });
   await page.evaluate(() => {
     window.history.pushState({}, "", "/incidents/inc-1");
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -128,6 +129,7 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(page, `incident-photos-${vp.name}.png`);
       await expectTargetsAtLeast60(page);
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("loading", async ({ page }) => {
@@ -136,7 +138,7 @@ for (const vp of viewports) {
       await openDetail(page);
 
       await expect(
-        page.getByRole("progressbar", { name: "Loading the report" }),
+        page.getByRole("progressbar", { name: "Loading this report" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `incident-loading-${vp.name}.png`);
     });
@@ -148,6 +150,7 @@ for (const vp of viewports) {
       await expect(page.getByLabel("Open PDF 1")).toBeVisible();
       await expectFullPageScreenshot(page, `incident-pdf-${vp.name}.png`);
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("redacted", async ({ page }) => {
@@ -161,6 +164,7 @@ for (const vp of viewports) {
       ).toBeVisible();
       await expectFullPageScreenshot(page, `incident-redacted-${vp.name}.png`);
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("not available", async ({ page }) => {
@@ -173,6 +177,7 @@ for (const vp of viewports) {
       ).toBeVisible();
       await expectFullPageScreenshot(page, `incident-missing-${vp.name}.png`);
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("with an error", async ({ page }) => {
@@ -187,6 +192,32 @@ for (const vp of viewports) {
       ).toBeVisible();
       await expectFullPageScreenshot(page, `incident-error-${vp.name}.png`);
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
+    });
+
+    test("an unknown status and reason show the neutral label", async ({
+      page,
+    }) => {
+      await serveIncident(page, {
+        status: 200,
+        body: { ...base, status: "ESCALATED", reason: "SOMETHING_NEW" },
+      });
+      await openDetail(page);
+
+      await expect(page.getByText("Flat tyre on the Monash")).toBeVisible();
+      await expectFullPageScreenshot(page, `incident-unknown-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
+    });
+
+    test("with photos at 130% letter size", async ({ page }) => {
+      await serveIncident(page, { status: 200, body: withPhotos });
+      await openDetail(page, 1.3);
+
+      await expect(page.getByText("TC-1001")).toBeVisible();
+      await expectFullPageScreenshot(page, `incident-130-${vp.name}.png`);
+      await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("a photo full size", async ({ page }) => {
@@ -201,6 +232,33 @@ for (const vp of viewports) {
         `incident-photo-large-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
   });
 }
+
+test.describe("incident detail with long texts @ 360x800", () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("wraps a title and a description three times longer", async ({
+    page,
+  }) => {
+    const title = "Gate locked at the Braeside depot on Governor Road";
+    const description =
+      "Nobody answered the intercom at Unit 14B, 1280 Princes Highway, Laverton North.";
+    await serveIncident(page, {
+      status: 200,
+      body: {
+        ...base,
+        title: `${title} ${title} ${title}`,
+        description: `${description} ${description} ${description}`,
+      },
+    });
+    await openDetail(page);
+
+    await expect(page.getByText(/Gate locked at the Braeside/)).toBeVisible();
+    await expectFullPageScreenshot(page, "incident-long-text-360x800.png");
+    await expectNoAxeViolations(page);
+    await expectDriverErgonomics(page);
+  });
+});
