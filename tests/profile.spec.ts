@@ -11,6 +11,7 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { expectDriverErgonomics } from "./support/ergonomics";
 
 // La query reintenta antes de rendirse: el error tarda en aparecer.
 const QUERY_RETRIES_MS = 30_000;
@@ -78,10 +79,15 @@ async function serveProfile(
   );
 }
 
-async function openProfile(page: Page): Promise<void> {
-  await signInAsDriver(page);
+async function openProfile(
+  page: Page,
+  options: { fontScale?: number; name?: string } = {},
+): Promise<void> {
+  await signInAsDriver(page, options);
   await page.getByRole("tab", { name: /Profile/ }).click();
-  await page.getByRole("heading", { name: "David Chen" }).waitFor();
+  await page
+    .getByRole("heading", { name: options.name ?? "David Chen" })
+    .waitFor();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -112,6 +118,7 @@ for (const vp of viewports) {
         page.getByRole("button", { name: "Background location, Off" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `profile-full-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -121,6 +128,7 @@ for (const vp of viewports) {
 
       await expect(page.getByText("No vehicle on file")).toBeVisible();
       await expectFullPageScreenshot(page, `profile-no-vehicle-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
 
@@ -141,6 +149,65 @@ for (const vp of viewports) {
       await expect(page.getByText("Personal info")).toBeVisible();
       await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
       await expectFullPageScreenshot(page, `profile-error-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("keeps the account and shows only the stats error on a 403", async ({
+      page,
+    }) => {
+      await serveProfile(page);
+      await page.route("**/drivers/*/stats**", (route) =>
+        route.fulfill(fulfillJson({ message: "no" }, 403)),
+      );
+      await openProfile(page);
+
+      await expect(page.getByText(/Could not load your stats/)).toBeVisible();
+      await expect(page.getByText("Personal info")).toBeVisible();
+      await expect(page.getByText("Volvo FH 2022")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `profile-stats-error-${vp.name}.png`,
+      );
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits every section with the letter at 130%", async ({ page }) => {
+      await serveProfile(page);
+      await openProfile(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("Volvo FH 2022")).toBeVisible();
+      await expectFullPageScreenshot(page, `profile-130-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("fits a name, email and vehicle three times longer than expected", async ({
+      page,
+    }) => {
+      const longName = "Bartholomew Montgomery-Featherstonehaugh Chen-Williams";
+      await serveProfile(page, [
+        {
+          ...vehicle,
+          make: "Mercedes-Benz Heavy Trucks Australia",
+          model: "Actros 2663 Prime Mover Sleeper Cab",
+        },
+      ]);
+      await page.route("**/auth/me", (route) =>
+        route.fulfill(
+          fulfillJson({
+            ...fullAccount,
+            fullName: longName,
+            email:
+              "bartholomew.montgomery.featherstonehaugh@truckconnect.com.au",
+          }),
+        ),
+      );
+      await openProfile(page, { name: longName });
+
+      await expectFullPageScreenshot(page, `profile-long-text-${vp.name}.png`);
+      await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
   });

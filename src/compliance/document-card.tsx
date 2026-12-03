@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
+import { labelFor } from "@/format/enum-label";
 import { formatMelbourneDate, formatTimeLeft } from "@/format/time";
 import {
   colors,
@@ -40,6 +41,11 @@ type ComplianceDocumentCardProps = {
 const ICON_SIZE = 20;
 const BADGE_ICON_SIZE = 16;
 const TILE_SIZE = 44;
+const UNKNOWN_STATUS_LABEL = "Status unknown";
+const OWN_STATUS_LABELS: Readonly<Record<string, string>> = {
+  PENDING_REVIEW: "Under review",
+  REJECTED: "Rejected",
+};
 const NO_REASON = "No reason was given.";
 
 function expiryBadge(expiry: ExpiryAttention): Badge {
@@ -79,10 +85,15 @@ function viewOf(card: DocumentCard): CardView {
     expiry && expiry.kind !== "valid" ? [expiryBadge(expiry)] : [];
 
   if (attention.kind === "under-review" || attention.kind === "rejected") {
+    const label = labelFor(
+      OWN_STATUS_LABELS,
+      card.latest.status,
+      UNKNOWN_STATUS_LABEL,
+    );
     const own: Badge =
       attention.kind === "rejected"
-        ? { label: "Rejected", tone: "danger", icon: "exclamation" }
-        : { label: "Under review", tone: "info", icon: "clock" };
+        ? { label, tone: "danger", icon: "exclamation" }
+        : { label, tone: "info", icon: "clock" };
     const badges = [own, ...expiryBadges];
     return {
       badges,

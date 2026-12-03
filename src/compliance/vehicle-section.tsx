@@ -13,7 +13,10 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
-import { FormButton } from "./form-button";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import { failureFromThrown } from "@/api/api-failure";
 
 const RADIO_SIZE = 24;
 const RADIO_DOT_SIZE = 12;
@@ -49,23 +52,16 @@ export function VehicleSection({
   return (
     <View style={styles.section}>
       <Text style={styles.label}>Vehicle</Text>
-      {vehicles.isPending ? (
-        <View
-          role="img"
-          accessibilityLabel="Loading your vehicles"
-          style={styles.skeleton}
-        />
+      {vehicles.isPending && !vehicles.isError ? (
+        <Skeleton label={loadingLabel("your vehicles")} blocks={[60]} />
       ) : null}
       {vehicles.isError ? (
-        <>
-          <Text accessibilityLiveRegion="polite" style={styles.warning}>
-            Your vehicles could not be loaded.
-          </Text>
-          <FormButton
-            label="Try again"
-            onPress={() => void vehicles.refetch()}
-          />
-        </>
+        <LoadError
+          subject="your vehicles"
+          variant="section"
+          failure={failureFromThrown(vehicles.error)}
+          onRetry={() => void vehicles.refetch()}
+        />
       ) : null}
       {list && list.length === 0 ? (
         <Text accessibilityLiveRegion="polite" style={styles.warning}>
@@ -126,11 +122,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.5,
-  },
-  skeleton: {
-    minHeight: TOUCH_TARGET_MIN,
-    borderRadius: radius.xl,
-    backgroundColor: colors.border,
   },
   warning: {
     padding: spacing.lg,

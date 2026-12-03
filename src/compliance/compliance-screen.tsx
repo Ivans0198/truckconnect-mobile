@@ -9,8 +9,12 @@ import {
 } from "react-native";
 import { Text } from "@/ui/text";
 
-import { SectionError } from "@/fatigue/section-error";
 import { useNow } from "@/fatigue/use-now";
+import { EmptyState } from "@/ui/states/empty-state";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import { viewStateOf } from "@/ui/states/view-state";
 import {
   colors,
   fontFamily,
@@ -28,8 +32,8 @@ import { ComplianceIcon } from "./icons";
 import { useComplianceDocuments } from "./queries";
 import type { DocType } from "./types";
 
-const ERROR_MESSAGE = "Could not load your documents. Check your connection.";
-const SKELETON_CARDS = 3;
+const SUBJECT = "your documents";
+const SKELETON_BLOCKS = [112, 112, 112] as const;
 const INFO_ICON_SIZE = 20;
 const ALERTS_TEXT =
   "We notify you 90, 60, 30, 14 and 7 days before expiry. At 7 days you can finish current orders but can't accept new ones until you renew.";
@@ -45,6 +49,7 @@ export function ComplianceScreen(): React.JSX.Element {
     () => (data ? summarizeDocuments(data, now) : null),
     [data, now],
   );
+  const view = viewStateOf(documents, (items) => items.length === 0);
 
   // La primera carga ya la hace la query al montar: solo se vuelve a pedir
   // cuando la pestaña recupera el foco.
@@ -97,82 +102,56 @@ export function ComplianceScreen(): React.JSX.Element {
           <RefreshControl refreshing={isPulling} onRefresh={onRefresh} />
         }
       >
-        {summary ? (
-          summary.cards.length === 0 ? (
-            <EmptyState onAdd={() => openForm()} />
-          ) : (
-            <>
-              <AttentionBanner summary={summary} />
-              <Text style={styles.sectionLabel}>
-                {`Your documents · ${summary.cards.length} total`}
-              </Text>
-              {summary.cards.map((card) => (
-                <ComplianceDocumentCard
-                  key={card.docType}
-                  card={card}
-                  onUpload={openForm}
-                />
-              ))}
-              <View style={styles.info}>
-                <View style={styles.infoHeader}>
-                  <ComplianceIcon
-                    name="info"
-                    color={semantic.info.accent}
-                    size={INFO_ICON_SIZE}
-                  />
-                  <Text style={styles.infoTitle}>How alerts work</Text>
-                </View>
-                <Text style={styles.infoText}>{ALERTS_TEXT}</Text>
-              </View>
-            </>
-          )
-        ) : documents.isError ? (
-          <SectionError
-            message={ERROR_MESSAGE}
+        {view.status === "loading" ? (
+          <Skeleton label={loadingLabel(SUBJECT)} blocks={SKELETON_BLOCKS} />
+        ) : null}
+        {view.status === "error" ? (
+          <LoadError
+            subject={SUBJECT}
+            failure={view.failure}
             onRetry={() => void refetch()}
           />
-        ) : (
-          <Skeleton />
-        )}
+        ) : null}
+        {view.status === "empty" ? (
+          <EmptyState
+            message="No documents yet"
+            description="Add your licence and the vehicle papers so you can keep taking orders."
+            action={{
+              label: "Add your first document",
+              onPress: () => openForm(),
+            }}
+          />
+        ) : null}
+        {view.status === "ready" && summary ? (
+          <>
+            <AttentionBanner summary={summary} />
+            <Text style={styles.sectionLabel}>
+              {`Your documents · ${summary.cards.length} total`}
+            </Text>
+            {summary.cards.map((card) => (
+              <ComplianceDocumentCard
+                key={card.docType}
+                card={card}
+                onUpload={openForm}
+              />
+            ))}
+            <View style={styles.info}>
+              <View style={styles.infoHeader}>
+                <ComplianceIcon
+                  name="info"
+                  color={semantic.info.accent}
+                  size={INFO_ICON_SIZE}
+                />
+                <Text style={styles.infoTitle}>How alerts work</Text>
+              </View>
+              <Text style={styles.infoText}>{ALERTS_TEXT}</Text>
+            </View>
+          </>
+        ) : null}
       </ScrollView>
     </View>
   );
 }
-
-function EmptyState({ onAdd }: { onAdd: () => void }): React.JSX.Element {
-  return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyTitle}>No documents yet</Text>
-      <Text style={styles.emptyText}>
-        Add your licence and the vehicle papers so you can keep taking orders.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add your first document"
-        onPress={onAdd}
-        style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
-      >
-        <Text style={styles.ctaText}>Add your first document</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function Skeleton(): React.JSX.Element {
-  return (
-    <View
-      testID="compliance-skeleton"
-      accessibilityLabel="Loading your documents"
-      style={styles.skeleton}
-    >
-      {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-        <View key={index} style={styles.skeletonCard} />
-      ))}
-    </View>
-  );
-}
-
-const SKELETON_CARD_HEIGHT = 112;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -229,38 +208,4 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   infoHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  emptyText: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  empty: {
-    gap: spacing.md,
-    padding: spacing.xl,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-  },
-  emptyTitle: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.lead,
-    color: colors.text,
-  },
-  cta: {
-    minHeight: TOUCH_TARGET_MIN,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.xl,
-    backgroundColor: colors.primary,
-  },
-  ctaText: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.lead,
-    color: colors.onPrimary,
-  },
-  skeleton: { gap: spacing.lg },
-  skeletonCard: {
-    height: SKELETON_CARD_HEIGHT,
-    borderRadius: radius.xl,
-    backgroundColor: colors.border,
-  },
 });
