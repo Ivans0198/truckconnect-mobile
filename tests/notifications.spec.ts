@@ -49,7 +49,7 @@ const items: Item[] = [
 function notification(item: Item) {
   return {
     ...item,
-    type: item.id === "n-unknown" ? "SOMETHING_NEW" : "COMPLIANCE_EXPIRING",
+    type: item.id === "n2" ? "COMPLIANCE_EXPIRING" : "SOMETHING_NEW",
     channel: "PUSH",
     metadata: null,
     createdAt: item.sentAt,

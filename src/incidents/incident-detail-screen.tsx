@@ -178,7 +178,7 @@ export function IncidentDetailScreen({
       );
     }
     return (
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView tabIndex={0} contentContainerStyle={styles.content}>
         <StatusBadge status={data.status} />
         <IncidentBody incident={data} onRefreshLinks={() => void refetch()} />
       </ScrollView>
@@ -242,7 +242,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     fontSize: fontSize.title,
   },
-  content: { gap: spacing.lg, padding: spacing.lg },
+  content: {
+    gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
+  },
   title: {
     color: colors.text,
     fontFamily: fontFamily.bold,
@@ -264,7 +268,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.lead,
   },
-  message: { gap: spacing.lg, padding: spacing.lg },
+  message: {
+    gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
+  },
   messageText: {
     color: colors.text,
     fontFamily: fontFamily.bold,
