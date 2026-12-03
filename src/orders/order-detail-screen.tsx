@@ -15,9 +15,15 @@ import {
   PickupBanner,
   StopsCard,
 } from "./order-detail-sections";
-import { OrderUnavailableError, useOrder } from "./queries";
+import { OrderUnavailableError, orderViewState, useOrder } from "./queries";
 import { OrderHeader } from "./order-header";
-import { LoadError, Skeleton, Unavailable } from "./order-states";
+import { isKnownStatus } from "./order-status-label";
+import {
+  OrderLoadError,
+  OrderSkeleton,
+  Unavailable,
+  UnknownStatus,
+} from "./order-states";
 import { RoutePreview } from "./route-preview";
 import type { Order } from "./types";
 
@@ -27,16 +33,20 @@ export function OrderDetailScreen({
   orderId,
 }: OrderDetailScreenProps): React.JSX.Element {
   const order = useOrder(orderId);
+  const state = orderViewState(order);
 
-  if (order.isError) {
-    return order.error instanceof OrderUnavailableError ? (
+  if (state.status === "error") {
+    return state.failure instanceof OrderUnavailableError ? (
       <Unavailable />
     ) : (
-      <LoadError onRetry={() => void order.refetch()} />
+      <OrderLoadError
+        failure={state.failure}
+        onRetry={() => void order.refetch({ cancelRefetch: false })}
+      />
     );
   }
-  if (!order.data) return <Skeleton />;
-  return <OrderDetailBody order={order.data} />;
+  if (state.status !== "ready") return <OrderSkeleton />;
+  return <OrderDetailBody order={state.data} />;
 }
 
 // Lo que el detalle hace según el estado de la orden: solo una asignada se
@@ -51,7 +61,8 @@ function OrderDetailBody({ order }: { order: Order }): React.JSX.Element {
   }, [isActive, order.id]);
 
   if (isAssigned) return <AssignedOrder order={order} />;
-  if (isActive) return <Skeleton />;
+  if (isActive) return <OrderSkeleton />;
+  if (!isKnownStatus(order.status)) return <UnknownStatus />;
   return <Unavailable />;
 }
 

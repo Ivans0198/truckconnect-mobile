@@ -30,6 +30,12 @@ import {
 import { QueueDrainHost } from "@/test/queue-drain-host";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
+import { ApiFailure } from "@/api/api-failure";
+import {
+  loadErrorMessage,
+  loadingLabel,
+  RETRY_LABEL,
+} from "@/ui/states/messages";
 import { fontSize } from "@/theme/tokens";
 
 import { QUEUE_RETRY_BASE_MS } from "@/offline/drain";
@@ -37,6 +43,7 @@ import { startTracking, stopTracking } from "@/tracking/tracking";
 import { useQueueStore } from "@/offline/queue-store";
 
 import { ActiveOrderScreen } from "./active-order-screen";
+import { NEUTRAL_STATUS_LABEL } from "./order-status-label";
 import { NEXT_STEP_LOCK_MS } from "./next-step-button";
 import * as links from "./open-links";
 import type { Eta, Order } from "./types";
@@ -460,7 +467,9 @@ describe("ActiveOrderScreen: fatigue", () => {
 
     expect(await screen.findByText("Fatigue status")).toBeOnTheScreen();
     expect(
-      await screen.findByText(/Could not load your hours/),
+      await screen.findByText(
+        loadErrorMessage("your hours", new ApiFailure("server", 500)),
+      ),
     ).toBeOnTheScreen();
     expect(screen.getByText("Today's progress")).toBeOnTheScreen();
   });
@@ -736,7 +745,7 @@ describe("ActiveOrderScreen: other order states", () => {
 });
 
 describe("ActiveOrderScreen: loading and failure", () => {
-  it("shows a skeleton while the order loads", async () => {
+  it("shows a skeleton announced as a load while the order loads", async () => {
     server.use(
       http.get(apiUrl("/orders/:id"), async () => {
         await new Promise((resolve) => setTimeout(resolve, 5000));
@@ -745,10 +754,12 @@ describe("ActiveOrderScreen: loading and failure", () => {
     );
     await renderScreen("order-1");
 
-    expect(screen.getByLabelText("Loading the order")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("progressbar", { name: loadingLabel("this order") }),
+    ).toBeOnTheScreen();
   });
 
-  it("shows an error with Try again, and loads the order on retry", async () => {
+  it("shows the common server text with Try again, and loads the order on retry", async () => {
     let fails = true;
     server.use(
       http.get(apiUrl("/orders/:id"), () =>
@@ -761,12 +772,51 @@ describe("ActiveOrderScreen: loading and failure", () => {
     await renderScreen("order-1");
 
     expect(
-      await screen.findByText(/Could not load this order/),
+      await screen.findByText(
+        loadErrorMessage("this order", new ApiFailure("server", 500)),
+      ),
     ).toBeOnTheScreen();
     fails = false;
-    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await fireEvent.press(screen.getByRole("button", { name: RETRY_LABEL }));
 
     expect(await nextButton(/Arrived at Pickup/)).toBeOnTheScreen();
+  });
+
+  it("says there is no signal and loads by itself when it comes back", async () => {
+    onlineManager.setOnline(false);
+    serveOrder(enRoutePickupOrder);
+    serveEta(null);
+    await renderScreen("order-1");
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("this order", new ApiFailure("offline", undefined)),
+      ),
+    ).toBeOnTheScreen();
+
+    await act(async () => onlineManager.setOnline(true));
+
+    expect(await nextButton(/Arrived at Pickup/)).toBeOnTheScreen();
+  });
+
+  it("offers no Try again on a 404, only a way back", async () => {
+    await renderWithQuery(<ActiveOrderScreen orderId="missing" />);
+
+    await screen.findByText("This order is no longer assigned to you");
+
+    expect(screen.queryByRole("button", { name: RETRY_LABEL })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Back to Home" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the neutral status label when the contract does not declare the status", async () => {
+    await renderActive({
+      ...enRoutePickupOrder,
+      status: "ON_HOLD" as Order["status"],
+    });
+
+    expect(await screen.findByText(NEUTRAL_STATUS_LABEL)).toBeOnTheScreen();
   });
 });
 

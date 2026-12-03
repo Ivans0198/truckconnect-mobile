@@ -6,6 +6,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import {
+  DRIVER_EMAIL,
   FIXED_NOW,
   driverAccount,
   expectElementScreenshot,
@@ -13,9 +14,11 @@ import {
   mockDriverLogin,
   mockEmptyLists,
   signInAsDriver,
+  expectNoAxeViolations,
   viewports,
   waitForAnimationsToFinish,
 } from "./support/app";
+import { expectDriverErgonomics, openAt } from "./support/ergonomics";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FIXED_NOW);
@@ -34,6 +37,7 @@ async function mockFatigue(
   page: Page,
   status: Record<string, unknown> = {},
   events: unknown[] | "error" = [],
+  week: Record<string, unknown> | "error" = {},
 ): Promise<void> {
   const now = FIXED_NOW.getTime();
   const fulfill = (body: unknown, code = 200) => ({
@@ -59,13 +63,16 @@ async function mockFatigue(
       );
     }
     if (url.includes("/fatigue/week-summary")) {
-      return route.fulfill(
-        fulfill({
-          totalHoursWorked: 38.1667,
-          remainingHours: 33.8333,
-          byDay: weekByDay,
-        }),
-      );
+      return week === "error"
+        ? route.fulfill(fulfill({ message: "boom" }, 500))
+        : route.fulfill(
+            fulfill({
+              totalHoursWorked: 38.1667,
+              remainingHours: 33.8333,
+              byDay: weekByDay,
+              ...week,
+            }),
+          );
     }
     if (url.includes("/fatigue/end-day")) {
       return route.fulfill(fulfill({ ...endedDay }));
@@ -107,9 +114,20 @@ const endedDay = { state: "off_duty", hoursWorked: 5.5, hoursRemaining: 6.5 };
 // La app reintenta una lectura fallida 3 veces (1 s, 2 s, 4 s) antes del error.
 const QUERY_RETRY_TIMEOUT_MS = 15_000;
 
-async function openFatigue(page: Page): Promise<void> {
+async function openFatigue(
+  page: Page,
+  { fontScale }: { fontScale?: number } = {},
+): Promise<void> {
   await mockDriverLogin(page);
-  await signInAsDriver(page);
+  if (fontScale === undefined) {
+    await signInAsDriver(page);
+  } else {
+    // signInAsDriver navega a la raíz sin escala: aquí se abre con `?fontScale=`.
+    await openAt(page, "/", { fontScale });
+    await page.getByLabel("Email", { exact: true }).fill(DRIVER_EMAIL);
+    await page.getByLabel("Password", { exact: true }).fill("secret");
+    await page.getByRole("button", { name: "Sign in" }).click();
+  }
   await page.getByRole("tab", { name: /Fatigue/ }).click();
   await page.getByRole("heading", { name: "Fatigue" }).waitFor();
 }
@@ -155,7 +173,7 @@ for (const vp of viewports) {
       await openFatigue(page);
 
       await expect(
-        page.getByText("Could not load today's events."),
+        page.getByText(/^Could not load today's events\./),
       ).toBeVisible({ timeout: QUERY_RETRY_TIMEOUT_MS });
       await expect(
         page.getByText("5h 30m", { exact: true }).first(),
@@ -206,6 +224,7 @@ for (const vp of viewports) {
       await expect(page.getByText("You can't accept new orders")).toHaveCount(
         0,
       );
+      await expectDriverErgonomics(page);
     });
 
     test("shows the error with Try again when the server fails", async ({
@@ -229,10 +248,25 @@ for (const vp of viewports) {
       );
       await openFatigue(page);
 
-      await expect(page.getByText("Could not load this week.")).toBeVisible({
+      await expect(page.getByText(/^Could not load this week\./)).toBeVisible({
         timeout: QUERY_RETRY_TIMEOUT_MS,
       });
       await expectFullPageScreenshot(page, `fatigue-week-error-${vp.name}.png`);
+    });
+
+    test("shows the week error below the fold", async ({ page }) => {
+      await mockFatigue(page, {}, todayEvents, "error");
+      await openFatigue(page);
+
+      const week = page.getByTestId("week-summary");
+      await expect(week.getByText(/^Could not load this week\./)).toBeVisible({
+        timeout: QUERY_RETRY_TIMEOUT_MS,
+      });
+      await week.scrollIntoViewIfNeeded();
+      await expectElementScreenshot(
+        week,
+        `fatigue-week-error-section-${vp.name}.png`,
+      );
     });
 
     test("shows the week with a row per day", async ({ page }) => {
@@ -284,7 +318,130 @@ for (const vp of viewports) {
       await openFatigue(page);
 
       await expect(page.getByLabel("Loading your hours")).toBeVisible();
+      await expectDriverErgonomics(page);
       await expectFullPageScreenshot(page, `fatigue-loading-${vp.name}.png`);
+    });
+
+    test("shows only the week failing and keeps the ring and the events", async ({
+      page,
+    }) => {
+      await mockFatigue(page, {}, todayEvents, "error");
+      await openFatigue(page);
+
+      await expect(page.getByText(/^Could not load this week\./)).toBeVisible({
+        timeout: QUERY_RETRY_TIMEOUT_MS,
+      });
+      await expect(page.getByText("5 events")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
+        1,
+      );
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+      await expectFullPageScreenshot(
+        page,
+        `fatigue-week-only-error-${vp.name}.png`,
+      );
+    });
+
+    test("shows one error with one Try again when all three fail", async ({
+      page,
+    }) => {
+      await mockFatigue(page, {}, "error", "error");
+      await page.route("**/fatigue/status", (route) =>
+        route.fulfill({ status: 500 }),
+      );
+      await openFatigue(page);
+
+      await expect(page.getByText(/^Could not load your hours\./)).toBeVisible({
+        timeout: QUERY_RETRY_TIMEOUT_MS,
+      });
+      await expect(
+        page
+          .getByTestId("load-error")
+          .filter({ hasText: "your hours" })
+          .getByRole("button", { name: "Try again" }),
+      ).toHaveCount(1);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+      await expectFullPageScreenshot(page, `fatigue-all-error-${vp.name}.png`);
+    });
+
+    test("says each section is empty", async ({ page }) => {
+      await mockFatigue(page, {}, [], {
+        totalHoursWorked: 0,
+        remainingHours: 72,
+        byDay: [],
+      });
+      await openFatigue(page);
+
+      await expect(page.getByText("No events yet today.")).toBeVisible();
+      await expect(
+        page.getByText("No hours worked yet this week."),
+      ).toBeVisible();
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+      await expectFullPageScreenshot(page, `fatigue-empty-${vp.name}.png`);
+    });
+
+    test("keeps Next break in within two lines at 12 px", async ({ page }) => {
+      await mockFatigue(page);
+      await openFatigue(page);
+
+      const next = page.getByText("Next break in", { exact: true });
+      const remaining = page.getByText("Remaining", { exact: true });
+      await expect(next).toBeVisible();
+      const nextBox = await next.boundingBox();
+      const remainingBox = await remaining.boundingBox();
+      // At 12 px (the design-system floor, as the PR review asked) it may wrap to two lines on a
+      // 360 px screen; it must never shrink or run past that.
+      expect(nextBox?.height).toBeLessThanOrEqual(
+        (remainingBox?.height ?? 0) * 2 + 1,
+      );
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("holds at 130% of font size with data", async ({ page }) => {
+      await mockFatigue(page, {}, todayEvents);
+      await openFatigue(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("5 events")).toBeVisible();
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+      await expectFullPageScreenshot(page, `fatigue-130-${vp.name}.png`);
+    });
+
+    test("holds at 130% when the week fails", async ({ page }) => {
+      await mockFatigue(page, {}, todayEvents, "error");
+      await openFatigue(page, { fontScale: 1.3 });
+
+      await expect(page.getByText(/^Could not load this week\./)).toBeVisible({
+        timeout: QUERY_RETRY_TIMEOUT_MS,
+      });
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("holds with values three times longer than expected", async ({
+      page,
+    }) => {
+      await mockFatigue(
+        page,
+        { hoursWorked: 111.5, hoursRemaining: 0 },
+        todayEvents,
+        { totalHoursWorked: 999.5 },
+      );
+      await openFatigue(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("111h 30m").first()).toBeVisible();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, `horizontal overflow at ${vp.width}px`).toBe(false);
+      await expectDriverErgonomics(page);
+      await expectFullPageScreenshot(page, `fatigue-long-${vp.name}.png`);
     });
 
     test("has no horizontal scroll", async ({ page }) => {
@@ -305,6 +462,7 @@ for (const vp of viewports) {
       await openFatigue(page);
       await page.getByText("5h 30m", { exact: true }).first().waitFor();
       await page.getByText("5 events").waitFor();
+      await expectDriverErgonomics(page);
 
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa"])

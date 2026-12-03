@@ -6,7 +6,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FormButton } from "@/compliance/form-button";
 import { goBack } from "@/orders/order-header";
-import { LoadError, Skeleton, Unavailable } from "@/orders/order-states";
+import {
+  OrderLoadError,
+  OrderSkeleton,
+  Unavailable,
+} from "@/orders/order-states";
 import type { Order } from "@/orders/types";
 import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";
 
@@ -45,7 +49,8 @@ export function PodEntry({ orderId }: { orderId: string }): React.JSX.Element {
   }, [isAtDelivery, driverId, orderId, target]);
 
   if (state.kind === "unavailable") return <Unavailable />;
-  if (state.kind === "error") return <LoadError onRetry={state.retry} />;
+  if (state.kind === "error")
+    return <OrderLoadError failure={state.failure} onRetry={state.retry} />;
   if (state.kind === "ready" && !isAtDelivery) {
     return (
       <NotAtDelivery
@@ -54,7 +59,7 @@ export function PodEntry({ orderId }: { orderId: string }): React.JSX.Element {
       />
     );
   }
-  return <Skeleton />;
+  return <OrderSkeleton />;
 }
 
 function NotAtDelivery({

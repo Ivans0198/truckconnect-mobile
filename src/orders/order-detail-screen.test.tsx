@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Location from "expo-location";
 import { http, HttpResponse } from "msw";
 import { Linking } from "react-native";
@@ -19,8 +19,11 @@ import {
 } from "@/test/order-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
+import { ApiFailure } from "@/api/api-failure";
+import { loadErrorMessage, RETRY_LABEL } from "@/ui/states/messages";
 
 import { OrderDetailScreen } from "./order-detail-screen";
+import { NEUTRAL_STATUS_LABEL } from "./order-status-label";
 import type { Order } from "./types";
 
 const mockReplace = jest.fn();
@@ -529,7 +532,7 @@ describe("OrderDetailScreen: orders that are no longer for this screen", () => {
     },
   );
 
-  it("shows an error with a retry when the order cannot load", async () => {
+  it("shows the common server text with Try again, and asks again on Try again", async () => {
     server.use(
       http.get(apiUrl("/orders/:id"), () =>
         HttpResponse.json({ message: "boom" }, { status: 500 }),
@@ -539,13 +542,96 @@ describe("OrderDetailScreen: orders that are no longer for this screen", () => {
 
     expect(
       await screen.findByText(
-        "Could not load this order. Check your connection.",
+        loadErrorMessage("this order", new ApiFailure("server", 500)),
       ),
     ).toBeOnTheScreen();
 
     serveOrder({ ...orderFixture, id: "order-9" });
-    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await fireEvent.press(screen.getByRole("button", { name: RETRY_LABEL }));
 
     expect(await screen.findByText("Cargo")).toBeOnTheScreen();
+  });
+
+  it("offers Back from the error and goes back", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json({ message: "boom" }, { status: 500 }),
+      ),
+    );
+    await renderWithQuery(<OrderDetailScreen orderId="order-9" />);
+    await screen.findByTestId("load-error");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("says there is no signal and loads by itself when it comes back", async () => {
+    onlineManager.setOnline(false);
+    serveOrder({ ...orderFixture, id: "order-9" });
+    await renderWithQuery(<OrderDetailScreen orderId="order-9" />);
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("this order", new ApiFailure("offline", undefined)),
+      ),
+    ).toBeOnTheScreen();
+
+    await act(async () => onlineManager.setOnline(true));
+
+    expect(await screen.findByText("Cargo")).toBeOnTheScreen();
+  });
+
+  it("offers no Try again when the order is gone (404), only a way back", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json({ message: "nope" }, { status: 404 }),
+      ),
+    );
+    await renderWithQuery(<OrderDetailScreen orderId="order-9" />);
+
+    await screen.findByText("This order is no longer assigned to you");
+
+    expect(screen.queryByRole("button", { name: RETRY_LABEL })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Back to Home" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("sends one request when Try again is pressed twice in a row", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json({ message: "boom" }, { status: 500 }),
+      ),
+    );
+    await renderWithQuery(<OrderDetailScreen orderId="order-9" />);
+    await screen.findByTestId("load-error");
+
+    let calls = 0;
+    server.use(
+      http.get(apiUrl("/orders/:id"), async () => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return HttpResponse.json({ ...orderFixture, id: "order-9" });
+      }),
+    );
+    const retry = screen.getByRole("button", { name: RETRY_LABEL });
+    await fireEvent.press(retry);
+    await fireEvent.press(retry);
+
+    expect(await screen.findByText("Cargo")).toBeOnTheScreen();
+    expect(calls).toBe(1);
+  });
+
+  it("shows the neutral status label when the contract does not declare the status", async () => {
+    await renderDetail({
+      ...orderFixture,
+      status: "ON_HOLD" as Order["status"],
+    });
+
+    expect(await screen.findByText(NEUTRAL_STATUS_LABEL)).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Back to Home" }),
+    ).toBeOnTheScreen();
   });
 });

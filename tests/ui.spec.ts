@@ -47,6 +47,7 @@ import {
   waitForHomeLoaded,
   viewports,
 } from "./support/app";
+import { expectScreenChecks, noSignal, triple } from "./support/screen-states";
 
 // La captura no puede depender de que haya un backend arriba: toda llamada a
 // la API se responde aquí, con la forma de docs/openapi.json. El patrón cubre
@@ -73,6 +74,61 @@ for (const vp of viewports) {
       // Sin sesión, "/" cae en el login: se captura con su encabezado ya visible.
       await page.getByText("Welcome back").waitFor();
       await expectFullPageScreenshot(page, `sign-in-${vp.name}.png`);
+    });
+
+    test("no signal while signing in", async ({ page }) => {
+      await page.route("**/auth/login", noSignal);
+      await page.goto(APP_URL);
+      await page.getByLabel("Email", { exact: true }).fill(DRIVER_EMAIL);
+      await page.getByLabel("Password", { exact: true }).fill("secret");
+      await page.getByRole("button", { name: "Sign in" }).click();
+
+      await expect(
+        page.getByText("Could not sign in. No signal. Check your connection."),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `sign-in-offline-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("the server is down while signing in", async ({ page }) => {
+      await page.route("**/auth/login", (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ message: "down" }),
+        }),
+      );
+      await page.goto(APP_URL);
+      await page.getByLabel("Email", { exact: true }).fill(DRIVER_EMAIL);
+      await page.getByLabel("Password", { exact: true }).fill("secret");
+      await page.getByRole("button", { name: "Sign in" }).click();
+
+      await expect(
+        page.getByText(/Could not sign in. TruckConnect did not respond/),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Try again" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(page, `sign-in-server-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("at 130% font size", async ({ page }) => {
+      await page.goto(`${APP_URL}?fontScale=1.3`);
+      await page.getByText("Welcome back").waitFor();
+
+      await expectFullPageScreenshot(page, `sign-in-130-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("with a long email in the field", async ({ page }) => {
+      await page.goto(APP_URL);
+      await page
+        .getByLabel("Email", { exact: true })
+        .fill(triple("driver@truckconnect.test"));
+
+      await expectFullPageScreenshot(page, `sign-in-long-text-${vp.name}.png`);
+      await expectScreenChecks(page);
     });
 
     test("has no horizontal scroll", async ({ page }) => {

@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 
 import { driverAccountFixture, tokensFixture } from "@/test/auth-fixtures";
 import { apiUrl, server } from "@/test/server";
+import { reasonFor, RETRY_LABEL } from "@/ui/states/messages";
 
 import { useSessionStore } from "./session-store";
 import { SignInScreen } from "./sign-in-screen";
@@ -146,30 +147,34 @@ describe("SignInScreen", () => {
   });
 
   it.each([
-    ["a server error", () => loginReturns(503)],
+    [
+      "a server error",
+      () => loginReturns(503),
+      `Could not sign in. ${reasonFor("server")}`,
+    ],
     [
       "no network",
       () =>
         server.use(
           http.post(apiUrl("/auth/login"), () => HttpResponse.error()),
         ),
+      `Could not sign in. ${reasonFor("offline")}`,
     ],
-  ])("offers to retry on %s", async (_name, breakLogin) => {
-    breakLogin();
-    await render(<SignInScreen />);
+  ])(
+    "offers to retry on %s with the common text",
+    async (_name, breakLogin, text) => {
+      breakLogin();
+      await render(<SignInScreen />);
 
-    await fillAndSubmit();
+      await fillAndSubmit();
 
-    expect(
-      await screen.findByText(
-        "Can't reach TruckConnect. Check your connection and try again",
-      ),
-    ).toBeOnTheScreen();
-    server.resetHandlers();
-    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByRole("button", { name: "Sign in" });
-    expect(getSession()).toEqual({ status: "signedIn" });
-  });
+      expect(await screen.findByText(text)).toBeOnTheScreen();
+      server.resetHandlers();
+      await fireEvent.press(screen.getByRole("button", { name: RETRY_LABEL }));
+      await screen.findByRole("button", { name: "Sign in" });
+      expect(getSession()).toEqual({ status: "signedIn" });
+    },
+  );
 
   it("shows the dispatcher hint on Forgot password and keeps the email", async () => {
     await render(<SignInScreen />);

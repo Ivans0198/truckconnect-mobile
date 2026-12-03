@@ -1,12 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from "react-native";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
@@ -17,15 +11,12 @@ import { HomeHeader } from "@/home/home-header";
 import { IncidentNotices } from "@/incidents/incident-notice";
 import { ReportIncidentButton } from "@/incidents/report-incident-button";
 import { usePendingActions } from "@/offline/queue-store";
-import {
-  colors,
-  fontFamily,
-  fontSize,
-  radius,
-  semantic,
-  spacing,
-  TOUCH_TARGET_MIN,
-} from "@/theme/tokens";
+import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";
+import { EmptyState } from "@/ui/states/empty-state";
+import { LoadError } from "@/ui/states/load-error";
+import { EMPTY_ORDERS_MESSAGE, loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import { viewStateOf } from "@/ui/states/view-state";
 
 import { DayCard } from "./day-card";
 import { OrderCard } from "./order-card";
@@ -33,8 +24,10 @@ import { useInProgressOrders, useTodayOrders } from "./queries";
 import { buildTodayList, dayCardFor } from "./today";
 import type { TodayOrder } from "./today";
 
-const ERROR_MESSAGE = "Could not load your orders. Check your connection.";
-const SKELETON_CARDS = 2;
+const ORDERS_SUBJECT = "your orders";
+const SKELETON_BLOCKS = [140, 140];
+// Dos toques seguidos en "Try again" comparten el mismo pedido.
+const NO_CANCEL = { cancelRefetch: false } as const;
 
 export function HomeScreen(): React.JSX.Element {
   const today = useTodayOrders();
@@ -47,7 +40,12 @@ export function HomeScreen(): React.JSX.Element {
   const { refetch: refetchInProgress } = inProgress;
   const { refetch: refetchFatigue } = fatigue;
   const refetchAll = useCallback(
-    () => Promise.all([refetchToday(), refetchInProgress(), refetchFatigue()]),
+    () =>
+      Promise.all([
+        refetchToday(NO_CANCEL),
+        refetchInProgress(NO_CANCEL),
+        refetchFatigue(NO_CANCEL),
+      ]),
     [refetchToday, refetchInProgress, refetchFatigue],
   );
 
@@ -83,7 +81,13 @@ export function HomeScreen(): React.JSX.Element {
         : null,
     [todayData, inProgressData, pending],
   );
-  const hasError = today.isError || inProgress.isError || fatigue.isError;
+  // Una recarga fallida con datos ya mostrados no cambia la pantalla (E-5).
+  const sections = [
+    viewStateOf(today, () => false),
+    viewStateOf(inProgress, () => false),
+    viewStateOf(fatigue, () => false),
+  ];
+  const failed = sections.find((section) => section.status === "error");
 
   const openOrder = (id: string): void => router.push(`/orders/${id}`);
   const openActive = (id: string): void => router.push(`/active/${id}`);
@@ -93,7 +97,7 @@ export function HomeScreen(): React.JSX.Element {
   const dayCard = list && fatigueState ? dayCardFor(fatigueState, list) : null;
   // Con el día empezado y sin órdenes, la tarjeta ya dice que no hay órdenes.
   const cardSaysEmpty = dayCard?.kind === "done";
-  const isShowingError = hasError && !(list && fatigueState);
+  const isShowingError = failed !== undefined && !(list && fatigueState);
   const header = (
     <View style={styles.header}>
       <HomeHeader />
@@ -129,42 +133,36 @@ export function HomeScreen(): React.JSX.Element {
     </View>
   );
 
-  const empty = isShowingError ? (
-    <View style={[styles.body, styles.listTop]}>
-      <View style={styles.errorBox}>
-        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
-          {ERROR_MESSAGE}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Try again"
-          onPress={() => void refetchAll()}
-          style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
-        >
-          <Text style={styles.retryText}>Try again</Text>
-        </Pressable>
+  const empty =
+    isShowingError && failed.status === "error" ? (
+      <View style={[styles.body, styles.listTop]}>
+        <LoadError
+          subject={ORDERS_SUBJECT}
+          failure={failed.failure}
+          variant="section"
+          onRetry={() => void refetchAll()}
+        />
       </View>
-    </View>
-  ) : list === null || !fatigueState ? (
-    <Skeleton />
-  ) : (
-    <View style={[styles.body, styles.listTop]}>
-      {cardSaysEmpty ? null : (
-        <Text style={styles.emptyText}>No orders for today yet.</Text>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Refresh"
-        onPress={() => void refetchAll()}
-        style={({ pressed }) => [
-          styles.refresh,
-          pressed && styles.refreshPressed,
-        ]}
-      >
-        <Text style={styles.refreshText}>Refresh</Text>
-      </Pressable>
-    </View>
-  );
+    ) : list === null || !fatigueState ? (
+      <View style={[styles.body, styles.listTop]}>
+        <Skeleton
+          label={loadingLabel(ORDERS_SUBJECT)}
+          blocks={SKELETON_BLOCKS}
+        />
+      </View>
+    ) : (
+      <View style={[styles.body, styles.listTop]}>
+        <EmptyState
+          flush
+          message={cardSaysEmpty ? undefined : EMPTY_ORDERS_MESSAGE}
+          action={{
+            label: "Refresh",
+            onPress: () => void refetchAll(),
+            variant: "secondary",
+          }}
+        />
+      </View>
+    );
 
   return (
     <FlatList
@@ -186,23 +184,6 @@ export function HomeScreen(): React.JSX.Element {
     />
   );
 }
-
-function Skeleton(): React.JSX.Element {
-  return (
-    <View
-      testID="home-skeleton"
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading your orders"
-      style={styles.body}
-    >
-      {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-        <View key={index} style={styles.skeletonCard} />
-      ))}
-    </View>
-  );
-}
-
-const SKELETON_HEIGHT = 140;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -232,52 +213,4 @@ const styles = StyleSheet.create({
   },
   item: { paddingTop: spacing.md, paddingHorizontal: spacing.xl },
   listTop: { paddingTop: spacing.md },
-  refresh: {
-    minHeight: TOUCH_TARGET_MIN,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: colors.primary,
-  },
-  refreshPressed: { backgroundColor: semantic.info.background },
-  refreshText: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.lead,
-    color: colors.primary,
-  },
-  emptyText: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  errorBox: {
-    gap: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: semantic.danger.background,
-  },
-  errorText: {
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.body,
-    color: semantic.danger.text,
-  },
-  retry: {
-    minHeight: TOUCH_TARGET_MIN,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.xl,
-    backgroundColor: colors.primary,
-  },
-  pressed: { backgroundColor: colors.primaryPressed },
-  retryText: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.lead,
-    color: colors.onPrimary,
-  },
-  skeletonCard: {
-    height: SKELETON_HEIGHT,
-    borderRadius: radius.xl,
-    backgroundColor: colors.border,
-  },
 });

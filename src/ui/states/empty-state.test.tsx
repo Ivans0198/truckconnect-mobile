@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { EmptyState } from "./empty-state";
 
@@ -24,5 +25,35 @@ describe("EmptyState", () => {
     );
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a secondary action with a border and no fill", async () => {
+    await render(
+      <EmptyState
+        message="No orders for today yet."
+        action={{ label: "Refresh", onPress: jest.fn(), variant: "secondary" }}
+      />,
+    );
+
+    const style = StyleSheet.flatten(
+      screen.getByRole("button", { name: "Refresh" }).props.style,
+    );
+
+    expect(style).toMatchObject({ borderWidth: 2 });
+    expect(style.backgroundColor).toBeUndefined();
+  });
+
+  it("adds no padding of its own when flush", async () => {
+    await render(
+      <EmptyState
+        flush
+        testID="empty"
+        action={{ label: "Refresh", onPress: jest.fn() }}
+      />,
+    );
+
+    const style = StyleSheet.flatten(screen.getByTestId("empty").props.style);
+
+    expect(style.padding).toBe(0);
   });
 });

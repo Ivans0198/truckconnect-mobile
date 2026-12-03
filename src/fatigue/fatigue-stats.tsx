@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { Text } from "@/ui/text";
+import { Caption, Text } from "@/ui/text";
 
 import { formatHoursMinutes } from "@/format/time";
 import {
@@ -72,23 +72,26 @@ type StatProps = {
   tone?: "warning" | "danger";
 };
 
-// Mismo tamaño en etiqueta y valor (FR-015): la jerarquía va en peso y color.
+// La etiqueta es una leyenda (mockup 12, research R9): a 360px "NEXT BREAK IN"
+// no cabe en una línea a 16px. El valor es lo que se lee y no baja de body.
 function Stat({ label, value, tone }: StatProps): React.JSX.Element {
   return (
     <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
       style={[
         styles.card,
         tone !== undefined && { backgroundColor: semantic[tone].background },
       ]}
     >
-      <Text
+      <Caption
         style={[
           styles.label,
           tone !== undefined && { color: semantic[tone].text },
         ]}
       >
         {label}
-      </Text>
+      </Caption>
       <Text
         style={[
           styles.value,
@@ -115,9 +118,10 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fontFamily.medium,
-    fontSize: fontSize.body,
+    fontSize: fontSize.caption,
     color: colors.textMuted,
     textAlign: "center",
+    textTransform: "uppercase",
   },
   value: {
     fontFamily: fontFamily.bold,

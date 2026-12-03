@@ -1,6 +1,11 @@
 import { ApiFailure } from "@/api/api-failure";
 
-import { loadErrorMessage, loadingLabel, RETRY_LABEL } from "./messages";
+import {
+  loadErrorMessage,
+  loadingLabel,
+  reasonFor,
+  RETRY_LABEL,
+} from "./messages";
 
 describe("loadErrorMessage", () => {
   it.each([
@@ -41,5 +46,14 @@ describe("shared labels", () => {
 
   it("labels a loading state", () => {
     expect(loadingLabel("your hours")).toBe("Loading your hours");
+  });
+});
+
+describe("reasonFor", () => {
+  it("gives the second sentence of a kind, the same one loadErrorMessage uses", () => {
+    expect(reasonFor("offline")).toBe("No signal. Check your connection.");
+    expect(loadErrorMessage("your hours", new ApiFailure("server", 500))).toBe(
+      `Could not load your hours. ${reasonFor("server")}`,
+    );
   });
 });

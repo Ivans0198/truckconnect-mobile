@@ -15,6 +15,7 @@ import {
 } from "@/theme/tokens";
 
 import { tripStepOf } from "./lifecycle";
+import { statusLabelOf } from "./order-status-label";
 import {
   PENDING_SYNC_LABEL,
   PendingSyncBadge,
@@ -49,9 +50,17 @@ const BADGE_LOOKS: Record<OrderBadge, BadgeLook> = {
     text: semantic.danger.text,
     dot: null,
   },
+  unknown: {
+    background: colors.border,
+    text: colors.text,
+    dot: null,
+  },
 };
 
-const BADGE_LABELS: Record<Exclude<OrderBadge, "in-progress">, string> = {
+const BADGE_LABELS: Record<
+  Exclude<OrderBadge, "in-progress" | "unknown">,
+  string
+> = {
   "next-up": "Next up",
   scheduled: "Scheduled",
   delivered: "Delivered",
@@ -65,6 +74,7 @@ export function badgeLabelOf({ order, badge }: TodayOrder): string {
   if (badge === "in-progress") {
     return tripStepOf(order.status)?.label ?? "In progress";
   }
+  if (badge === "unknown") return statusLabelOf(order.status);
   return BADGE_LABELS[badge];
 }
 
