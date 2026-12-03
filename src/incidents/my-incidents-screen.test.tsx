@@ -204,6 +204,11 @@ describe("MyIncidentsScreen", () => {
     await renderWithQuery(<MyIncidentsScreen />);
 
     expect(await screen.findByText("No incidents yet")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Reports you send to the office will show up here with their status.",
+      ),
+    ).toBeOnTheScreen();
     await fireEvent.press(
       screen.getByRole("button", { name: "Report incident" }),
     );

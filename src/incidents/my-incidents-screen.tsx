@@ -42,6 +42,8 @@ import type { Incident, LocalIncidentRow } from "./types";
 
 const SUBJECT = "your reports";
 const EMPTY_TEXT = "No incidents yet";
+const EMPTY_DESCRIPTION =
+  "Reports you send to the office will show up here with their status.";
 const SKELETON_BLOCKS = [96, 96, 96];
 const END_REACHED_THRESHOLD = 0.5;
 const BACK_ARROW_PATH = "M15 19l-7-7 7-7";
@@ -178,6 +180,7 @@ export function MyIncidentsScreen(): React.JSX.Element {
             pending.length === 0 ? (
               <EmptyState
                 message={EMPTY_TEXT}
+                description={EMPTY_DESCRIPTION}
                 action={{
                   label: "Report incident",
                   onPress: () => router.push("/incidents/new"),
