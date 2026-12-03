@@ -120,6 +120,7 @@ describe("ComplianceScreen", () => {
     await renderWithQuery(<ComplianceScreen />);
 
     expect(await screen.findByText("No documents yet")).toBeOnTheScreen();
+    expect(screen.getByText(/so you can keep taking orders/)).toBeOnTheScreen();
     await fireEvent.press(
       screen.getByRole("button", { name: "Add your first document" }),
     );

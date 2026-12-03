@@ -25,4 +25,18 @@ describe("EmptyState", () => {
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it("shows the description under the message when given", async () => {
+    await render(
+      <EmptyState
+        message="No documents yet"
+        description="Add your licence so you can keep taking orders."
+      />,
+    );
+
+    expect(screen.getByText("No documents yet")).toBeTruthy();
+    expect(
+      screen.getByText("Add your licence so you can keep taking orders."),
+    ).toBeTruthy();
+  });
 });

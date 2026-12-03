@@ -12,16 +12,21 @@ import { Text } from "@/ui/text";
 
 type EmptyStateProps = {
   message: string;
+  description?: string;
   action?: { label: string; onPress: () => void };
 };
 
 export function EmptyState({
   message,
+  description,
   action,
 }: EmptyStateProps): React.JSX.Element {
   return (
     <View style={styles.box}>
       <Text style={styles.message}>{message}</Text>
+      {description === undefined ? null : (
+        <Text style={styles.description}>{description}</Text>
+      )}
       {action === undefined ? null : (
         <Pressable
           accessibilityRole="button"
@@ -44,6 +49,12 @@ const styles = StyleSheet.create({
   },
   message: {
     fontFamily: fontFamily.medium,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+  description: {
+    fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
     color: colors.textMuted,
     textAlign: "center",

@@ -115,6 +115,7 @@ export function ComplianceScreen(): React.JSX.Element {
         {view.status === "empty" ? (
           <EmptyState
             message="No documents yet"
+            description="Add your licence and the vehicle papers so you can keep taking orders."
             action={{
               label: "Add your first document",
               onPress: () => openForm(),
