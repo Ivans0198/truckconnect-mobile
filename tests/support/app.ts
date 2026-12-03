@@ -176,9 +176,9 @@ export async function mockDriverLogin(page: Page): Promise<void> {
   );
 }
 
-// `fontScale` abre la app con la letra al 130%: se lee una sola vez al
-// arrancar y la sesión de web vive en memoria, así que se pide desde el primer
-// goto, no al recargar.
+// `fontScale` abre la app con la letra escalada (tope 1.3): se lee una sola
+// vez al arrancar y la sesión de web vive en memoria, así que se pide desde el
+// primer goto, no al recargar.
 export async function signInAsDriver(
   page: Page,
   { fontScale }: { fontScale?: number } = {},

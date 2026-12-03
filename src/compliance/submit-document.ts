@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationResult } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
+import { failureReason } from "@/ui/states/messages";
 import type { components } from "@/api/schema";
 import {
   UploadError,
@@ -19,7 +20,6 @@ type ApiErrorBody = components["schemas"]["ApiErrorDto"];
 const HTTP_BAD_REQUEST = 400;
 const HTTP_TOO_MANY_REQUESTS = 429;
 
-export const RATE_LIMITED_MESSAGE = "Too many requests. Try again shortly.";
 const REJECTED_FALLBACK = "The document couldn't be uploaded.";
 const OFFLINE_MESSAGE =
   "The document was not uploaded. Check your connection and try again.";
@@ -109,7 +109,7 @@ export function submitFailureMessage(error: unknown): string {
   if (!isUploadError(error)) return SERVER_MESSAGE;
   switch (error.kind) {
     case "rate-limited":
-      return RATE_LIMITED_MESSAGE;
+      return failureReason("rate-limited");
     case "offline":
       return OFFLINE_MESSAGE;
     case "rejected":

@@ -6,8 +6,12 @@ import { Text } from "@/ui/text";
 
 import { SignOutButton } from "@/auth/sign-out-button";
 import { useCurrentAccount } from "@/auth/use-current-account";
-import { SectionError } from "@/fatigue/section-error";
 import { useNow } from "@/fatigue/use-now";
+import { EmptyState } from "@/ui/states/empty-state";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import { viewStateOf } from "@/ui/states/view-state";
 import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
 
 import { MyIncidentsRow } from "./my-incidents-row";
@@ -21,14 +25,16 @@ function versionLine(version: string | undefined): string {
   return version ? `TruckConnect Driver · v${version}` : "TruckConnect Driver";
 }
 
-const ACCOUNT_ERROR = "Could not load your profile. Check your connection.";
-const VEHICLE_ERROR = "Could not load your vehicle. Check your connection.";
+const ACCOUNT_SUBJECT = "your profile";
+const VEHICLE_SUBJECT = "your vehicle";
 
 export function ProfileScreen(): React.JSX.Element {
   const account = useCurrentAccount();
   const stats = useDriverStats(account.data?.id);
   const vehicles = useActiveVehicles();
   const now = useNow();
+  const accountView = viewStateOf(account, () => false);
+  const statsView = viewStateOf(stats, () => false);
   const router = useRouter();
   const [isPulling, setIsPulling] = useState(false);
 
@@ -76,35 +82,36 @@ export function ProfileScreen(): React.JSX.Element {
       <Text accessibilityRole="header" style={styles.title}>
         Profile
       </Text>
-      {account.data ? (
+      {accountView.status === "ready" ? (
         <>
           <ProfileHeader
-            account={account.data}
+            account={accountView.data}
             now={now}
-            stats={
-              stats.data
-                ? { status: "ready", stats: stats.data }
-                : stats.isError
-                  ? { status: "error", onRetry: () => void refetchStats() }
-                  : { status: "loading" }
-            }
+            stats={statsView}
+            onRetryStats={() => void refetchStats()}
           />
           <SectionTitle>Personal info</SectionTitle>
-          <PersonalInfo account={account.data} />
+          <PersonalInfo account={accountView.data} />
         </>
-      ) : account.isError ? (
+      ) : null}
+      {accountView.status === "error" ? (
         <View style={styles.section}>
-          <SectionError
-            message={ACCOUNT_ERROR}
+          <LoadError
+            subject={ACCOUNT_SUBJECT}
+            variant="section"
+            failure={accountView.failure}
             onRetry={() => void refetchAccount()}
           />
         </View>
-      ) : (
-        <View
-          accessibilityLabel="Loading your profile"
-          style={styles.skeleton}
-        />
-      )}
+      ) : null}
+      {accountView.status === "loading" ? (
+        <View style={styles.section}>
+          <Skeleton
+            label={loadingLabel(ACCOUNT_SUBJECT)}
+            blocks={[SKELETON_HEIGHT]}
+          />
+        </View>
+      ) : null}
       <SectionTitle>Your vehicle</SectionTitle>
       <VehicleSection
         vehicles={vehicles}
@@ -131,32 +138,43 @@ function VehicleSection({
   vehicles: ReturnType<typeof useActiveVehicles>;
   onRetry: () => void;
 }): React.JSX.Element {
-  if (vehicles.isError) {
-    return (
-      <View style={styles.section}>
-        <SectionError message={VEHICLE_ERROR} onRetry={onRetry} />
-      </View>
-    );
+  const view = viewStateOf(vehicles, (items) => items.length === 0);
+  switch (view.status) {
+    case "error":
+      return (
+        <View style={styles.section}>
+          <LoadError
+            subject={VEHICLE_SUBJECT}
+            variant="section"
+            failure={view.failure}
+            onRetry={onRetry}
+          />
+        </View>
+      );
+    case "loading":
+      return (
+        <View style={styles.section}>
+          <Skeleton
+            label={loadingLabel(VEHICLE_SUBJECT)}
+            blocks={[SKELETON_HEIGHT]}
+          />
+        </View>
+      );
+    case "empty":
+      return (
+        <View style={styles.emptyCard}>
+          <EmptyState message="No vehicle on file" />
+        </View>
+      );
+    case "ready":
+      return (
+        <View style={styles.vehicles}>
+          {view.data.map((vehicle) => (
+            <VehicleCard key={vehicle.id} vehicle={vehicle} />
+          ))}
+        </View>
+      );
   }
-  if (!vehicles.data) {
-    return (
-      <View accessibilityLabel="Loading your vehicle" style={styles.skeleton} />
-    );
-  }
-  if (vehicles.data.length === 0) {
-    return (
-      <View style={styles.emptyCard}>
-        <Text style={styles.empty}>No vehicle on file</Text>
-      </View>
-    );
-  }
-  return (
-    <View style={styles.vehicles}>
-      {vehicles.data.map((vehicle) => (
-        <VehicleCard key={vehicle.id} vehicle={vehicle} />
-      ))}
-    </View>
-  );
 }
 
 function SectionTitle({ children }: { children: string }): React.JSX.Element {
@@ -199,17 +217,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.xl,
     backgroundColor: colors.surface,
-  },
-  empty: {
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  skeleton: {
-    height: SKELETON_HEIGHT,
-    marginHorizontal: spacing.xl,
-    borderRadius: spacing.lg,
-    backgroundColor: colors.border,
   },
   footer: { gap: spacing.lg, padding: spacing.xl },
   version: {

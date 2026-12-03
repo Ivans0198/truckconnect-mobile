@@ -40,19 +40,19 @@ function attentionOf(
   now: Date,
 ): Attention {
   const currentAttention = current ? attentionOfCurrent(current, now) : null;
-  switch (latest.status) {
-    case "APPROVED":
-    case "EXPIRED":
-      return attentionOfCurrent(latest, now);
-    case "PENDING_REVIEW":
-      return { kind: "under-review", current: currentAttention };
-    case "REJECTED":
-      return {
-        kind: "rejected",
-        reason: latest.rejectionReason,
-        current: currentAttention,
-      };
+  if (latest.status === "APPROVED" || latest.status === "EXPIRED") {
+    return attentionOfCurrent(latest, now);
   }
+  if (latest.status === "REJECTED") {
+    return {
+      kind: "rejected",
+      reason: latest.rejectionReason,
+      current: currentAttention,
+    };
+  }
+  // PENDING_REVIEW, y un estado que el contrato no declara: no rige, así que
+  // se trata como en revisión y la tarjeta lo rotula con la etiqueta neutra.
+  return { kind: "under-review", current: currentAttention };
 }
 
 function isRed(attention: Attention | null): boolean {
