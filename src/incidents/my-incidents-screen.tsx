@@ -8,17 +8,21 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { EmptyState } from "@/ui/states/empty-state";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import { viewStateOf } from "@/ui/states/view-state";
 import { Text } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
-import { SectionError } from "@/fatigue/section-error";
+import { failureFromThrown } from "@/api/api-failure";
 import {
   colors,
   fontFamily,
   fontSize,
-  radius,
   spacing,
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
@@ -36,9 +40,9 @@ import { useMyIncidents } from "./list-query";
 import { notSentRowsOf, pendingRowsOf } from "./local-rows";
 import type { Incident, LocalIncidentRow } from "./types";
 
-const LOAD_ERROR = "Could not load your reports. Check your connection.";
-const SKELETON_ROWS = [0, 1, 2];
-const SKELETON_ROW_HEIGHT = 96;
+const SUBJECT = "your reports";
+const EMPTY_TEXT = "No incidents yet";
+const SKELETON_BLOCKS = [96, 96, 96];
 const END_REACHED_THRESHOLD = 0.5;
 const BACK_ARROW_PATH = "M15 19l-7-7 7-7";
 const ICON_SIZE = 28;
@@ -88,6 +92,7 @@ export function MyIncidentsScreen(): React.JSX.Element {
     else router.replace("/");
   }, [router]);
 
+  const view = viewStateOf(list, () => false);
   const items: Incident[] =
     list.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -123,20 +128,20 @@ export function MyIncidentsScreen(): React.JSX.Element {
         </Text>
       </View>
       <IncidentNotices style={styles.notices} onOpen={openDraft} />
-      {list.isError && !list.data ? (
+      {view.status === "error" ? (
         <View style={styles.padded}>
           <PendingRows rows={pending} onOpenDraft={openDraft} />
-          <SectionError message={LOAD_ERROR} onRetry={() => void refetch()} />
+          <LoadError
+            subject={SUBJECT}
+            failure={view.failure}
+            variant="section"
+            onRetry={() => void refetch()}
+          />
         </View>
-      ) : !list.data ? (
-        <View
-          accessibilityLabel="Loading your reports"
-          style={[styles.padded, styles.skeleton]}
-        >
+      ) : view.status === "loading" ? (
+        <View style={styles.padded}>
           <PendingRows rows={pending} onOpenDraft={openDraft} />
-          {SKELETON_ROWS.map((row) => (
-            <View key={row} style={styles.skeletonRow} />
-          ))}
+          <Skeleton label={loadingLabel(SUBJECT)} blocks={SKELETON_BLOCKS} />
         </View>
       ) : (
         <FlatList
@@ -160,8 +165,10 @@ export function MyIncidentsScreen(): React.JSX.Element {
               />
             ) : list.isFetchNextPageError ? (
               <View style={styles.footerError}>
-                <SectionError
-                  message={LOAD_ERROR}
+                <LoadError
+                  subject={SUBJECT}
+                  failure={failureFromThrown(list.error)}
+                  variant="section"
                   onRetry={() => void list.fetchNextPage()}
                 />
               </View>
@@ -169,7 +176,13 @@ export function MyIncidentsScreen(): React.JSX.Element {
           }
           ListEmptyComponent={
             pending.length === 0 ? (
-              <EmptyState onReport={() => router.push("/incidents/new")} />
+              <EmptyState
+                message={EMPTY_TEXT}
+                action={{
+                  label: "Report incident",
+                  onPress: () => router.push("/incidents/new"),
+                }}
+              />
             ) : undefined
           }
           onEndReached={() => {
@@ -219,25 +232,6 @@ function PendingRows({
   );
 }
 
-function EmptyState({ onReport }: { onReport: () => void }) {
-  return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyTitle}>No incidents yet</Text>
-      <Text style={styles.emptyText}>
-        Reports you send to the office will show up here with their status.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Report incident"
-        onPress={onReport}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-      >
-        <Text style={styles.buttonText}>Report incident</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 function Separator(): React.JSX.Element {
   return <View style={styles.separator} />;
 }
@@ -273,41 +267,5 @@ const styles = StyleSheet.create({
   separator: { height: spacing.md },
   footer: { paddingVertical: spacing.lg },
   footerError: { marginTop: spacing.md },
-  skeleton: { gap: spacing.md },
-  skeletonRow: {
-    height: SKELETON_ROW_HEIGHT,
-    borderRadius: radius.xl,
-    backgroundColor: colors.border,
-  },
-  empty: {
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: spacing.xxl,
-  },
-  emptyTitle: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.lead,
-    color: colors.text,
-  },
-  emptyText: {
-    textAlign: "center",
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-  button: {
-    marginTop: spacing.lg,
-    minHeight: TOUCH_TARGET_MIN,
-    alignSelf: "stretch",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.xl,
-    backgroundColor: colors.primary,
-  },
-  pressed: { backgroundColor: colors.primaryPressed },
-  buttonText: {
-    fontFamily: fontFamily.bold,
-    fontSize: fontSize.lead,
-    color: colors.onPrimary,
-  },
+  pressed: { opacity: 0.6 },
 });

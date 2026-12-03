@@ -11,6 +11,8 @@ import {
   redactedIncident,
   solvedIncident,
 } from "@/test/incident-fixtures";
+import { ApiFailure } from "@/api/api-failure";
+import { loadErrorMessage } from "@/ui/states/messages";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 
@@ -205,6 +207,31 @@ describe("IncidentDetailScreen", () => {
 
     expect(
       await screen.findByRole("header", { name: "Flat tyre on the Monash" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows neutral labels for a status and a reason the contract does not declare", async () => {
+    serveIncident({
+      ...openIncident,
+      status: "ESCALATED",
+      reason: "ALIEN_ENCOUNTER",
+    } as unknown as Incident);
+    await renderWithQuery(<IncidentDetailScreen incidentId="inc-open" />);
+
+    expect(
+      await screen.findByLabelText("Status: Unknown status"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Unknown reason")).toBeOnTheScreen();
+  });
+
+  it("says what failed and why with the shared message, then Try again", async () => {
+    serveStatus(500);
+    await renderWithQuery(<IncidentDetailScreen incidentId="inc-open" />);
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("this report", new ApiFailure("server", 500)),
+      ),
     ).toBeOnTheScreen();
   });
 

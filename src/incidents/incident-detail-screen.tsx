@@ -1,9 +1,13 @@
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
 import { Text } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { failureFromThrown } from "@/api/api-failure";
 import { FormButton } from "@/compliance/form-button";
 import { formatMelbourneDateTime } from "@/format/time";
 import { goBack } from "@/orders/order-header";
@@ -11,7 +15,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  radius,
   spacing,
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
@@ -24,7 +27,8 @@ import type { Incident } from "./types";
 
 const SCREEN_TITLE = "Incident";
 const UNAVAILABLE_TEXT = "This report isn't available";
-const LOAD_ERROR_TEXT = "Could not load this report. Check your connection.";
+const SUBJECT = "this report";
+const SKELETON_BLOCKS = [200];
 const REDACTED_TEXT =
   "This report's details were cleared under the retention policy";
 const INCIDENTS_PATH = "/incidents";
@@ -157,22 +161,20 @@ export function IncidentDetailScreen({
     }
     if (isError) {
       return (
-        <Message text={LOAD_ERROR_TEXT}>
-          <FormButton
-            label="Try again"
-            variant="primary"
-            onPress={() => void refetch()}
+        <View style={styles.message}>
+          <LoadError
+            subject={SUBJECT}
+            failure={failureFromThrown(error)}
+            onRetry={() => void refetch()}
           />
-        </Message>
+        </View>
       );
     }
     if (!data) {
       return (
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Loading the report"
-          style={styles.skeleton}
-        />
+        <View style={styles.message}>
+          <Skeleton label={loadingLabel(SUBJECT)} blocks={SKELETON_BLOCKS} />
+        </View>
       );
     }
     return (
@@ -267,11 +269,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: fontFamily.bold,
     fontSize: fontSize.title,
-  },
-  skeleton: {
-    height: 200,
-    margin: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.border,
   },
 });

@@ -14,6 +14,12 @@ describe("StatusBadge", () => {
     expect(screen.getByText(label)).toBeOnTheScreen();
   });
 
+  it("shows a neutral label for a status the contract does not declare", async () => {
+    await render(<StatusBadge status={"ESCALATED" as never} />);
+
+    expect(screen.getByText("Unknown status")).toBeOnTheScreen();
+  });
+
   it("exposes the status to screen readers", async () => {
     await render(<StatusBadge status="IN_REVIEW" />);
 

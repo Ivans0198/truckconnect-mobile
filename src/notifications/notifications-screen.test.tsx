@@ -9,9 +9,11 @@ import {
   notification,
   notificationsPage,
 } from "@/test/notification-fixtures";
+import { ApiFailure } from "@/api/api-failure";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 import { fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
+import { loadErrorMessage } from "@/ui/states/messages";
 
 import { NotificationsScreen } from "./notifications-screen";
 import { useUnreadCount } from "./queries";
@@ -246,11 +248,11 @@ describe("NotificationsScreen", () => {
     serveList([today]);
     await renderWithQuery(<NotificationsScreen />);
 
-    expect(screen.getByTestId("notifications-skeleton")).toBeOnTheScreen();
-    await screen.findByText("Order TC-1 assigned");
     expect(
-      screen.queryByTestId("notifications-skeleton"),
-    ).not.toBeOnTheScreen();
+      screen.getByRole("progressbar", { name: "Loading your notifications" }),
+    ).toBeOnTheScreen();
+    await screen.findByText("Order TC-1 assigned");
+    expect(screen.queryByRole("progressbar")).not.toBeOnTheScreen();
   });
 
   it("shows an error with Try again that asks again", async () => {
@@ -262,7 +264,7 @@ describe("NotificationsScreen", () => {
     await renderWithQuery(<NotificationsScreen />);
     expect(
       await screen.findByText(
-        "Could not load your notifications. Check your connection.",
+        loadErrorMessage("your notifications", new ApiFailure("server", 500)),
       ),
     ).toBeOnTheScreen();
 
@@ -270,6 +272,54 @@ describe("NotificationsScreen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Order TC-1 assigned")).toBeOnTheScreen();
+  });
+
+  it("keeps the loaded list and puts the error at the end when the next page fails", async () => {
+    let failPage2 = true;
+    server.use(
+      http.get(apiUrl("/notifications"), ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get("page"));
+        if (page === 2 && failPage2) {
+          return HttpResponse.json({ message: "boom" }, { status: 500 });
+        }
+        return HttpResponse.json(notificationsPage(page === 2 ? 2 : 1));
+      }),
+    );
+    await renderWithQuery(<NotificationsScreen />);
+    await screen.findByText("Notification 1");
+
+    await scrollToEnd();
+
+    expect(
+      await screen.findByText(
+        loadErrorMessage("your notifications", new ApiFailure("server", 500)),
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Notification 1")).toBeOnTheScreen();
+
+    failPage2 = false;
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Notification 21")).toBeOnTheScreen();
+    expect(screen.getByText("Notification 1")).toBeOnTheScreen();
+    expect(screen.queryByTestId("load-error")).not.toBeOnTheScreen();
+  });
+
+  it("shows the neutral label for a type the contract does not declare", async () => {
+    serveList([
+      notification({ id: "known", title: "Known one" }),
+      notification({
+        id: "odd",
+        title: "Odd one",
+        type: "SOMETHING_NEW_FROM_THE_BACK",
+      }),
+    ]);
+    await renderWithQuery(<NotificationsScreen />);
+
+    expect(await screen.findByText("Odd one")).toBeOnTheScreen();
+    expect(screen.getByText("Compliance")).toBeOnTheScreen();
+    expect(screen.getByText("Notification")).toBeOnTheScreen();
+    expect(screen.queryByText(/SOMETHING_NEW/)).not.toBeOnTheScreen();
   });
 
   it("asks again when the driver pulls down", async () => {

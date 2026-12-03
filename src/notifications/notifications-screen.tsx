@@ -9,17 +9,21 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { EmptyState } from "@/ui/states/empty-state";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import { viewStateOf } from "@/ui/states/view-state";
 import { Text } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-import { SectionError } from "@/fatigue/section-error";
+import { failureFromThrown } from "@/api/api-failure";
 import { useNow } from "@/fatigue/use-now";
 import {
   colors,
   fontFamily,
   fontSize,
-  radius,
   semantic,
   spacing,
   TOUCH_TARGET_MIN,
@@ -35,14 +39,14 @@ import {
   type AppNotification,
 } from "./queries";
 
-const LOAD_ERROR = "Could not load your notifications. Check your connection.";
+const SUBJECT = "your notifications";
+const EMPTY_TEXT = "You're all caught up";
 const MARK_READ_ERROR = "Couldn't mark it as read. Try again.";
 const MARK_ALL_ERROR = "Couldn't mark them all as read. Try again.";
 const BACK_ARROW_PATH = "M15 19l-7-7 7-7";
 const ICON_SIZE = 28;
 const ICON_STROKE_WIDTH = 2;
-const SKELETON_ROWS = [0, 1, 2, 3];
-const SKELETON_ROW_HEIGHT = 88;
+const SKELETON_BLOCKS = [88, 88, 88, 88];
 const END_REACHED_THRESHOLD = 0.5;
 
 export function NotificationsScreen(): React.JSX.Element {
@@ -82,6 +86,7 @@ export function NotificationsScreen(): React.JSX.Element {
     }
   }, [client, refetchList]);
 
+  const view = viewStateOf(list, (data) => data.pages[0]?.items.length === 0);
   const items: AppNotification[] =
     list.data?.pages.flatMap((page) => page.items) ?? [];
   const hasUnread = (unread.data ?? 0) > 0;
@@ -147,15 +152,22 @@ export function NotificationsScreen(): React.JSX.Element {
           {actionError}
         </Text>
       ) : null}
-      {list.isError && !list.data ? (
+      {view.status === "error" ? (
         <View style={styles.padded}>
-          <SectionError
-            message={LOAD_ERROR}
+          <LoadError
+            subject={SUBJECT}
+            failure={view.failure}
             onRetry={() => void refetchList()}
           />
         </View>
-      ) : !list.data ? (
-        <Skeleton />
+      ) : view.status === "loading" ? (
+        <View style={styles.padded}>
+          <Skeleton label={loadingLabel(SUBJECT)} blocks={SKELETON_BLOCKS} />
+        </View>
+      ) : view.status === "empty" ? (
+        <View style={styles.padded}>
+          <EmptyState message={EMPTY_TEXT} />
+        </View>
       ) : (
         <FlatList
           testID="notifications-list"
@@ -181,13 +193,23 @@ export function NotificationsScreen(): React.JSX.Element {
                 color={colors.primary}
                 style={styles.footer}
               />
+            ) : list.isFetchNextPageError ? (
+              <View style={styles.footerError}>
+                <LoadError
+                  subject={SUBJECT}
+                  failure={failureFromThrown(list.error)}
+                  variant="section"
+                  onRetry={() => void list.fetchNextPage()}
+                />
+              </View>
             ) : undefined
           }
-          ListEmptyComponent={
-            <Text style={styles.empty}>You&apos;re all caught up</Text>
-          }
           onEndReached={() => {
-            if (list.hasNextPage && !list.isFetchingNextPage) {
+            if (
+              list.hasNextPage &&
+              !list.isFetchingNextPage &&
+              !list.isFetchNextPageError
+            ) {
               void list.fetchNextPage();
             }
           }}
@@ -203,20 +225,6 @@ export function NotificationsScreen(): React.JSX.Element {
 
 function Separator(): React.JSX.Element {
   return <View style={styles.separator} />;
-}
-
-function Skeleton(): React.JSX.Element {
-  return (
-    <View
-      accessibilityLabel="Loading your notifications"
-      testID="notifications-skeleton"
-      style={[styles.padded, styles.skeleton]}
-    >
-      {SKELETON_ROWS.map((row) => (
-        <View key={row} style={styles.skeletonRow} />
-      ))}
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
@@ -268,23 +276,9 @@ const styles = StyleSheet.create({
     backgroundColor: semantic.danger.background,
   },
   pressed: { opacity: 0.6 },
-  padded: { padding: spacing.xl },
+  padded: { flex: 1, padding: spacing.xl },
   listContent: { flexGrow: 1, padding: spacing.xl },
   footer: { paddingVertical: spacing.lg },
+  footerError: { marginTop: spacing.md },
   separator: { height: spacing.md },
-  empty: {
-    flexGrow: 1,
-    textAlignVertical: "center",
-    paddingVertical: spacing.xxl,
-    textAlign: "center",
-    fontFamily: fontFamily.semibold,
-    fontSize: fontSize.lead,
-    color: colors.textMuted,
-  },
-  skeleton: { gap: spacing.md },
-  skeletonRow: {
-    height: SKELETON_ROW_HEIGHT,
-    borderRadius: radius.xl,
-    backgroundColor: colors.border,
-  },
 });
