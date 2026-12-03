@@ -1,8 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Caption } from "@/ui/text";
 import { fontFamily, fontSize, palette, radius, spacing } from "@/theme/tokens";
+import { Text } from "@/ui/text";
 
 import { isDemo } from "./is-demo";
 
@@ -23,28 +23,30 @@ function Badge(): React.JSX.Element {
       accessibilityLabel="Demo build, test data"
       style={[styles.badge, { top: insets.top }]}
     >
-      <Caption style={styles.text}>DEMO</Caption>
+      <Text style={styles.text}>DEMO</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   // Una pestaña pegada a la esquina de arriba a la derecha, bajo la barra de
-  // estado: ocupa el margen de la pantalla, no sus encabezados ni botones.
+  // estado. Sin relleno vertical: con la letra de 16px sigue más baja que el
+  // botón de notificaciones de Home, que empieza unos 22px más abajo.
   badge: {
     position: "absolute",
     right: 0,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
-    borderBottomLeftRadius: radius.md,
-    backgroundColor: palette.amber100,
+    paddingVertical: 0,
+    borderBottomLeftRadius: radius.lg,
+    backgroundColor: palette.amber50,
     borderLeftWidth: 1,
     borderBottomWidth: 1,
     borderColor: palette.amber500,
   },
   text: {
     fontFamily: fontFamily.bold,
-    fontSize: fontSize.caption,
+    fontSize: fontSize.body,
+    lineHeight: 20,
     letterSpacing: 1,
     color: palette.amber700,
   },
