@@ -155,7 +155,7 @@ describe("This week", () => {
 
     const week = within(await screen.findByTestId("week-summary"));
     expect(
-      await week.findByText("Could not load this week."),
+      await week.findByText(/^Could not load this week\./),
     ).toBeOnTheScreen();
 
     fail = false;
@@ -174,7 +174,7 @@ describe("This week", () => {
 
     const week = within(await screen.findByTestId("week-summary"));
     expect(
-      await week.findByText("Could not load this week."),
+      await week.findByText(/^Could not load this week\./),
     ).toBeOnTheScreen();
     expect(await screen.findByText("Working")).toBeOnTheScreen();
     expect(screen.getByText("Remaining")).toBeOnTheScreen();
@@ -202,7 +202,7 @@ describe("This week", () => {
     );
     await renderWithQuery(<FatigueScreen />);
     const week = within(await screen.findByTestId("week-summary"));
-    await week.findByText("Could not load this week.");
+    await week.findByText(/^Could not load this week\./);
     const statusBefore = statusCalls;
 
     await fireEvent.press(week.getByRole("button", { name: "Try again" }));

@@ -1,4 +1,9 @@
 import { StyleSheet, View } from "react-native";
+import { EmptyState } from "@/ui/states/empty-state";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import type { ViewState } from "@/ui/states/view-state";
 import { Text } from "@/ui/text";
 import Svg, { Path } from "react-native-svg";
 
@@ -13,16 +18,14 @@ import {
   spacing,
 } from "@/theme/tokens";
 
-import { SectionError } from "./section-error";
 import { buildTimeline } from "./timeline";
 import type { TimelineEntry } from "./timeline";
 import type { FatigueEvent, FatigueEventType, FatigueStatus } from "./types";
 
-const ERROR_MESSAGE = "Could not load today's events.";
+const SUBJECT = "today's events";
 const EMPTY_MESSAGE = "No events yet today.";
 const CURRENT_LABEL = "current";
-const SKELETON_ROWS = 3;
-const SKELETON_BAR_HEIGHT = 16;
+const SKELETON_BLOCKS = [40, 40, 40] as const;
 const SEPARATOR = " · ";
 
 // Íconos y colores del mockup 12 (Heroicons, viewBox 20). El mockup no
@@ -61,19 +64,19 @@ export const EVENT_LOOKS: Record<FatigueEventType, EventLook> = {
 };
 
 type TodayEventsProps = {
-  events: readonly FatigueEvent[] | undefined;
-  status: FatigueStatus;
-  isError: boolean;
+  view: ViewState<readonly FatigueEvent[]>;
+  // Solo marca cuál evento es el actual: sin él, la lista sale sin marca.
+  status: FatigueStatus | undefined;
   onRetry: () => void;
 };
 
 export function TodayEvents({
-  events,
+  view,
   status,
-  isError,
   onRetry,
 }: TodayEventsProps): React.JSX.Element {
-  const entries = events ? buildTimeline(events, status) : null;
+  const entries =
+    view.status === "ready" ? buildTimeline(view.data, status) : [];
 
   return (
     <View testID="today-events" style={styles.card}>
@@ -81,44 +84,28 @@ export function TodayEvents({
         <Text accessibilityRole="header" style={styles.title}>
           Today&apos;s events
         </Text>
-        {entries && entries.length > 0 ? (
+        {entries.length > 0 ? (
           <Text style={styles.count}>{countLabel(entries.length)}</Text>
         ) : null}
       </View>
-      {entries ? (
-        entries.length > 0 ? (
-          <View style={styles.list}>
-            {entries.map((entry) => (
-              <EventRow key={entry.id} entry={entry} />
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.empty}>{EMPTY_MESSAGE}</Text>
-        )
-      ) : isError ? (
-        <SectionError message={ERROR_MESSAGE} onRetry={onRetry} />
-      ) : (
-        <EventsSkeleton />
-      )}
-    </View>
-  );
-}
-
-function EventsSkeleton(): React.JSX.Element {
-  return (
-    <View
-      testID="today-events-skeleton"
-      accessibilityLabel="Loading today's events"
-      style={styles.list}
-    >
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <View key={index} style={styles.row}>
-          <View style={[styles.badge, styles.skeletonFill]} />
-          <View style={styles.text}>
-            <View style={[styles.skeletonBar, styles.skeletonFill]} />
-          </View>
+      {view.status === "ready" ? (
+        <View style={styles.list}>
+          {entries.map((entry) => (
+            <EventRow key={entry.id} entry={entry} />
+          ))}
         </View>
-      ))}
+      ) : view.status === "empty" ? (
+        <EmptyState message={EMPTY_MESSAGE} />
+      ) : view.status === "error" ? (
+        <LoadError
+          subject={SUBJECT}
+          failure={view.failure}
+          variant="section"
+          onRetry={onRetry}
+        />
+      ) : (
+        <Skeleton label={loadingLabel(SUBJECT)} blocks={SKELETON_BLOCKS} />
+      )}
     </View>
   );
 }
@@ -209,12 +196,5 @@ const styles = StyleSheet.create({
   clockCurrent: {
     fontFamily: fontFamily.bold,
     color: semantic.success.text,
-  },
-  skeletonFill: { backgroundColor: colors.border },
-  skeletonBar: { height: SKELETON_BAR_HEIGHT, borderRadius: radius.md },
-  empty: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    color: colors.textMuted,
   },
 });

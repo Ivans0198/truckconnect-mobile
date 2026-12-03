@@ -87,6 +87,15 @@ describe("FatigueScreen", () => {
     expect(screen.queryByLabelText(/back/i)).not.toBeOnTheScreen();
   });
 
+  it("centers the title and the subtitle (mockup 12)", async () => {
+    await renderWithQuery(<FatigueScreen />);
+
+    const title = screen.getByRole("header", { name: "Fatigue" });
+    expect(StyleSheet.flatten(title.props.style).textAlign).toBe("center");
+    const subtitle = screen.getByText("Standard Hours · HVNL compliant");
+    expect(StyleSheet.flatten(subtitle.props.style).textAlign).toBe("center");
+  });
+
   it("names the ring with the hours and the tone, not only a color", async () => {
     await renderWithQuery(<FatigueScreen />);
 
@@ -255,7 +264,9 @@ describe("FatigueScreen", () => {
 
     await renderWithQuery(<FatigueScreen />);
 
-    expect(screen.getByTestId("fatigue-skeleton")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("progressbar", { name: "Loading your hours" }),
+    ).toBeOnTheScreen();
     expect(screen.queryByText("0h 00m")).not.toBeOnTheScreen();
     expect(screen.queryByText("Working")).not.toBeOnTheScreen();
   });
@@ -335,13 +346,138 @@ describe("FatigueScreen", () => {
     await renderWithQuery(<FatigueScreen />);
     await screen.findByText("Working");
 
+    // Las leyendas (`Caption`) son la excepción explícita del design system.
     const sizes = screen
       .getAllByText(/.+/)
+      .filter((text) => text.props.dataSet?.caption !== "true")
       .map((text) => StyleSheet.flatten(text.props.style)?.fontSize);
 
     expect(sizes.length).toBeGreaterThan(5);
     for (const size of sizes) {
       expect(size).toBeGreaterThanOrEqual(fontSize.body);
     }
+  });
+
+  describe("sections that fail on their own (E-1, E-2, E-4)", () => {
+    const failing = () => new HttpResponse(null, { status: 500 });
+
+    it("announces each section as loading with its own skeleton (E-1)", async () => {
+      const never = () => new Promise<never>(() => undefined);
+      server.use(
+        http.get(apiUrl("/fatigue/status"), never),
+        http.get(apiUrl("/fatigue/events"), never),
+        http.get(apiUrl("/fatigue/week-summary"), never),
+      );
+
+      await renderWithQuery(<FatigueScreen />);
+
+      for (const name of [
+        "Loading your hours",
+        "Loading today's events",
+        "Loading this week",
+      ]) {
+        expect(screen.getByRole("progressbar", { name })).toBeOnTheScreen();
+      }
+    });
+
+    it("shows the ring and the events when only the week fails (E-4)", async () => {
+      server.use(http.get(apiUrl("/fatigue/week-summary"), failing));
+
+      await renderWithQuery(<FatigueScreen />);
+
+      const week = within(await screen.findByTestId("week-summary"));
+      expect(
+        await week.findByText(/^Could not load this week\./),
+      ).toBeOnTheScreen();
+      expect(week.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
+      expect(screen.getByText("Working")).toBeOnTheScreen();
+      expect(screen.getByText("5 events")).toBeOnTheScreen();
+      expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
+        1,
+      );
+    });
+
+    it("keeps the ring when only the events fail", async () => {
+      server.use(http.get(apiUrl("/fatigue/events"), failing));
+
+      await renderWithQuery(<FatigueScreen />);
+
+      expect(
+        await screen.findByText(/^Could not load today's events\./),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("Working")).toBeOnTheScreen();
+      expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
+        1,
+      );
+    });
+
+    it("keeps the events and the week when only the status fails", async () => {
+      server.use(http.get(apiUrl("/fatigue/status"), failing));
+
+      await renderWithQuery(<FatigueScreen />);
+
+      expect(
+        await screen.findByText(/^Could not load your hours\./),
+      ).toBeOnTheScreen();
+      expect(await screen.findByText("5 events")).toBeOnTheScreen();
+      expect(await screen.findByText("Total worked")).toBeOnTheScreen();
+    });
+
+    it("shows one error and one Try again when all three fail (E-4)", async () => {
+      server.use(
+        http.get(apiUrl("/fatigue/status"), failing),
+        http.get(apiUrl("/fatigue/events"), failing),
+        http.get(apiUrl("/fatigue/week-summary"), failing),
+      );
+
+      await renderWithQuery(<FatigueScreen />);
+
+      expect(
+        await screen.findByText(/^Could not load your hours\./),
+      ).toBeOnTheScreen();
+      expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
+        1,
+      );
+      expect(screen.queryByTestId("week-summary")).not.toBeOnTheScreen();
+    });
+
+    it("asks for the three again from the single Try again", async () => {
+      let broken = true;
+      const respond = (body: unknown) => () =>
+        broken ? failing() : HttpResponse.json(body as object);
+      server.use(
+        http.get(apiUrl("/fatigue/status"), respond(fatigueStatusFixture)),
+        http.get(apiUrl("/fatigue/events"), respond([])),
+        http.get(apiUrl("/fatigue/week-summary"), respond(weekSummaryFixture)),
+      );
+      await renderWithQuery(<FatigueScreen />);
+      const retry = await screen.findByRole("button", { name: "Try again" });
+
+      broken = false;
+      await fireEvent.press(retry);
+
+      expect(await screen.findByText("Working")).toBeOnTheScreen();
+      expect(await screen.findByText("Total worked")).toBeOnTheScreen();
+    });
+
+    it("says each section is empty with its own sentence (E-2)", async () => {
+      server.use(
+        http.get(apiUrl("/fatigue/events"), () => HttpResponse.json([])),
+        http.get(apiUrl("/fatigue/week-summary"), () =>
+          HttpResponse.json({
+            totalHoursWorked: 0,
+            remainingHours: 72,
+            byDay: [],
+          }),
+        ),
+      );
+
+      await renderWithQuery(<FatigueScreen />);
+
+      expect(await screen.findByText("No events yet today.")).toBeOnTheScreen();
+      expect(
+        await screen.findByText("No hours worked yet this week."),
+      ).toBeOnTheScreen();
+    });
   });
 });

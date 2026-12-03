@@ -66,7 +66,7 @@ mockup exactly. Same relationship = same spacing.
 - **Minimum 16px for anything the driver must read.** The mockups use 12–14px
   for secondary metadata (`text-xs`/`text-sm`): that is acceptable only for
   non-essential captions, never for an instruction, a status or an action.
-- Scale: 16 (body) / 18 (lead, buttons) / 24 (screen title) / 30 (display).
+- Scale: 12 (caption, non-essential legends only) / 16 (body) / 18 (lead, buttons) / 24 (screen title) / 30 (display).
 - Hierarchy by size + weight, never by color alone.
 
 ### Shape & elevation

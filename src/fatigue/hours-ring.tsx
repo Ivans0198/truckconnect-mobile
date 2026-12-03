@@ -10,6 +10,7 @@ import {
   semantic,
   spacing,
 } from "@/theme/tokens";
+import { labelFor } from "@/format/enum-label";
 import { formatHoursMinutes } from "@/format/time";
 
 import { fatigueTone } from "./fatigue-tone";
@@ -22,7 +23,10 @@ const RING_VIEWBOX = 200;
 const RING_CENTER = RING_VIEWBOX / 2;
 const RING_RADIUS = 86;
 const RING_STROKE = 14;
+const LIMIT_MAX_WIDTH = 132;
 const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+const UNKNOWN_STATE_LABEL = "Status unknown";
 
 const STATE_LABEL: Record<FatigueState, string> = {
   working: "Working",
@@ -49,7 +53,7 @@ export function HoursRing({
   const tone = fatigueTone(hoursWorked);
   const progress = Math.min(hoursWorked / DAILY_LIMIT_HOURS, 1);
   const worked = formatHoursMinutes(hoursWorked);
-  const stateLabel = STATE_LABEL[state];
+  const stateLabel = labelFor(STATE_LABEL, state, UNKNOWN_STATE_LABEL);
 
   return (
     <View
@@ -124,5 +128,8 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
     color: colors.textMuted,
+    textAlign: "center",
+    // Más ancho que esto toca el trazo del anillo a 130% de letra: baja de línea.
+    maxWidth: LIMIT_MAX_WIDTH,
   },
 });

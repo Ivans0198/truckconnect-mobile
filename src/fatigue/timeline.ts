@@ -25,11 +25,11 @@ function byTimestamp(a: FatigueEvent, b: FatigueEvent): number {
 // siempre que ese sea su BREAK_END.
 export function buildTimeline(
   events: readonly FatigueEvent[],
-  status: FatigueStatus,
+  status: Pick<FatigueStatus, "state"> | undefined,
 ): TimelineEntry[] {
   const sorted = [...events].sort(byTimestamp);
   const lastIndex = sorted.length - 1;
-  const isDayOn = status.state !== "off_duty";
+  const isDayOn = status !== undefined && status.state !== "off_duty";
 
   return sorted.map((event, index) => {
     const next = sorted[index + 1];

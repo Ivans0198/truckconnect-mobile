@@ -147,7 +147,9 @@ describe("Today's events", () => {
     await renderWithQuery(<FatigueScreen />);
 
     expect(
-      await screen.findByTestId("today-events-skeleton"),
+      await screen.findByRole("progressbar", {
+        name: "Loading today's events",
+      }),
     ).toBeOnTheScreen();
     expect(screen.queryByText("No events yet today.")).not.toBeOnTheScreen();
   });
@@ -162,7 +164,7 @@ describe("Today's events", () => {
     await renderWithQuery(<FatigueScreen />);
 
     expect(
-      await screen.findByText("Could not load today's events."),
+      await screen.findByText(/^Could not load today's events\./),
     ).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
     expect(screen.getByText("Working")).toBeOnTheScreen();
