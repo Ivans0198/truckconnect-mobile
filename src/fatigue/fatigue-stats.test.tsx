@@ -30,6 +30,17 @@ describe("FatigueStats", () => {
     }
   });
 
+  it("never draws a label below 12 px (design-system floor)", async () => {
+    await renderStats();
+
+    for (const label of ["Remaining", "Next break in", "This week"]) {
+      const { fontSize: size } = StyleSheet.flatten(
+        screen.getByText(label).props.style,
+      );
+      expect(size).toBeGreaterThanOrEqual(12);
+    }
+  });
+
   it("draws every value at the body size or more", async () => {
     await renderStats();
 
