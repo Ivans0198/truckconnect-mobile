@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { expectDriverErgonomics } from "./support/ergonomics";
 import {
   FIXED_NOW,
   driverAccount,
@@ -180,8 +181,8 @@ async function serveActiveOrder(page: Page): Promise<void> {
   );
 }
 
-async function openForm(page: Page): Promise<void> {
-  await signInAsDriver(page);
+async function openForm(page: Page, fontScale?: number): Promise<void> {
+  await signInAsDriver(page, { fontScale });
   await page.getByRole("button", { name: "Report incident" }).click();
   await expect(
     page.getByRole("heading", { name: "Report incident" }),
@@ -313,6 +314,7 @@ for (const vp of viewports) {
       );
       await expectNoAxeViolations(page);
       await expectControlsLargeEnough(page);
+      await expectDriverErgonomics(page);
     });
 
     test("the errors beside each field, and nothing is sent", async ({
@@ -335,7 +337,21 @@ for (const vp of viewports) {
         `incident-form-errors-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
       expect(backend.registered).toEqual([]);
+    });
+
+    test("the empty form at 130% letter size", async ({ page }) => {
+      await serveBackend(page);
+      await openForm(page, 1.3);
+
+      await expect(page.getByText("0 of 5")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `incident-form-empty-130-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("the reasons list", async ({ page }) => {
@@ -542,6 +558,7 @@ for (const vp of viewports) {
         fullPage: false,
       });
       await expectNoAxeViolations(page);
+      await expectDriverErgonomics(page);
     });
 
     test("opens a report the back rejected with its fields and the reason", async ({
@@ -618,3 +635,25 @@ for (const vp of viewports) {
     });
   });
 }
+
+test.describe("incident report with long texts @ 360x800", () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("keeps a long title and description readable", async ({ page }) => {
+    await serveBackend(page);
+    await openForm(page);
+    const title = "Gate locked at the Braeside depot on Governor Road";
+    await page.getByLabel("Title", { exact: true }).fill(title.slice(0, 120));
+    await page
+      .getByLabel("Description", { exact: true })
+      .fill(
+        "Nobody answered the intercom at Unit 14B, 1280 Princes Highway, Laverton North. ".repeat(
+          3,
+        ),
+      );
+
+    await expectFullPageScreenshot(page, "incident-form-long-text-360x800.png");
+    await expectNoAxeViolations(page);
+    await expectDriverErgonomics(page);
+  });
+});
