@@ -29,3 +29,5 @@ tests/**/*-snapshots/*-win32.png
 tests/**/*-snapshots/*-darwin.png
 # env
 .env*.local
+*.jks
+*.keystore
