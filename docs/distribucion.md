@@ -1,0 +1,140 @@
+# Distribución de la app
+
+Cómo se arma, se instala y se actualiza TruckConnect Driver en un teléfono
+Android. La app se entrega con builds de EAS (la nube de Expo) que se
+instalan desde un link, sin Play Store. iOS también hace falta, pero queda
+para después: ver la última sección.
+
+## El proyecto en Expo
+
+- Organización: `truckconnect` (<https://expo.dev/accounts/truckconnect>).
+- Proyecto: `@truckconnect/truckconnect-driver`. El `owner` y el
+  `extra.eas.projectId` están en `app.config.ts`. `eas init` no puede
+  escribirlos solo en una config dinámica: si el proyecto cambia, se
+  editan a mano.
+- Para trabajar con él: una cuenta de Expo con acceso a la organización y
+  `eas login` en la terminal. Los miembros se invitan desde la organización,
+  en **Members**.
+
+## Los builds
+
+Los perfiles están en `eas.json`. `fabrica-eas-check <perfil>` revisa que
+estén bien antes de armar un build.
+
+| Perfil        | Para qué                                               | Datos                                           | Paquete y nombre                                     |
+| ------------- | ------------------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------- |
+| `development` | El dev build de `pnpm android`, con Metro en la laptop | Datos de prueba si no hay `EXPO_PUBLIC_API_URL` | `au.com.truckconnect.driver`, TruckConnect Driver    |
+| `demo`        | Probar la app y el reparto sin la API                  | Datos de prueba adentro (`EXPO_PUBLIC_DEMO=1`)  | `au.com.truckconnect.driver.demo`, TruckConnect DEMO |
+| `production`  | La app de los conductores                              | La API real (`EXPO_PUBLIC_API_URL`)             | `au.com.truckconnect.driver`, TruckConnect Driver    |
+
+- El demo es otra app: tiene otro paquete y otro nombre, y muestra una marca
+  DEMO fija en todas las pantallas. Puede convivir con la app real en el
+  mismo teléfono y nunca la reemplaza.
+- Los datos de prueba nunca llegan a producción. `app.config.ts` falla si
+  `EXPO_PUBLIC_DEMO=1` llega sin `APP_VARIANT=demo`, y `pnpm build` (en la
+  CI) arma el bundle de producción y falla si encuentra los datos de prueba
+  (`scripts/check-demo-leak.mjs`).
+- `demo` y `production` son APK internos con `autoIncrement`: EAS sube el
+  número de build (`versionCode`) en cada uno, y así Android deja instalar
+  el nuevo encima del anterior.
+- Lo de `env` en `eas.json` se commitea y todo `EXPO_PUBLIC_*` queda dentro
+  del APK: ahí van solo URLs y flags. Un secreto se carga en EAS con
+  `eas env:create`, nunca en el repo.
+
+## El build demo actual
+
+- Versión 0.1.0, build 2 (2026-12-04), desde `main` en `3399c86`.
+- Link de instalación:
+  <https://expo.dev/accounts/truckconnect/projects/truckconnect-driver/builds/98075da2-600b-4094-8f0e-e87739198aa4>
+- Usuario de prueba: `driver@truckconnect.test`, contraseña
+  `driver-password`. Son datos falsos, que solo existen dentro del demo.
+
+## Instalar en un teléfono Android
+
+1. Abre el link en el teléfono (o escanea el QR de esa página desde la
+   laptop) y toca **Install**.
+2. Android pide permiso para instalar apps desde el navegador: acéptalo solo
+   para esa vez.
+3. Abre **TruckConnect DEMO** y entra con el usuario de prueba.
+
+El estado de los datos de prueba vive en memoria: al cerrar la app a la
+fuerza, las órdenes, el POD y la fatiga vuelven al inicio. La sesión sí
+sigue.
+
+## Armar un build nuevo
+
+Desde `main` actualizado y con el árbol limpio:
+
+```bash
+fabrica-eas-check demo
+eas build -p android --profile demo
+```
+
+EAS sube el código, arma el APK en la nube (10 a 20 minutos) y da el link
+nuevo. Actualiza la sección "El build demo actual" y `factory.json` →
+`distribution` con ese link.
+
+## La clave de firma
+
+EAS generó la clave (keystore) del paquete demo en el primer build y la
+guarda en la cuenta de Expo. Cada paquete tiene la suya: el primer build de
+`production` va a generar otra.
+
+Sin esa clave, ninguna versión nueva se instala encima de la que tienen los
+teléfonos. Respáldala en un gestor de contraseñas:
+
+```bash
+eas credentials -p android
+```
+
+Elige el perfil (`demo` o `production`), **Keystore** y **Download**.
+
+## Qué prueba el demo y qué no
+
+Se prueba en el teléfono:
+
+- instalar, entrar, cerrar a la fuerza y volver a abrir;
+- todas las pantallas, con los datos de prueba;
+- los permisos: cámara, ubicación y archivos (aceptar, negar y volver desde
+  los ajustes);
+- la foto y la firma del POD;
+- sin red y al volver la red;
+- la letra del sistema al máximo y TalkBack;
+- que la marca DEMO se vea también sobre los modales nativos.
+
+No se prueba hasta tener la API:
+
+- login real, refresh del token y sesión vencida;
+- las respuestas y errores reales del contrato;
+- las subidas a la URL prefirmada;
+- el GPS en segundo plano mandando posiciones mientras se maneja, y la
+  batería en una jornada;
+- la cola offline de punta a punta contra el servidor.
+
+## Antes de salir con los conductores
+
+Hace falta, después de publicar la API (fase 9):
+
+- `EXPO_PUBLIC_API_URL` en https en el perfil `production`;
+  `fabrica-eas-check production` falla hasta entonces a propósito.
+- Actualizaciones sin reinstalar (`expo-updates`, con un canal por perfil).
+  Tiene que entrar en el primer build de producción. Un update siempre con
+  `eas update --channel <perfil> --environment <perfil>`: sin
+  `--environment`, toma las variables de la máquina local.
+- Reporte de cierres inesperados (Sentry o similar).
+- Aviso de privacidad: la app maneja licencias, certificados médicos y
+  registros de fatiga (HVNL).
+- Ícono y splash propios.
+- Permisos de Android 14 para la ubicación en segundo plano, y la exención
+  de optimización de batería.
+- Push: `expo-notifications`, la credencial de FCM en EAS y el token en el
+  back (hueco 2 del contrato).
+- Cómo volver a la versión anterior si una sale mal, y a quién llama un
+  conductor si algo falla.
+- La pasada en el teléfono, repetida con el build de producción.
+- iPhone: los conductores también lo necesitan (decidido el 2026-12-04).
+  Falta la cuenta de Apple Developer, el identificador `.demo` también en
+  iOS, la ubicación en segundo plano de iOS (`isIosBackgroundLocationEnabled`)
+  y un perfil iOS en `eas.json`. Para probar, ad hoc con `eas device:create`;
+  para los conductores, TestFlight con link público. La CI no prueba nada en
+  iOS: la pasada en un iPhone real es obligatoria.

@@ -134,7 +134,9 @@ Fuera de las épicas, porque no hay código que un worker escriba:
   manejando de verdad, cola offline en modo avión de punta a punta y consumo de
   batería en una jornada simulada. La hace una persona con el dev build.
 - **Distribución** (después de E7): build de producción con EAS y distribución
-  interna a los 5 conductores.
+  interna a los 5 conductores. El build demo (datos de prueba adentro) ya
+  está armado; cómo se arma, se instala y qué falta para producción está en
+  `docs/distribucion.md`.
 
 ## Carriles en paralelo
 
