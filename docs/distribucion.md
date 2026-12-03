@@ -57,9 +57,38 @@ estén bien antes de armar un build.
    para esa vez.
 3. Abre **TruckConnect DEMO** y entra con el usuario de prueba.
 
+Play Protect bloquea la instalación ("App blocked to protect your
+device") porque la app no viene de Play Store. No toques **OK**: toca
+**More details** y después **Install anyway**. Si esa opción no aparece,
+en Play Store → tu foto → **Play Protect** → engranaje, apaga **Scan apps
+with Play Protect**, instala y vuelve a prenderlo.
+
 El estado de los datos de prueba vive en memoria: al cerrar la app a la
 fuerza, las órdenes, el POD y la fatiga vuelven al inicio. La sesión sí
 sigue.
+
+## Compartir el demo con los conductores
+
+El mismo link sirve para cualquiera, sin cuenta de Expo. Todos entran con el
+mismo usuario de prueba: los datos viven en cada teléfono y no se pisan.
+
+El demo no manda nada a ningún lado. Si un conductor lo usa en una entrega
+real, el POD o el registro de fatiga se pierden, y con la fatiga (HVNL) eso
+es un problema legal. El mensaje tiene que decirlo:
+
+> Te comparto una versión de prueba de la app de TruckConnect para que la
+> conozcas y nos digas qué te parece. **Es solo de práctica: los datos son
+> inventados y nada de lo que hagas llega a la oficina.** Sigue usando lo de
+> siempre para las entregas y la fatiga.
+>
+> 1. Abre este link en tu Android y toca Install: <link>
+> 2. Si el teléfono dice "App blocked", toca "More details" y después
+>    "Install anyway".
+> 3. Entra con: driver@truckconnect.test / driver-password
+>
+> Cualquier cosa rara o que no se entienda, mándame una captura.
+
+Lo que cuenten se convierte en issues con `/fabrica:write-ticket`.
 
 ## Armar un build nuevo
 
@@ -124,7 +153,11 @@ Hace falta, después de publicar la API (fase 9):
 - Reporte de cierres inesperados (Sentry o similar).
 - Aviso de privacidad: la app maneja licencias, certificados médicos y
   registros de fatiga (HVNL).
-- Ícono y splash propios.
+- Ícono y splash propios: hoy sale el robot genérico de Android, y con el
+  aviso de Play Protect la app se ve poco confiable.
+- Play Store con prueba interna en vez del link: Play Protect no bloquea y
+  la app se actualiza sola. Pide una cuenta de Google Play Console (25 USD,
+  una vez) y un build `production` en AAB.
 - Permisos de Android 14 para la ubicación en segundo plano, y la exención
   de optimización de batería.
 - Push: `expo-notifications`, la credencial de FCM en EAS y el token en el
