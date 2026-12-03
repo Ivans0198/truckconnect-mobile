@@ -7,6 +7,8 @@ const PRODUCTION_PACKAGE = "au.com.truckconnect.driver";
 const baseConfig: ExpoConfig = {
   name: "TruckConnect Driver",
   slug: "truckconnect-driver",
+  owner: "truckconnect",
+  extra: { eas: { projectId: "0f1388e7-7c9d-475e-9600-09d7bf7d32f6" } },
   scheme: "truckconnect",
   version: "0.1.0",
   orientation: "portrait",
