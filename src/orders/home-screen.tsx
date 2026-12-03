@@ -153,6 +153,7 @@ export function HomeScreen(): React.JSX.Element {
     ) : (
       <View style={[styles.body, styles.listTop]}>
         <EmptyState
+          flush
           message={cardSaysEmpty ? undefined : EMPTY_ORDERS_MESSAGE}
           action={{
             label: "Refresh",

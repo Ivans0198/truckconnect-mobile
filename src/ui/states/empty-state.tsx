@@ -12,6 +12,9 @@ import {
 import { Text } from "@/ui/text";
 
 type EmptyStateProps = {
+  // Sin el relleno propio: para cuando el contenedor ya trae sus márgenes.
+  flush?: boolean;
+  testID?: string;
   // Sin frase, solo la acción: la pantalla ya lo dijo en otro lugar.
   message?: string;
   action?: {
@@ -26,9 +29,11 @@ type EmptyStateProps = {
 export function EmptyState({
   message,
   action,
+  flush = false,
+  testID,
 }: EmptyStateProps): React.JSX.Element {
   return (
-    <View style={styles.box}>
+    <View testID={testID} style={[styles.box, flush && styles.flush]}>
       {message === undefined ? null : (
         <Text style={styles.message}>{message}</Text>
       )}
@@ -66,6 +71,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     alignItems: "stretch",
   },
+  flush: { padding: 0 },
   message: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,

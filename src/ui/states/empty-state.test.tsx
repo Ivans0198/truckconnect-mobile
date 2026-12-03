@@ -42,4 +42,18 @@ describe("EmptyState", () => {
     expect(style).toMatchObject({ borderWidth: 2 });
     expect(style.backgroundColor).toBeUndefined();
   });
+
+  it("adds no padding of its own when flush", async () => {
+    await render(
+      <EmptyState
+        flush
+        testID="empty"
+        action={{ label: "Refresh", onPress: jest.fn() }}
+      />,
+    );
+
+    const style = StyleSheet.flatten(screen.getByTestId("empty").props.style);
+
+    expect(style.padding).toBe(0);
+  });
 });
