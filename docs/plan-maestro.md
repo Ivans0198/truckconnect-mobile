@@ -137,6 +137,13 @@ Fuera de las épicas, porque no hay código que un worker escriba:
   interna a los 5 conductores. El build demo (datos de prueba adentro) ya
   está armado; cómo se arma, se instala y qué falta para producción está en
   `docs/distribucion.md`.
+- **iPhone** (decidido el 2026-12-04, pendiente de la persona): los
+  conductores también usan iPhone. Falta la cuenta de Apple Developer
+  (persona u organización, sin decidir) y, en la app, el identificador
+  `.demo` en iOS, la ubicación en segundo plano de iOS
+  (`isIosBackgroundLocationEnabled`) y un perfil iOS en `eas.json`. Para
+  probar, ad hoc; para los conductores, TestFlight. La CI no prueba nada en
+  iOS. Detalle en `docs/distribucion.md`.
 
 ## Carriles en paralelo
 
