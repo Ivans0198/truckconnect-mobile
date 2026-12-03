@@ -176,8 +176,15 @@ export async function mockDriverLogin(page: Page): Promise<void> {
   );
 }
 
-export async function signInAsDriver(page: Page): Promise<void> {
-  await page.goto(APP_URL);
+export async function signInAsDriver(
+  page: Page,
+  { fontScale }: { fontScale?: number } = {},
+): Promise<void> {
+  const url = new URL("/", APP_URL);
+  if (fontScale !== undefined) {
+    url.searchParams.set("fontScale", String(fontScale));
+  }
+  await page.goto(url.toString());
   await page.getByLabel("Email", { exact: true }).fill(DRIVER_EMAIL);
   await page.getByLabel("Password", { exact: true }).fill("secret");
   await page.getByRole("button", { name: "Sign in" }).click();

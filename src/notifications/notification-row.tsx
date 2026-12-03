@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   type: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
-    color: colors.textMuted,
+    color: palette.slate600,
   },
   titleUnread: { fontFamily: fontFamily.bold },
   time: {
