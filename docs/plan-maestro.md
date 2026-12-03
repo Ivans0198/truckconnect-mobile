@@ -203,3 +203,12 @@ E2.
    La app muestra la hora del toque solo mientras el cambio está pendiente
    (spec de E2, 2026-11-29). El back debería aceptar la hora del evento, como
    en el hueco 5. Afecta a E2 y a E3 (el POD encolado).
+7. **`GET /tracking/order/{id}/eta` no tipa la respuesta nula.** El contrato dice
+   "null if untrackable" pero `EtaResponseDto` no admite `null`; la app lee la
+   respuesta como `Eta | null` por fuera del tipo generado. Lo halló la
+   auditoría de E7 (`docs/api-audit.md`). Hace falta que el contrato declare
+   el caso nulo.
+8. **`NotificationResponseDto.type` es texto libre y `metadata` no tiene
+   forma.** La app no puede mostrar una etiqueta neutra por tipo ni abrir la
+   pantalla de destino de una notificación. Lo halló la auditoría de E7. Hace
+   falta que el back documente los tipos y la forma de `metadata`.
