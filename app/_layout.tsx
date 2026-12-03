@@ -17,6 +17,7 @@ import { connectNetworkState } from "@/api/network";
 import { queryClient } from "@/api/query-client";
 import { restoreSession } from "@/auth/restore-session";
 import { useSessionStore } from "@/auth/session-store";
+import { DemoBadge } from "@/demo/demo-badge";
 import { useIncidentDraftsHydrated } from "@/incidents/draft-store";
 import { useQueueHydrated } from "@/offline/queue-store";
 import { usePodDraftsHydrated } from "@/pod/draft-store";
@@ -91,6 +92,7 @@ export default function RootLayout(): React.JSX.Element | null {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      <DemoBadge />
     </QueryClientProvider>
   );
 }
