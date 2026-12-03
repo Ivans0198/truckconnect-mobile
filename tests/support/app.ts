@@ -176,8 +176,9 @@ export async function mockDriverLogin(page: Page): Promise<void> {
   );
 }
 
-// `fontScale` abre la app con la letra del sistema escalada (tope 1.3); la
-// web la lee una sola vez al arrancar, así que va en la URL de entrada.
+// `fontScale` abre la app con la letra escalada (tope 1.3): se lee una sola
+// vez al arrancar y la sesión de web vive en memoria, así que se pide desde el
+// primer goto, no al recargar.
 export async function signInAsDriver(
   page: Page,
   { fontScale }: { fontScale?: number } = {},
@@ -294,7 +295,7 @@ export async function mockWorkingFatigue(page: Page): Promise<void> {
 // Espera a que la lista de órdenes de Home deje el esqueleto.
 export async function waitForHomeLoaded(page: Page): Promise<void> {
   await page.getByTestId("day-card").waitFor();
-  await page.getByTestId("home-skeleton").waitFor({ state: "detached" });
+  await page.getByRole("progressbar").waitFor({ state: "detached" });
 }
 
 // WCAG 2 A y AA, las mismas etiquetas que ya usa ui.spec.ts.

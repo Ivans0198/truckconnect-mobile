@@ -16,6 +16,8 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
+import { RETRY_LABEL } from "@/ui/states/messages";
+
 import { tripStepOf } from "./lifecycle";
 import type { DayCard as DayCardData } from "./today";
 
@@ -127,14 +129,14 @@ export function DayCard({
             <Text style={styles.errorText}>{startFailureMessage(failure)}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Try again"
+              accessibilityLabel={RETRY_LABEL}
               onPress={() => startDay.mutate()}
               style={({ pressed }) => [
                 styles.retry,
                 pressed && styles.retryPressed,
               ]}
             >
-              <Text style={styles.retryText}>Try again</Text>
+              <Text style={styles.retryText}>{RETRY_LABEL}</Text>
             </Pressable>
           </View>
         ) : null}

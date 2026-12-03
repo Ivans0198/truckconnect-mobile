@@ -4,7 +4,6 @@ import { Text } from "@/ui/text";
 import { fatigueTone, type FatigueTone } from "@/fatigue/fatigue-tone";
 import { nextBreakFor, type NextBreak } from "@/fatigue/next-break";
 import { useFatigueStatus } from "@/fatigue/queries";
-import { SectionError } from "@/fatigue/section-error";
 import { DAILY_LIMIT_HOURS, type FatigueStatus } from "@/fatigue/types";
 import { useNow } from "@/fatigue/use-now";
 import { formatCountdown, formatHoursMinutes } from "@/format/time";
@@ -16,13 +15,17 @@ import {
   semantic,
   spacing,
 } from "@/theme/tokens";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
+import { viewStateOf } from "@/ui/states/view-state";
 
-const ERROR_MESSAGE = "Could not load your hours. Check your connection.";
+const HOURS_SUBJECT = "your hours";
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const PERCENT = 100;
 const BAR_HEIGHT = 8;
-const SKELETON_HEIGHT = 96;
+const SKELETON_BLOCKS = [96];
 
 // El semáforo va también en palabras: el color solo no alcanza.
 const TONE_TEXT: Record<FatigueTone, string> = {
@@ -56,25 +59,27 @@ function lastBreakText(status: FatigueStatus, now: Date): string {
 // El estado de fatiga de E4 en la orden activa: solo se muestra lo que el back
 // calcula, sin cuentas nuevas.
 export function TripFatigue(): React.JSX.Element {
-  const status = useFatigueStatus();
+  const query = useFatigueStatus();
+  const state = viewStateOf(query, () => false);
   const now = useNow();
   return (
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.title}>
         Fatigue status
       </Text>
-      {status.data ? (
-        <FatigueSummary status={status.data} now={now} />
-      ) : status.isError ? (
-        <SectionError
-          message={ERROR_MESSAGE}
-          onRetry={() => void status.refetch()}
+      {state.status === "ready" ? (
+        <FatigueSummary status={state.data} now={now} />
+      ) : state.status === "error" ? (
+        <LoadError
+          subject={HOURS_SUBJECT}
+          failure={state.failure}
+          variant="section"
+          onRetry={() => void query.refetch({ cancelRefetch: false })}
         />
       ) : (
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Loading your hours"
-          style={styles.skeleton}
+        <Skeleton
+          label={loadingLabel(HOURS_SUBJECT)}
+          blocks={SKELETON_BLOCKS}
         />
       )}
     </View>
@@ -157,9 +162,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   fill: { height: BAR_HEIGHT, borderRadius: radius.full },
-  skeleton: {
-    height: SKELETON_HEIGHT,
-    borderRadius: radius.lg,
-    backgroundColor: colors.border,
-  },
 });

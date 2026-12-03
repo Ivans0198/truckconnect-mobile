@@ -17,8 +17,16 @@ const REASONS: Record<Exclude<ApiFailureKind, "not-found">, string> = {
 export function failureReason(
   kind: Exclude<ApiFailureKind, "not-found">,
 ): string {
+  return reasonFor(kind);
+}
+
+// La razón de un fallo, sin el "Could not load …": Sign in la usa para decir
+// "Could not sign in. <razón>".
+export function reasonFor(kind: Exclude<ApiFailureKind, "not-found">): string {
   return REASONS[kind];
 }
+
+export const EMPTY_ORDERS_MESSAGE = "No orders for today yet.";
 
 // Dos frases: qué no cargó y por qué. Solo el `subject` ("your hours") y, para
 // `not-found`, la razón son de la pantalla (specs/148-endurecimiento R2).
@@ -28,7 +36,7 @@ export function loadErrorMessage(
   notFoundReason: string = NOT_FOUND_FALLBACK,
 ): string {
   const reason =
-    failure.kind === "not-found" ? notFoundReason : REASONS[failure.kind];
+    failure.kind === "not-found" ? notFoundReason : reasonFor(failure.kind);
   return `Could not load ${subject}. ${reason}`;
 }
 

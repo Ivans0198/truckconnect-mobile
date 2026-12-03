@@ -9,6 +9,8 @@ import {
   photoOnlyDraft,
 } from "@/test/order-fixtures";
 import { DRIVER_ID, queuedStatus } from "@/test/queue-fixtures";
+import { ApiFailure } from "@/api/api-failure";
+import { loadErrorMessage, loadingLabel } from "@/ui/states/messages";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 import { useQueueStore } from "@/offline/queue-store";
@@ -93,7 +95,9 @@ describe("PodEntry", () => {
 
     await renderWithQuery(<PodEntry orderId="order-1" />);
 
-    expect(screen.getByLabelText("Loading the order")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("progressbar", { name: loadingLabel("this order") }),
+    ).toBeOnTheScreen();
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
@@ -105,6 +109,11 @@ describe("PodEntry", () => {
       ),
     );
     await renderWithQuery(<PodEntry orderId="order-1" />);
+    expect(
+      await screen.findByText(
+        loadErrorMessage("this order", new ApiFailure("server", 500)),
+      ),
+    ).toBeOnTheScreen();
     await screen.findByRole("button", { name: "Try again" });
     serveOrder(atDeliveryOrder);
 

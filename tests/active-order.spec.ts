@@ -13,6 +13,13 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import {
+  expectScreenChecks,
+  hang,
+  noSignal,
+  QUERY_RETRIES_MS,
+  triple,
+} from "./support/screen-states";
 
 const MIN_TARGET = 60;
 
@@ -314,6 +321,105 @@ for (const vp of viewports) {
       );
       await expectNoAxeViolations(page);
       await expectTargetsAtLeast60(page);
+    });
+
+    test("loading skeleton", async ({ page }) => {
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await page.route("**/orders/o1", hang);
+      await signInAsDriver(page);
+      await page.getByTestId("order-card-o1").click();
+
+      await expect(
+        page.getByRole("progressbar", { name: "Loading this order" }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-skeleton-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("error: no signal", async ({ page }) => {
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await page.route("**/orders/o1", noSignal);
+      await signInAsDriver(page);
+      await page.getByTestId("order-card-o1").click();
+
+      await expect(
+        page.getByText("Could not load this order. No signal."),
+      ).toBeVisible({ timeout: QUERY_RETRIES_MS });
+      await expectFullPageScreenshot(
+        page,
+        `active-order-offline-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("error: the server did not respond", async ({ page }) => {
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await page.route("**/orders/o1", (route) =>
+        route.fulfill(fulfillJson({ message: "down" }, 500)),
+      );
+      await signInAsDriver(page);
+      await page.getByTestId("order-card-o1").click();
+
+      await expect(page.getByText(/TruckConnect did not respond/)).toBeVisible({
+        timeout: QUERY_RETRIES_MS,
+      });
+      await expectFullPageScreenshot(
+        page,
+        `active-order-server-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("not found: the order is no longer the driver's", async ({ page }) => {
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await page.route("**/orders/o1", (route) =>
+        route.fulfill(fulfillJson({ message: "gone" }, 404)),
+      );
+      await signInAsDriver(page);
+      await page.getByTestId("order-card-o1").click();
+
+      await expect(
+        page.getByText("This order is no longer assigned to you"),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-not-found-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("in transit at 130% font size", async ({ page }) => {
+      await serveOrder(page, activeOrder("IN_TRANSIT"), true);
+      await signInAsDriver(page, { fontScale: 1.3 });
+      await page.getByTestId("order-card-o1").click();
+
+      await expect(page.getByTestId("trip-status-card")).toBeVisible();
+      await expectFullPageScreenshot(page, `active-order-130-${vp.name}.png`, {
+        fullPage: false,
+      });
+      await expectScreenChecks(page);
+    });
+
+    test("texts three times longer", async ({ page }) => {
+      await serveOrder(
+        page,
+        activeOrder("EN_ROUTE_PICKUP", {
+          pickupAddress: triple("42 Boundary Rd"),
+          pickupSuburb: triple("Laverton North"),
+        }),
+        false,
+      );
+      await openActive(page, "o1");
+
+      await expectFullPageScreenshot(
+        page,
+        `active-order-long-text-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectScreenChecks(page);
     });
   });
 }

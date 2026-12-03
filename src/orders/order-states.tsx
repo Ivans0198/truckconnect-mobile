@@ -3,11 +3,16 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import type { ApiFailure } from "@/api/api-failure";
 import { FormButton } from "@/compliance/form-button";
+import { LoadError } from "@/ui/states/load-error";
+import { loadingLabel } from "@/ui/states/messages";
+import { Skeleton } from "@/ui/states/skeleton";
 import { goBack } from "./order-header";
-import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
+import { NEUTRAL_STATUS_LABEL } from "./order-status-label";
+import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";
 
-const LOAD_ERROR = "Could not load this order. Check your connection.";
+const ORDER_SUBJECT = "this order";
 export const UNAVAILABLE = "This order is no longer assigned to you";
 const SKELETON_BLOCKS = [160, 120, 200];
 
@@ -50,40 +55,51 @@ export function Unavailable({
   return <MessageScreen message={UNAVAILABLE} notice={notice} />;
 }
 
-export function LoadError({
+// El estado de una orden que no cargó, con el texto común y la salida "Back".
+// Sin reintento cuando reintentar no arregla nada (lo decide `LoadError`).
+export function OrderLoadError({
+  failure,
   onRetry,
 }: {
+  failure: ApiFailure;
   onRetry: () => void;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.message, { paddingTop: insets.top + spacing.xl }]}>
-      <Text accessibilityLiveRegion="polite" style={styles.messageText}>
-        {LOAD_ERROR}
-      </Text>
-      <FormButton label="Try again" variant="primary" onPress={onRetry} />
+      <LoadError
+        subject={ORDER_SUBJECT}
+        failure={failure}
+        onRetry={onRetry}
+        variant="section"
+      />
       <FormButton label="Back" onPress={goBack} />
     </View>
   );
 }
 
-export function Skeleton(): React.JSX.Element {
+export function OrderSkeleton(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
     <View
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading the order"
       style={[
         styles.screen,
         styles.content,
         { paddingTop: insets.top + spacing.xl },
       ]}
     >
-      {SKELETON_BLOCKS.map((height) => (
-        <View key={height} style={[styles.skeleton, { height }]} />
-      ))}
+      <Skeleton label={loadingLabel(ORDER_SUBJECT)} blocks={SKELETON_BLOCKS} />
     </View>
   );
+}
+
+// El estado que el back mandó no está en el contrato: se dice sin inventar.
+export function UnknownStatus({
+  notice = null,
+}: {
+  notice?: React.ReactNode;
+}): React.JSX.Element {
+  return <MessageScreen message={NEUTRAL_STATUS_LABEL} notice={notice} />;
 }
 
 const styles = StyleSheet.create({
@@ -100,5 +116,4 @@ const styles = StyleSheet.create({
     fontSize: fontSize.title,
     color: colors.text,
   },
-  skeleton: { borderRadius: radius.xl, backgroundColor: colors.border },
 });

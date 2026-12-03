@@ -12,6 +12,7 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { expectScreenChecks } from "./support/screen-states";
 
 const MIN_TARGET = 60;
 const NOTE = "Left at bay 4, two pallets wrapped again.";
@@ -147,7 +148,7 @@ async function mockPodApi(page: Page, mocks: Mocks = {}): Promise<void> {
 
 async function openConfirmStep(
   page: Page,
-  options: { role?: string; mocks?: Mocks } = {},
+  options: { role?: string; mocks?: Mocks; fontScale?: number } = {},
 ): Promise<void> {
   await page.addInitScript(
     ({ key, value }) => localStorage.setItem(key, value),
@@ -175,7 +176,7 @@ async function openConfirmStep(
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
   );
-  await signInAsDriver(page);
+  await signInAsDriver(page, { fontScale: options.fontScale });
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
   await page.getByRole("button", { name: "Complete delivery" }).click();
   await expect(page.getByText("Review & confirm")).toBeVisible();
@@ -486,6 +487,14 @@ for (const vp of viewports) {
         `pod-confirm-notice-unavailable-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
+    });
+
+    test("shows the step at 130% font size", async ({ page }) => {
+      await openConfirmStep(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("Review & confirm")).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-confirm-130-${vp.name}.png`);
+      await expectScreenChecks(page);
     });
   });
 }

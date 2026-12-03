@@ -1,12 +1,18 @@
+import type { ApiFailure } from "@/api/api-failure";
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { applyPendingChanges, type OrderWithPending } from "@/offline/pending";
 import { usePendingActions } from "@/offline/queue-store";
-import { OrderUnavailableError, useOrder } from "@/orders/queries";
+import { viewStateOf } from "@/ui/states/view-state";
+import {
+  OrderUnavailableError,
+  orderViewState,
+  useOrder,
+} from "@/orders/queries";
 
 type PodOrderState =
   | { kind: "loading" }
   | { kind: "unavailable" }
-  | { kind: "error"; retry: () => void }
+  | { kind: "error"; failure: ApiFailure; retry: () => void }
   | { kind: "ready"; order: OrderWithPending; driverId: string };
 
 // La orden con los cambios pendientes de la cola aplicados y el conductor al
@@ -17,18 +23,31 @@ export function usePodOrder(orderId: string): PodOrderState {
   const driverId = account.data?.id;
   const pending = usePendingActions(driverId);
 
-  if (order.isError) {
-    return order.error instanceof OrderUnavailableError
+  const orderState = orderViewState(order);
+  const accountState = viewStateOf(account, () => false);
+
+  if (orderState.status === "error") {
+    return orderState.failure instanceof OrderUnavailableError
       ? { kind: "unavailable" }
-      : { kind: "error", retry: () => void order.refetch() };
+      : {
+          kind: "error",
+          failure: orderState.failure,
+          retry: () => void order.refetch({ cancelRefetch: false }),
+        };
   }
-  if (account.isError) {
-    return { kind: "error", retry: () => void account.refetch() };
+  if (accountState.status === "error") {
+    return {
+      kind: "error",
+      failure: accountState.failure,
+      retry: () => void account.refetch({ cancelRefetch: false }),
+    };
   }
-  if (!order.data || driverId === undefined) return { kind: "loading" };
+  if (orderState.status !== "ready" || driverId === undefined) {
+    return { kind: "loading" };
+  }
   return {
     kind: "ready",
-    order: applyPendingChanges(order.data, pending),
+    order: applyPendingChanges(orderState.data, pending),
     driverId,
   };
 }
