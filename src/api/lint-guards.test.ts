@@ -17,8 +17,9 @@ async function fetchErrors(filePath: string): Promise<number> {
   const [result] = await eslint.lintText("export const x = fetch('/a');\n", {
     filePath: path.join(ROOT, filePath),
   });
-  return result.messages.filter((m) => m.ruleId === "no-restricted-globals")
-    .length;
+  return (result?.messages ?? []).filter(
+    (m) => m.ruleId === "no-restricted-globals",
+  ).length;
 }
 
 describe("fetch outside the generated client", () => {

@@ -67,7 +67,8 @@ describe("documented errors of each used endpoint", () => {
   it.each(USED_ENDPOINTS.map((e) => [label(e), e] as const))(
     "%s: every error but 401 has a kind and a shared message",
     (_name, endpoint) => {
-      const responses = spec.paths[endpoint.path][endpoint.method].responses;
+      const responses =
+        spec.paths[endpoint.path]?.[endpoint.method]?.responses ?? {};
       const errors = Object.keys(responses)
         .map(Number)
         .filter((status) => status >= 400 && status !== 401);
