@@ -37,7 +37,11 @@ export function TypePicker({
             accessibilityLabel={DOC_TYPE_NAMES[docType]}
             aria-checked={isSelected}
             onPress={() => onSelect(docType)}
-            style={[styles.option, isSelected && styles.selected]}
+            style={({ pressed }) => [
+              styles.option,
+              isSelected && styles.selected,
+              pressed && styles.pressed,
+            ]}
           >
             <View style={[styles.radio, isSelected && styles.radioSelected]}>
               {isSelected ? <View style={styles.radioDot} /> : null}
@@ -62,6 +66,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  pressed: { backgroundColor: colors.border },
   selected: {
     borderColor: semantic.info.accent,
     backgroundColor: semantic.info.background,

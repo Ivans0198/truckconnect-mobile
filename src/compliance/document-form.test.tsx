@@ -10,6 +10,7 @@ import {
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 import { fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
+import { failureReason } from "@/ui/states/messages";
 
 import { DocumentForm } from "./document-form";
 import { chooseFile, takePhoto } from "@/uploads/pick-file";
@@ -146,6 +147,25 @@ describe("DocumentForm: choosing the type", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Change type" }));
     expect(screen.getAllByRole("radio")).toHaveLength(5);
+  });
+});
+
+describe("DocumentForm: the type picker", () => {
+  it("shows a pressed state on the option the driver is touching", async () => {
+    await renderWithQuery(<DocumentForm />);
+    const option = screen.getByRole("radio", { name: "Public Liability" });
+    const before = StyleSheet.flatten(option.props.style);
+
+    await fireEvent(option, "responderGrant", {
+      persist: () => undefined,
+      nativeEvent: { timestamp: 1 },
+      touchHistory: { indexOfSingleActiveTouch: 0, touchBank: [] },
+    });
+
+    const after = StyleSheet.flatten(
+      screen.getByRole("radio", { name: "Public Liability" }).props.style,
+    );
+    expect(after).not.toEqual(before);
   });
 });
 
@@ -422,7 +442,7 @@ describe("DocumentForm: failures", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
   });
 
-  it("asks to try again shortly on a 429 and keeps what was typed", async () => {
+  it("asks to wait on a 429 with the shared text and keeps what was loaded", async () => {
     server.use(
       http.post(
         apiUrl("/compliance/documents/upload-url"),
@@ -435,9 +455,10 @@ describe("DocumentForm: failures", () => {
     await submit();
 
     expect(
-      await screen.findByText("Too many requests. Try again shortly."),
+      await screen.findByText(failureReason("rate-limited")),
     ).toBeOnTheScreen();
     expect(screen.getByText("policy.pdf")).toBeOnTheScreen();
+    expect(screen.getByText("17 Jun 2026")).toBeOnTheScreen();
   });
 
   it("shows the message of the back on a 400", async () => {

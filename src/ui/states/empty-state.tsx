@@ -17,6 +17,8 @@ type EmptyStateProps = {
   testID?: string;
   // Sin frase, solo la acción: la pantalla ya lo dijo en otro lugar.
   message?: string;
+  // Una frase más bajo el mensaje, para decir qué hacer a continuación.
+  description?: string;
   action?: {
     label: string;
     onPress: () => void;
@@ -28,6 +30,7 @@ type EmptyStateProps = {
 
 export function EmptyState({
   message,
+  description,
   action,
   flush = false,
   testID,
@@ -36,6 +39,9 @@ export function EmptyState({
     <View testID={testID} style={[styles.box, flush && styles.flush]}>
       {message === undefined ? null : (
         <Text style={styles.message}>{message}</Text>
+      )}
+      {description === undefined ? null : (
+        <Text style={styles.description}>{description}</Text>
       )}
       {action === undefined ? null : (
         <Pressable
@@ -74,6 +80,12 @@ const styles = StyleSheet.create({
   flush: { padding: 0 },
   message: {
     fontFamily: fontFamily.medium,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+  description: {
+    fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
     color: colors.textMuted,
     textAlign: "center",
