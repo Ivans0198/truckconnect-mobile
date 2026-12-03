@@ -102,6 +102,32 @@ piezas que la auditoría de E7 debe respetar:
   el estado de loading, empty y error de la lista y del detalle lo revisa E7
   contra `design-system.md`.
 
+**Traspaso de E7 a la distribución.** E7 (`specs/148-endurecimiento/`) cierra
+las cinco zonas y deja tres cosas para quien arme el build de producción:
+
+- **Verificado solo en web.** Estados loading, empty y error de cada pantalla,
+  targets de 60 px, texto de 16 pt y letra a 130%, axe y capturas en los dos
+  viewports (360×800 y 390×844) corren en jest y en Playwright sobre Expo web,
+  que es una aproximación de Android, no Android. La prueba lenta de
+  `tests/pod-confirm.spec.ts` no mostró esperas reales: sola y con la suite
+  completa tarda entre 5 y 8 s, y nunca reprodujo los 18 a 26 s que motivaron
+  FR-024. El único tiempo real de la cola es el reintento con espera creciente
+  (`QUEUE_RETRY_BASE_MS`, 5 s), que la prueba no espera porque dispara el
+  drenado con el evento `online`.
+- **Pasada manual que falta en el dev build** (la hace una persona con
+  `pnpm android`; ningún job la corre): letra de Android al máximo en Home, una
+  orden, Fatigue, Docs, Profile y Report incident, sin texto cortado ni por
+  encima de 130%; TalkBack en Home y una orden, con cada control nombrado y el
+  skeleton anunciado como carga; modo avión en Docs y Notifications, con el
+  mensaje de sin señal y la carga sola al volver la red. Se suma lo que la
+  sección de verificación en dispositivo de arriba ya pedía: GPS en background
+  manejando de verdad, cola offline de punta a punta y consumo de batería.
+- **Huecos del contrato que siguen abiertos**: 2 (token de push), 5 (hora del
+  evento en fatiga), 6 (hora del evento en estado de orden y POD), 7 (`eta`
+  nulo sin tipar) y 8 (`type` y `metadata` de notificaciones sin forma). Los
+  huecos 1, 3 y 4 quedaron resueltos en las specs de E2, E5 y E6. E7 no
+  resuelve ninguno: la auditoría los anota en `docs/api-audit.md`.
+
 Fuera de las épicas, porque no hay código que un worker escriba:
 
 - **Verificación en dispositivo** (después de E3): GPS en background
