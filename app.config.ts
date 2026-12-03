@@ -1,0 +1,78 @@
+import type { ExpoConfig } from "expo/config";
+
+type Env = Record<string, string | undefined>;
+
+const PRODUCTION_PACKAGE = "au.com.truckconnect.driver";
+
+const baseConfig: ExpoConfig = {
+  name: "TruckConnect Driver",
+  slug: "truckconnect-driver",
+  scheme: "truckconnect",
+  version: "0.1.0",
+  orientation: "portrait",
+  userInterfaceStyle: "light",
+  android: { package: PRODUCTION_PACKAGE },
+  ios: { bundleIdentifier: PRODUCTION_PACKAGE },
+  web: { output: "single" },
+  plugins: [
+    "expo-router",
+    "expo-font",
+    "expo-status-bar",
+    "expo-secure-store",
+    "expo-splash-screen",
+    "@react-native-community/datetimepicker",
+    [
+      "expo-camera",
+      {
+        cameraPermission:
+          "TruckConnect uses the camera to photograph deliveries and your compliance documents.",
+        recordAudioAndroid: false,
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        cameraPermission:
+          "TruckConnect uses the camera to photograph deliveries and your compliance documents.",
+      },
+    ],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "TruckConnect shares your location with dispatch while you're on an order.",
+        locationAlwaysAndWhenInUsePermission:
+          "TruckConnect keeps sharing your location while you drive an order, even with the app in the background.",
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+  ],
+  experiments: { typedRoutes: true },
+};
+
+// Pura y con el env como argumento para poder probarla. Una variante
+// desconocida o los datos de prueba bajo el paquete de producción lanzan:
+// caer en producción en silencio sería peor que no armar el build.
+export function resolveAppConfig(env: Env): ExpoConfig {
+  const variant = env.APP_VARIANT?.trim() || undefined;
+  if (variant !== undefined && variant !== "demo") {
+    throw new Error(
+      `APP_VARIANT="${variant}" is not a known variant. Use "demo" or leave it unset.`,
+    );
+  }
+  if (env.EXPO_PUBLIC_DEMO === "1" && variant !== "demo") {
+    throw new Error(
+      "EXPO_PUBLIC_DEMO=1 needs APP_VARIANT=demo: a build with test data cannot use the production package.",
+    );
+  }
+  if (variant !== "demo") return baseConfig;
+  return {
+    ...baseConfig,
+    name: "TruckConnect DEMO",
+    scheme: "truckconnect-demo",
+    android: { ...baseConfig.android, package: `${PRODUCTION_PACKAGE}.demo` },
+  };
+}
+
+export default (): ExpoConfig => resolveAppConfig(process.env);
