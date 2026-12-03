@@ -77,4 +77,27 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // Todo pedido al back pasa por el cliente generado (src/api/client.ts).
+    // Las excepciones están nombradas en docs/api-audit.md.
+    files: ["**/*.ts", "**/*.tsx"],
+    ignores: [
+      "src/api/client.ts",
+      "src/uploads/presigned-upload.ts",
+      "src/uploads/pick-file.web.ts",
+      "src/uploads/read-file.web.ts",
+      "src/pod/pod-files.web.ts",
+      "src/incidents/incident-files.web.ts",
+    ],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "fetch",
+          message:
+            "Pide al back con el cliente generado (@/api/client). Las únicas excepciones están en docs/api-audit.md.",
+        },
+      ],
+    },
+  },
 ]);
