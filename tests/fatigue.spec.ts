@@ -392,7 +392,7 @@ for (const vp of viewports) {
       await expect(next).toBeVisible();
       const nextBox = await next.boundingBox();
       const remainingBox = await remaining.boundingBox();
-      // At 12 px (the design-system floor) it may wrap to two lines on a
+      // At 12 px (the design-system floor, as the PR review asked) it may wrap to two lines on a
       // 360 px screen; it must never shrink or run past that.
       expect(nextBox?.height).toBeLessThanOrEqual(
         (remainingBox?.height ?? 0) * 2 + 1,
