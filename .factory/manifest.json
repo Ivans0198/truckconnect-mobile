@@ -1,14 +1,14 @@
 {
-  "version": "0.5.36",
+  "version": "0.5.37",
   "files": {
     ".factory/rules/fabrica.md": "c3ddc66e4b82ddceebc30b9f02adce51bb90e1e5",
     ".factory/rules/stacks/node-ts.md": "bf548c5bd5ab15aa8b9d57f04971d638547f0589",
-    ".github/workflows/checks.yml": "284a0fcb96c60fe14879e5313a1ef10a351bed80",
-    ".github/workflows/claude-backlog.yml": "b502b1b5cd42dac6f6bb31a3e5adecca73bc61ef",
-    ".github/workflows/claude-mentions.yml": "d0efe59de6f8d976e5ba100b4417cc160e5daf4b",
-    ".github/workflows/labels-cleanup.yml": "47559a372ef52a1c680b63960d47f4c9702e90ee",
-    ".github/workflows/pr-conflicts.yml": "1f48763c581308c3d149f3c9b55a240d7f6ec178",
-    ".github/workflows/visual-baselines.yml": "4e202e17ed844c934f78f0a272bef1c3c714a56f",
-    ".github/workflows/android-e2e.yml": "c438977f2faf670247813c86c4f0834752a52e0f"
+    ".github/workflows/checks.yml": "662129c8f0e9d188f0e6c12f175a9a487a460c41",
+    ".github/workflows/claude-backlog.yml": "d37f4164f90b2ddd7c9f841e8f5c8939189dfe0b",
+    ".github/workflows/claude-mentions.yml": "0b7e55457bc3aa7eabce2e3058072ddc25012162",
+    ".github/workflows/labels-cleanup.yml": "b4ed7ae55f8c9b51d1702ff7419cc0fdbfd51f4e",
+    ".github/workflows/pr-conflicts.yml": "21dbae04f4302797e12e677837a233cd156b995a",
+    ".github/workflows/visual-baselines.yml": "d87c0f0665f8c7aa518b118565f940af080f351e",
+    ".github/workflows/android-e2e.yml": "212c6df594408d9c44ca3a30d72e85ddf5d81545"
   }
 }
