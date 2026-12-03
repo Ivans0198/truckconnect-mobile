@@ -2,8 +2,8 @@
 
 Cómo se arma, se instala y se actualiza TruckConnect Driver en un teléfono
 Android. La app se entrega con builds de EAS (la nube de Expo) que se
-instalan desde un link, sin Play Store. iOS queda fuera por ahora: necesita
-una cuenta de Apple.
+instalan desde un link, sin Play Store. iOS también hace falta, pero queda
+para después: ver la última sección.
 
 ## El proyecto en Expo
 
@@ -132,3 +132,9 @@ Hace falta, después de publicar la API (fase 9):
 - Cómo volver a la versión anterior si una sale mal, y a quién llama un
   conductor si algo falla.
 - La pasada en el teléfono, repetida con el build de producción.
+- iPhone: los conductores también lo necesitan (decidido el 2026-12-04).
+  Falta la cuenta de Apple Developer, el identificador `.demo` también en
+  iOS, la ubicación en segundo plano de iOS (`isIosBackgroundLocationEnabled`)
+  y un perfil iOS en `eas.json`. Para probar, ad hoc con `eas device:create`;
+  para los conductores, TestFlight con link público. La CI no prueba nada en
+  iOS: la pasada en un iPhone real es obligatoria.
