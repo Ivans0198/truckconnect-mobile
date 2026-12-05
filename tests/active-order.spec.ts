@@ -51,7 +51,9 @@ function activeOrder(status: string, overrides: Record<string, unknown> = {}) {
     deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
     totalPallets: 6,
     totalSpaces: 6,
+    maxHeightM: 1.8,
     totalWeightKg: 2400,
+    description: "Packaged groceries, chilled and ambient",
     requiresTailLift: true,
     acceptedAt: "2026-11-26T21:42:00.000Z",
     cancellationReason: null,
@@ -214,6 +216,38 @@ for (const vp of viewports) {
         `active-order-bottom-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
+    });
+
+    test("cargo card below the stop, summary pinned on top", async ({
+      page,
+    }) => {
+      await serveOrder(page, activeOrder("IN_TRANSIT"), true);
+      await openActive(page, "o1");
+
+      await expect(page.getByTestId("cargo-summary")).toContainText(
+        "6 pallets · 2,400 kg · Tail-lift",
+      );
+      await page
+        .getByText("Packaged groceries, chilled and ambient")
+        .scrollIntoViewIfNeeded();
+      await expect(page.getByTestId("cargo-summary")).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-cargo-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("keeps the summary in view after scrolling to the end", async ({
+      page,
+    }) => {
+      await serveOrder(page, activeOrder("IN_TRANSIT"), false);
+      await openActive(page, "o1");
+
+      await page.getByText("Fatigue status").scrollIntoViewIfNeeded();
+
+      await expect(page.getByTestId("cargo-summary")).toBeInViewport();
     });
 
     test("keeps the time window on one line", async ({ page }) => {

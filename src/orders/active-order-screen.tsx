@@ -16,6 +16,8 @@ import { TrackingStrip } from "@/tracking/tracking-strip";
 import { useTrackingState } from "@/tracking/tracking-state";
 
 import { ActiveStopCard } from "./active-stop-card";
+import { CargoSummary } from "./cargo-summary";
+import { CargoCard } from "./order-detail-sections";
 import { useAdvanceOrder } from "./advance-order";
 import { tripStepOf, type TripStep } from "./lifecycle";
 import { NextStepButton } from "./next-step-button";
@@ -197,6 +199,7 @@ function TripScreen({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {isTracking && <TrackingStrip orderNumber={order.orderNumber} />}
       <OrderHeader kicker="Active order" orderNumber={order.orderNumber} />
+      <CargoSummary order={order} />
       <ScrollView
         testID="active-order-scroll"
         contentContainerStyle={[
@@ -226,6 +229,7 @@ function TripScreen({
           }
         />
         <ActiveStopCard order={order} stop={step.stop} />
+        <CargoCard order={order} />
         <ReportIncidentButton orderId={order.id} />
         <TripProgress
           status={order.status}
