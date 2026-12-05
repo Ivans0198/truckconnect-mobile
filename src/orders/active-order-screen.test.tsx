@@ -347,7 +347,8 @@ describe("ActiveOrderScreen: the stop", () => {
     expect(screen.getByText("Note:")).toBeOnTheScreen();
     expect(screen.getByText("12:00–2:00 PM")).toBeOnTheScreen();
     expect(screen.getByText("Rear loading bay.")).toBeOnTheScreen();
-    expect(screen.getByText("Tail-lift required")).toBeOnTheScreen();
+    // Una nota en la parada y otra en la tarjeta Cargo: duplicarla es aceptado.
+    expect(screen.getAllByText("Tail-lift required")).toHaveLength(2);
   });
 
   it("leaves out the tail-lift note when the order does not need it", async () => {
@@ -1046,5 +1047,97 @@ describe("ActiveOrderScreen: the Report incident button", () => {
     expect(mockPush).toHaveBeenCalledWith(
       `/incidents/new?orderId=${inTransitOrder.id}`,
     );
+  });
+});
+
+describe("ActiveOrderScreen: the cargo", () => {
+  const cargoCard = () => screen.getByText("Cargo").parent as never;
+
+  it("shows the summary and the Cargo card on the way to pickup", async () => {
+    await renderActive(enRoutePickupOrder);
+
+    expect(await screen.findByTestId("cargo-summary")).toHaveTextContent(
+      "8 pallets · 3,200 kg · Tail-lift",
+    );
+    const card = within(cargoCard());
+    expect(card.getByText("Pallets")).toBeOnTheScreen();
+    expect(card.getByText("Spaces")).toBeOnTheScreen();
+    expect(card.getByText("3,200 kg")).toBeOnTheScreen();
+    expect(card.getByText("1.8 m")).toBeOnTheScreen();
+    expect(card.getByText("Packaged groceries")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [atPickupOrder],
+    [loadingOrder],
+    [inTransitOrder],
+    [atDeliveryOrder],
+  ])("shows the summary and the Cargo card when %#", async (order) => {
+    await renderActive(order);
+
+    expect(await screen.findByTestId("cargo-summary")).toBeOnTheScreen();
+    expect(screen.getByText("Cargo")).toBeOnTheScreen();
+  });
+
+  it("keeps the summary outside the scroll and the card inside it", async () => {
+    await renderActive(inTransitOrder);
+
+    const scroll = await screen.findByTestId("active-order-scroll");
+    expect(within(scroll).queryByTestId("cargo-summary")).not.toBeOnTheScreen();
+    expect(within(scroll).getByText("Cargo")).toBeOnTheScreen();
+  });
+
+  it("shows Tail-lift required in the card only when it is required", async () => {
+    await renderActive({ ...inTransitOrder, requiresTailLift: true });
+
+    await screen.findByText("Cargo");
+    expect(
+      within(cargoCard()).getByText("Tail-lift required"),
+    ).toBeOnTheScreen();
+  });
+
+  it("leaves Tail-lift required out of the card when it is not required", async () => {
+    await renderActive({ ...inTransitOrder, requiresTailLift: false });
+
+    await screen.findByText("Cargo");
+    expect(
+      within(cargoCard()).queryByText("Tail-lift required"),
+    ).not.toBeOnTheScreen();
+    expect(screen.getByTestId("cargo-summary")).not.toHaveTextContent(
+      "Tail-lift",
+    );
+  });
+
+  it("puts the card after the stop and before Report incident", async () => {
+    await renderActive(inTransitOrder);
+
+    await screen.findByText("Cargo");
+    const text = JSON.stringify(screen.toJSON());
+    const stop = text.indexOf("Drop off at");
+    const cargo = text.indexOf('"Cargo"');
+    const report = text.indexOf("Report incident");
+    expect(stop).toBeGreaterThan(-1);
+    expect(cargo).toBeGreaterThan(stop);
+    expect(report).toBeGreaterThan(cargo);
+  });
+
+  it.each([[deliveredOrder], [cancelledOrder]])(
+    "shows neither the summary nor the card when the order has ended %#",
+    async (order) => {
+      await renderActive(order);
+
+      await screen.findByText(/This order was/);
+      expect(screen.queryByTestId("cargo-summary")).not.toBeOnTheScreen();
+      expect(screen.queryByText("Cargo")).not.toBeOnTheScreen();
+    },
+  );
+
+  it("shows a long description in full", async () => {
+    const description = "Packaged groceries and chilled dairy. "
+      .repeat(3)
+      .trim();
+    await renderActive({ ...inTransitOrder, description });
+
+    expect(await screen.findByText(description)).toBeOnTheScreen();
   });
 });
