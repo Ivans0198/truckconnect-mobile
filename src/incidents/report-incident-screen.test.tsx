@@ -216,6 +216,102 @@ describe("ReportIncidentScreen: the order", () => {
     expect(await screen.findByText(/TC-1002/)).toBeOnTheScreen();
   });
 
+  describe("opened from an order (?orderId=)", () => {
+    it("shows the order as read-only text, not a button", async () => {
+      mockParams = { orderId: secondOrder.id };
+      serveOrders({ today: [todayOrder, secondOrder] });
+      await renderScreen();
+
+      const value = await screen.findByText(/TC-1002/);
+      await fireEvent.press(value);
+
+      expect(
+        screen.queryByRole("button", { name: "Order" }),
+      ).not.toBeOnTheScreen();
+      expect(screen.queryAllByRole("radio")).toHaveLength(0);
+      expect(screen.queryByText("▼")).not.toBeOnTheScreen();
+    });
+
+    it("announces the label and the number without an expanded state", async () => {
+      mockParams = { orderId: secondOrder.id };
+      serveOrders({ today: [todayOrder, secondOrder] });
+      await renderScreen();
+
+      const field = await screen.findByTestId("incident-order");
+
+      expect(field).toHaveAccessibilityValue({ text: "TC-1002" });
+      expect(field.props.accessibilityLabel).toBe("Order");
+      expect(field.props.accessibilityState?.expanded).toBeUndefined();
+    });
+
+    it("shows a lock icon and says the field is read-only", async () => {
+      mockParams = { orderId: secondOrder.id };
+      serveOrders({ today: [todayOrder, secondOrder] });
+      await renderScreen();
+
+      const field = await screen.findByTestId("incident-order");
+
+      expect(
+        screen.getByTestId("incident-order-lock", {
+          includeHiddenElements: true,
+        }),
+      ).toBeOnTheScreen();
+      expect(field.props.accessibilityHint).toBe("Read-only");
+    });
+
+    it("sends the order of the parameter", async () => {
+      mockParams = { orderId: secondOrder.id };
+      serveOrders({ today: [todayOrder, secondOrder] });
+      await renderScreen();
+      await fillValidForm();
+
+      await fireEvent.press(button("Submit report"));
+      await waitFor(() => expect(registered).toHaveLength(1));
+
+      expect(registered[0]).toMatchObject({ orderId: secondOrder.id });
+    });
+
+    it("shows the order of the parameter, not the one in progress", async () => {
+      mockParams = { orderId: secondOrder.id };
+      serveOrders({
+        today: [todayOrder, secondOrder],
+        inProgress: [enRoutePickupOrder],
+      });
+      await renderScreen();
+
+      expect(await screen.findByText(/TC-1002/)).toBeOnTheScreen();
+      expect(screen.queryByText(/TC-1001/)).not.toBeOnTheScreen();
+    });
+
+    it("stays read-only with the fallback text for an unknown order", async () => {
+      mockParams = { orderId: "order-unknown" };
+      serveOrders({ today: [], fail: true });
+      await renderScreen();
+      await fillValidForm();
+
+      expect(await screen.findByText("Selected order")).toBeOnTheScreen();
+      expect(
+        screen.queryByRole("button", { name: "Order" }),
+      ).not.toBeOnTheScreen();
+
+      await fireEvent.press(button("Submit report"));
+      await waitFor(() => expect(registered).toHaveLength(1));
+
+      expect(registered[0]).toMatchObject({ orderId: "order-unknown" });
+    });
+  });
+
+  it("keeps the order a button when reopening a draft", async () => {
+    mockParams = { draft: "none" };
+    await renderScreen();
+
+    await fireEvent.press(button("Order"));
+
+    expect(
+      await screen.findByRole("radio", { name: "No order" }),
+    ).toBeOnTheScreen();
+  });
+
   it("keeps the order of the driver when the list finishes loading later", async () => {
     serveOrders({ today: [todayOrder, secondOrder], inProgress: [] });
     await renderScreen();
