@@ -9,9 +9,11 @@ import {
 } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { Linking, StyleSheet } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { fatigueStatusFixture } from "@/test/fatigue-fixtures";
+import { swipeNextStep } from "@/test/swipe-next-step";
 import { setLocationPermission } from "@/test/native-doubles";
 import {
   acceptedOrder,
@@ -87,10 +89,10 @@ async function renderActive(
 // La pantalla con la cola montada al lado, como la monta el layout de pestañas.
 async function renderScreen(orderId: string): Promise<void> {
   await renderWithQuery(
-    <>
+    <GestureHandlerRootView>
       <QueueDrainHost />
       <ActiveOrderScreen orderId={orderId} />
-    </>,
+    </GestureHandlerRootView>,
   );
 }
 
@@ -165,10 +167,10 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
     serveEta(null);
     await renderScreen(current.id);
 
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
     expect(await nextButton("Start Loading")).toBeOnTheScreen();
     await restButton();
-    await fireEvent.press(await nextButton("Start Loading"));
+    await swipeNextStep(await nextButton("Start Loading"));
     expect(await nextButton("Depart to Delivery")).toBeOnTheScreen();
 
     expect(sent).toEqual(["AT_PICKUP", "LOADING"]);
@@ -177,7 +179,7 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
   it("goes to the proof of delivery from Complete delivery", async () => {
     await renderActive(atDeliveryOrder);
 
-    await fireEvent.press(await nextButton("Complete delivery"));
+    await swipeNextStep(await nextButton("Complete delivery"));
 
     expect(mockPush).toHaveBeenCalledWith(`/orders/${atDeliveryOrder.id}/pod`);
   });
@@ -199,17 +201,17 @@ describe("ActiveOrderScreen: the rest after each step", () => {
   });
 
   it("queues one change when the button is tapped twice 300 ms apart", async () => {
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
     await act(async () => {
       jest.advanceTimersByTime(300);
     });
-    await fireEvent.press(await nextButton("Start Loading"));
+    await swipeNextStep(await nextButton("Start Loading"));
 
     expect(queuedStatuses()).toEqual(["AT_PICKUP"]);
   });
 
   it("shows the button as disabled during the rest, without a misleading label", async () => {
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
 
     const button = await nextButton("Start Loading");
     expect(button).toBeDisabled();
@@ -217,10 +219,10 @@ describe("ActiveOrderScreen: the rest after each step", () => {
   });
 
   it("queues the next change when the tap comes after the rest", async () => {
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
     await restButton();
     expect(await nextButton("Start Loading")).toBeEnabled();
-    await fireEvent.press(await nextButton("Start Loading"));
+    await swipeNextStep(await nextButton("Start Loading"));
 
     expect(queuedStatuses()).toEqual(["AT_PICKUP", "LOADING"]);
   });
@@ -261,7 +263,11 @@ describe("ActiveOrderScreen: the status card ETA", () => {
       }),
     );
     serveOrder(atPickupOrder);
-    await renderWithQuery(<ActiveOrderScreen orderId={atPickupOrder.id} />);
+    await renderWithQuery(
+      <GestureHandlerRootView>
+        <ActiveOrderScreen orderId={atPickupOrder.id} />
+      </GestureHandlerRootView>,
+    );
 
     await screen.findByText("At pickup");
 
@@ -511,14 +517,14 @@ describe("ActiveOrderScreen: without signal", () => {
     await nextButton(/Arrived at Pickup/);
     await goOffline();
 
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
 
     expect(await nextButton("Start Loading")).toBeOnTheScreen();
     expect(screen.getByText("At pickup")).toBeOnTheScreen();
     expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
     expect(screen.getByText("1 change")).toBeOnTheScreen();
     await restButton();
-    await fireEvent.press(await nextButton("Start Loading"));
+    await swipeNextStep(await nextButton("Start Loading"));
     expect(await screen.findByText("2 changes")).toBeOnTheScreen();
   });
 
@@ -528,9 +534,9 @@ describe("ActiveOrderScreen: without signal", () => {
     await renderScreen("order-1");
     await nextButton(/Arrived at Pickup/);
     await goOffline();
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
     await restButton();
-    await fireEvent.press(await nextButton("Start Loading"));
+    await swipeNextStep(await nextButton("Start Loading"));
     expect(sent).toEqual([]);
 
     await goOnline();
@@ -559,7 +565,7 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
 
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
     await waitFor(() => expect(sent).toEqual(["AT_PICKUP"]));
     expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
 
@@ -586,7 +592,7 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
 
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
 
     expect(
       await screen.findByText(/Your last changes were not sent/),
@@ -607,7 +613,7 @@ describe("ActiveOrderScreen: without signal", () => {
     );
     serveEta(null);
     await renderScreen("order-1");
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
     await screen.findByText(/Your last changes were not sent/);
 
     await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
@@ -652,7 +658,7 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
 
-    await fireEvent.press(await nextButton("Start Loading"));
+    await swipeNextStep(await nextButton("Start Loading"));
 
     await waitFor(() =>
       expect(screen.queryAllByText("Pending sync")).toHaveLength(0),
@@ -670,9 +676,9 @@ describe("ActiveOrderScreen: without signal", () => {
     await nextButton("Arrived at Delivery");
     await goOffline();
 
-    await fireEvent.press(await nextButton("Arrived at Delivery"));
+    await swipeNextStep(await nextButton("Arrived at Delivery"));
     await restButton();
-    await fireEvent.press(await nextButton("Complete delivery"));
+    await swipeNextStep(await nextButton("Complete delivery"));
 
     expect(mockPush).toHaveBeenCalledWith(`/orders/${inTransitOrder.id}/pod`);
     expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
@@ -686,7 +692,7 @@ describe("ActiveOrderScreen: without signal", () => {
     // 9:15 AM en Melbourne.
     jest.setSystemTime(new Date("2026-11-26T22:15:00.000Z"));
 
-    await fireEvent.press(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
 
     expect(
       await screen.findByLabelText(
@@ -943,14 +949,19 @@ describe("ActiveOrderScreen: where the queue notice sits", () => {
           insets: { top: 24, left: 0, right: 0, bottom: 0 },
         }}
       >
-        <ActiveOrderScreen orderId={atDeliveryOrder.id} />
+        <GestureHandlerRootView>
+          <ActiveOrderScreen orderId={atDeliveryOrder.id} />
+        </GestureHandlerRootView>
       </SafeAreaProvider>,
     );
     await screen.findByText("Active order");
 
     const root = screen.toJSON();
     expect(Array.isArray(root)).toBe(false);
-    const screenView = root as unknown as {
+    // La raíz es el GestureHandlerRootView que pide el control de Next step;
+    // la pantalla es su único hijo.
+    const gestureRoot = root as unknown as { children: unknown[] };
+    const screenView = gestureRoot.children[0] as unknown as {
       props: { style: unknown };
       children: unknown[];
     };

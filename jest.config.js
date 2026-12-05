@@ -1,6 +1,8 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: "jest-expo",
+  // Reanimated y worklets traen su resolver para correr en jest sin runtime nativo.
+  resolver: "react-native-reanimated/jest/resolver",
   // Sin caché cada worker transforma todo desde cero; con un worker por
   // núcleo y el host cargado, la primera corrida se alarga. Menos workers lo
   // suaviza.
