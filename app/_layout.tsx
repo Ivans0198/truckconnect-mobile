@@ -11,6 +11,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { connectAppFocus } from "@/api/app-focus";
 import { connectNetworkState } from "@/api/network";
@@ -68,31 +69,33 @@ export default function RootLayout(): React.JSX.Element | null {
   if (!isReady) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={isSignedIn}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="documents/new"
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen name="incidents/new" />
-          <Stack.Screen name="incidents/index" />
-          <Stack.Screen name="incidents/[id]" />
-          <Stack.Screen name="notifications" />
-          <Stack.Screen name="orders/[id]/index" />
-          <Stack.Screen
-            name="orders/[id]/reject"
-            options={{ presentation: "modal" }}
-          />
-          <Stack.Screen name="orders/[id]/pod" />
-        </Stack.Protected>
-        <Stack.Protected guard={!isSignedIn}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-      </Stack>
-      <DemoBadge />
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={isSignedIn}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="documents/new"
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen name="incidents/new" />
+            <Stack.Screen name="incidents/index" />
+            <Stack.Screen name="incidents/[id]" />
+            <Stack.Screen name="notifications" />
+            <Stack.Screen name="orders/[id]/index" />
+            <Stack.Screen
+              name="orders/[id]/reject"
+              options={{ presentation: "modal" }}
+            />
+            <Stack.Screen name="orders/[id]/pod" />
+          </Stack.Protected>
+          <Stack.Protected guard={!isSignedIn}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
+        <DemoBadge />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

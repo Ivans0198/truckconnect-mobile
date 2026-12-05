@@ -12,6 +12,7 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { swipeNextStep } from "./support/swipe";
 
 function activeOrder(status: string, overrides: Record<string, unknown> = {}) {
   return {
@@ -107,7 +108,7 @@ async function openActiveAndTapArrived(page: Page): Promise<void> {
   await signInAsDriver(page);
   await page.getByTestId("order-card-o1").click();
   await expect(page.getByText("Active order", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Arrived at Pickup" }).click();
+  await swipeNextStep(page, "Arrived at Pickup");
   // El botón descansa 1,5 s tras el toque: se espera a que vuelva a estar
   // habilitado para que cada captura salga siempre con el mismo estado.
   await expect(
@@ -134,7 +135,7 @@ test.describe("offline queue", () => {
     await page.getByTestId("order-card-o1").click();
     await expect(page.getByText("Active order", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Arrived at Pickup" }).click();
+    await swipeNextStep(page, "Arrived at Pickup");
 
     await expect(
       page.getByRole("button", { name: "Start Loading" }),

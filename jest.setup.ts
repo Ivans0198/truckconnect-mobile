@@ -1,3 +1,4 @@
+import "react-native-gesture-handler/jestSetup";
 import { server } from "@/test/server";
 
 type NodeFetchGlobals = Pick<
@@ -89,3 +90,32 @@ beforeEach(() => {
     drafts: {},
   });
 });
+
+// Reanimated, Gesture Handler y expo-haptics son nativos. Reanimated corre su
+// implementación JS (jest.config.js trae el resolver oficial) y
+// `useReducedMotion` y los `with*` son jest.fn para que cada test lo encienda; el pulgar
+// del deslizador se mueve con los eventos de gesture-handler/jest-utils.
+// Sin runtime de UI en jest: gesture-handler no tiene qué enlazar.
+jest.mock(
+  "react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings",
+  () => ({ installUIRuntimeBindings: jest.fn() }),
+);
+
+jest.mock("react-native-reanimated", () => {
+  const mock = jest.requireActual("react-native-reanimated");
+  return {
+    __esModule: true,
+    ...mock,
+    default: mock.default,
+    useReducedMotion: jest.fn(() => false),
+    withSpring: jest.fn(mock.withSpring),
+    withSequence: jest.fn(mock.withSequence),
+    withTiming: jest.fn(mock.withTiming),
+  };
+});
+jest.mock("expo-haptics", () => ({
+  NotificationFeedbackType: { Success: "success" },
+  ImpactFeedbackStyle: { Medium: "medium" },
+  notificationAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
+}));
