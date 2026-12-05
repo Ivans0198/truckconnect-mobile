@@ -42,7 +42,9 @@ const styles = StyleSheet.create({
   bar: {
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.background,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
   },
   text: {
     fontFamily: fontFamily.semibold,
