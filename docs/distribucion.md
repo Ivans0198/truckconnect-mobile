@@ -43,9 +43,11 @@ estén bien antes de armar un build.
 
 ## El build demo actual
 
-- Versión 0.1.0, build 2 (2026-12-04), desde `main` en `3399c86`.
+- Versión 0.1.0, build 3 (2026-12-05), desde `main` en `11188cc`. Trae el
+  deslizador de Next step, la carga fija en la orden activa y la orden con
+  candado al reportar un incidente.
 - Link de instalación:
-  <https://expo.dev/accounts/truckconnect/projects/truckconnect-driver/builds/98075da2-600b-4094-8f0e-e87739198aa4>
+  <https://expo.dev/accounts/truckconnect/projects/truckconnect-driver/builds/772e5a68-75ab-427a-9228-afbd4c14053a>
 - Usuario de prueba: `driver@truckconnect.test`, contraseña
   `driver-password`. Son datos falsos, que solo existen dentro del demo.
 
