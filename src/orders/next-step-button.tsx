@@ -144,11 +144,14 @@ export function NextStepButton({
         if (past) scheduleOnRN(buzzThreshold);
       }
     },
-    onDeactivate: () => {
+    onDeactivate: (event) => {
       "worklet";
       if (locked.value) return;
+      // Un gesto cancelado por el sistema no es un soltar del conductor.
       const done =
-        travel.value > 0 && thumbX.value >= SWIPE_THRESHOLD * travel.value;
+        !event.canceled &&
+        travel.value > 0 &&
+        thumbX.value >= SWIPE_THRESHOLD * travel.value;
       crossed.value = false;
       if (done) {
         scheduleOnRN(complete);
@@ -206,13 +209,16 @@ export function NextStepButton({
           <Text style={styles.hint}>Swipe to confirm</Text>
         </View>
         <Icon path={ARROW_PATH} color={colors.onPrimary} />
-        {isConfirmed && (
-          <View style={styles.confirmation} pointerEvents="none">
-            <Text accessibilityLiveRegion="polite" style={styles.doneText}>
-              {`Done: ${confirmedLabel}`}
-            </Text>
-          </View>
-        )}
+        {/* Siempre montada y vacía en reposo: TalkBack anuncia el cambio de
+            texto de una región viva, no un nodo que aparece ya escrito. */}
+        <View
+          style={[styles.confirmation, !isConfirmed && styles.hidden]}
+          pointerEvents="none"
+        >
+          <Text accessibilityLiveRegion="polite" style={styles.doneText}>
+            {isConfirmed ? `Done: ${confirmedLabel}` : ""}
+          </Text>
+        </View>
         <Animated.View
           testID={THUMB_TEST_ID}
           style={[styles.thumb, thumbStyle]}
@@ -311,6 +317,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.emerald100,
     paddingRight: THUMB_SIZE + 2 * TRACK_PADDING,
   },
+  hidden: { opacity: 0 },
   doneText: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,

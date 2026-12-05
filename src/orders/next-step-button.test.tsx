@@ -109,6 +109,22 @@ describe("swipe below threshold", () => {
   });
 });
 
+describe("cancelled gesture", () => {
+  it("does not advance when the system cancels the drag past the threshold", async () => {
+    const { onPress } = await renderButton();
+    const pan = createGestureController(GESTURE_ID);
+
+    await act(async () => {
+      pan.begin();
+      pan.activate();
+      pan.update({ translationX: TRAVEL });
+      pan.cancel();
+    });
+
+    expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
 describe("swipe past threshold", () => {
   it.each([[SWIPE_THRESHOLD], [1]])(
     "advances once at %s of the travel",
