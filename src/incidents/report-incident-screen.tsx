@@ -222,6 +222,7 @@ export function ReportIncidentScreen(): React.JSX.Element {
             knownOrders={inProgress.data ?? []}
             selectedId={form.orderId}
             onSelect={state.setOrderId}
+            isLocked={orderIdParam !== undefined}
           />
         </FormSection>
 

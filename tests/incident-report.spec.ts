@@ -297,7 +297,16 @@ for (const vp of viewports) {
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Order", exact: true }),
-      ).toContainText("TC-2026-00342");
+      ).toHaveCount(0);
+      await expect(page.getByTestId("incident-order")).toContainText(
+        "TC-2026-00342",
+      );
+      await expectFullPageScreenshot(
+        page,
+        `incident-order-locked-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectNoAxeViolations(page);
     });
 
     test("the empty form", async ({ page }) => {
