@@ -32,7 +32,7 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
-const ARROW_PATH = "M14 5l7 7m0 0l-7 7m7-7H3";
+export const ARROW_PATH = "M14 5l7 7m0 0l-7 7m7-7H3";
 const CHECK_PATH = "M5 13l4 4L19 7";
 const ARROW_SIZE = 24;
 const ARROW_STROKE = 2.5;
@@ -221,9 +221,6 @@ export function NextStepButton({
           <Text style={styles.kicker}>Next step</Text>
           <Text style={styles.label}>{label}</Text>
           <Text style={styles.hint}>Swipe to confirm</Text>
-        </Animated.View>
-        <Animated.View style={fadeStyle}>
-          <Icon path={ARROW_PATH} color={colors.onPrimary} />
         </Animated.View>
         {/* Siempre montada y vacía en reposo: TalkBack anuncia el cambio de
             texto de una región viva, no un nodo que aparece ya escrito. */}

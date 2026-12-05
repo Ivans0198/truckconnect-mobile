@@ -7,6 +7,7 @@ import * as Reanimated from "react-native-reanimated";
 import { TOUCH_TARGET_MIN } from "@/theme/tokens";
 
 import {
+  ARROW_PATH,
   NEXT_STEP_LOCK_MS,
   NextStepButton,
   SWIPE_THRESHOLD,
@@ -178,6 +179,44 @@ describe("confirmation state", () => {
     expect(screen.getByText("Next step")).toBeOnTheScreen();
     expect(screen.getByText("Arrived at Pickup")).toBeOnTheScreen();
     expect(screen.getByText("Swipe to confirm")).toBeOnTheScreen();
+  });
+
+  it("shows the check in the thumb and no fixed arrow", async () => {
+    await renderButton();
+    await swipe(1);
+
+    expect(screen.getByText("Done: Arrived at Pickup")).toBeOnTheScreen();
+    expect(arrowPaths()).toHaveLength(0);
+  });
+});
+
+type Json = ReturnType<typeof screen.toJSON>;
+type JsonNode = NonNullable<Extract<Json, { type: string }>>;
+
+// Cuenta los trazos de la flecha en el árbol renderizado y dice dentro de qué
+// testIDs están.
+function arrowPaths(): { insideThumb: boolean }[] {
+  const found: { insideThumb: boolean }[] = [];
+  const walk = (node: unknown, insideThumb: boolean): void => {
+    if (Array.isArray(node)) {
+      node.forEach((child) => walk(child, insideThumb));
+      return;
+    }
+    if (typeof node !== "object" || node === null) return;
+    const { props, children } = node as JsonNode;
+    const inThumb = insideThumb || props?.testID === "next-step-thumb";
+    if (props?.d === ARROW_PATH) found.push({ insideThumb: inThumb });
+    walk(children, inThumb);
+  };
+  walk(screen.toJSON(), false);
+  return found;
+}
+
+describe("resting look", () => {
+  it("shows a single arrow, inside the thumb", async () => {
+    await renderButton();
+
+    expect(arrowPaths()).toEqual([{ insideThumb: true }]);
   });
 });
 
