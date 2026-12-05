@@ -244,6 +244,21 @@ describe("ReportIncidentScreen: the order", () => {
       expect(field.props.accessibilityState?.expanded).toBeUndefined();
     });
 
+    it("shows a lock icon and says the field is read-only", async () => {
+      mockParams = { orderId: secondOrder.id };
+      serveOrders({ today: [todayOrder, secondOrder] });
+      await renderScreen();
+
+      const field = await screen.findByTestId("incident-order");
+
+      expect(
+        screen.getByTestId("incident-order-lock", {
+          includeHiddenElements: true,
+        }),
+      ).toBeOnTheScreen();
+      expect(field.props.accessibilityHint).toBe("Read-only");
+    });
+
     it("sends the order of the parameter", async () => {
       mockParams = { orderId: secondOrder.id };
       serveOrders({ today: [todayOrder, secondOrder] });
