@@ -8,6 +8,8 @@ import {
   useTapGesture,
 } from "react-native-gesture-handler";
 import Animated, {
+  Extrapolation,
+  interpolate,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -25,6 +27,7 @@ import {
   fontSize,
   palette,
   radius,
+  semantic,
   spacing,
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
@@ -184,6 +187,17 @@ export function NextStepButton({
     width: thumbX.value > 0 ? thumbX.value + THUMB_SIZE + 2 * TRACK_PADDING : 0,
   }));
 
+  // Los textos se apagan al acercarse el pulgar: ni se cortan bajo él ni se
+  // leen sobre la pista llena (blanco sobre emerald600 no llega a AA).
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      thumbX.value,
+      [0, 0.4 * travel.value],
+      [1, 0],
+      Extrapolation.CLAMP,
+    ),
+  }));
+
   const isConfirmed = confirmedLabel !== null;
 
   return (
@@ -203,12 +217,14 @@ export function NextStepButton({
         style={styles.button}
       >
         <Animated.View style={[styles.fill, fillStyle]} />
-        <View style={styles.texts}>
+        <Animated.View style={[styles.texts, fadeStyle]}>
           <Text style={styles.kicker}>Next step</Text>
           <Text style={styles.label}>{label}</Text>
           <Text style={styles.hint}>Swipe to confirm</Text>
-        </View>
-        <Icon path={ARROW_PATH} color={colors.onPrimary} />
+        </Animated.View>
+        <Animated.View style={fadeStyle}>
+          <Icon path={ARROW_PATH} color={colors.onPrimary} />
+        </Animated.View>
         {/* Siempre montada y vacía en reposo: TalkBack anuncia el cambio de
             texto de una región viva, no un nodo que aparece ya escrito. */}
         <View
@@ -308,17 +324,22 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     color: palette.emerald100,
   },
-  // Estado de confirmación: pista llena. Verde claro con texto verde oscuro
-  // para pasar AA (el blanco sobre emerald600 no llega a 4.5:1).
+  // Estado de confirmación: pista llena en el verde de éxito del sistema, con
+  // texto verde oscuro para pasar AA.
   confirmation: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: palette.emerald100,
+    backgroundColor: semantic.success.background,
+    borderWidth: 1,
+    borderColor: semantic.success.accent,
+    borderRadius: radius.xl,
+    paddingLeft: spacing.lg,
     paddingRight: THUMB_SIZE + 2 * TRACK_PADDING,
   },
   hidden: { opacity: 0 },
   doneText: {
+    textAlign: "center",
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
     color: palette.emerald700,
