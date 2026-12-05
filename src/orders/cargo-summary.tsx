@@ -7,6 +7,7 @@ import { formatPallets, formatWeight } from "./order-card";
 import type { Order } from "./types";
 
 const TAIL_LIFT_LABEL = "Tail-lift";
+const TAIL_LIFT_SPOKEN = "tail-lift required";
 const SEPARATOR = " · ";
 
 type CargoSummaryProps = {
@@ -16,22 +17,23 @@ type CargoSummaryProps = {
 // Lo esencial de la carga, siempre a la vista. Sin `numberOfLines`: con la
 // fuente grande se parte en dos líneas en lugar de cortarse.
 export function CargoSummary({ order }: CargoSummaryProps): React.JSX.Element {
-  const parts = [
-    formatPallets(order.totalPallets),
-    formatWeight(order.totalWeightKg),
-  ];
-  if (order.requiresTailLift) parts.push(TAIL_LIFT_LABEL);
+  const pallets = formatPallets(order.totalPallets);
+  const weight = formatWeight(order.totalWeightKg);
+  const visible = [pallets, weight];
+  const spoken = [pallets, weight];
+  if (order.requiresTailLift) {
+    visible.push(TAIL_LIFT_LABEL);
+    spoken.push(TAIL_LIFT_SPOKEN);
+  }
 
   return (
     <View
       testID="cargo-summary"
       accessible
-      accessibilityLabel={`Cargo: ${parts.join(", ").toLowerCase()}${
-        order.requiresTailLift ? " required" : ""
-      }`}
+      accessibilityLabel={`Cargo: ${spoken.join(", ")}`}
       style={styles.bar}
     >
-      <Text style={styles.text}>{parts.join(SEPARATOR)}</Text>
+      <Text style={styles.text}>{visible.join(SEPARATOR)}</Text>
     </View>
   );
 }
