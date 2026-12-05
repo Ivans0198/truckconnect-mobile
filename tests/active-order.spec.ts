@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import {
   FIXED_NOW,
   driverAccount,
+  expectElementScreenshot,
   expectFullPageScreenshot,
   expectNoAxeViolations,
   fulfillJson,
@@ -20,6 +21,7 @@ import {
   QUERY_RETRIES_MS,
   triple,
 } from "./support/screen-states";
+import { swipeNextStep } from "./support/swipe";
 
 const MIN_TARGET = 60;
 
@@ -267,6 +269,49 @@ for (const vp of viewports) {
       await expectTargetsAtLeast60(page);
     });
 
+    test("next step slider at rest, a tap does not advance", async ({
+      page,
+    }) => {
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await openActive(page, "o1");
+
+      const control = page.getByRole("button", { name: "Arrived at Pickup" });
+      await expect(control).toContainText("Swipe to confirm");
+      await expectElementScreenshot(
+        control,
+        `next-step-slider-rest-${vp.name}.png`,
+      );
+
+      await control.click();
+      await expect(page.getByText(/^Done:/)).toHaveCount(0);
+      await expect(control).toBeVisible();
+    });
+
+    test("next step slider confirmation state", async ({ page }) => {
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await openActive(page, "o1");
+      // El back acepta el cambio: sin esto la cola recibiría la lista de
+      // órdenes como respuesta y rechazaría el paso.
+      await page.route("**/orders/o1/status", (route) =>
+        route.fulfill(fulfillJson(activeOrder("AT_PICKUP"))),
+      );
+      // La confirmación dura NEXT_STEP_LOCK_MS (1500 ms) y no debe irse a
+      // mitad de la captura: ese único timer se alarga, el resto corre igual.
+      await page.evaluate(() => {
+        const original = window.setTimeout;
+        window.setTimeout = ((handler: TimerHandler, ms?: number) =>
+          original(handler, ms === 1500 ? 600_000 : ms)) as typeof setTimeout;
+      });
+      await swipeNextStep(page, "Arrived at Pickup");
+
+      const control = page.getByTestId("next-step-track");
+      await expect(control.getByText("Done: Arrived at Pickup")).toBeVisible();
+      await expectElementScreenshot(
+        control,
+        `next-step-slider-done-${vp.name}.png`,
+      );
+    });
+
     test("at delivery with Complete delivery", async ({ page }) => {
       await serveOrder(page, activeOrder("AT_DELIVERY"), false);
       await openActive(page, "o1");
@@ -281,7 +326,7 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
       await expectTargetsAtLeast60(page);
 
-      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await swipeNextStep(page, "Complete delivery");
       await expect(
         page.getByRole("heading", { name: "Complete Delivery" }),
       ).toBeVisible();

@@ -21,6 +21,7 @@ import {
   QUERY_RETRIES_MS,
   triple,
 } from "./support/screen-states";
+import { swipeNextStep } from "./support/swipe";
 
 const MIN_TARGET = 60;
 
@@ -82,7 +83,7 @@ async function openPhotoStep(page: Page, fontScale?: number): Promise<void> {
   );
   await signInAsDriver(page, { fontScale });
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
-  await page.getByRole("button", { name: "Complete delivery" }).click();
+  await swipeNextStep(page, "Complete delivery");
   await expect(
     page.getByRole("heading", { name: "Complete Delivery" }),
   ).toBeVisible();
@@ -308,7 +309,7 @@ for (const vp of viewports) {
       );
       await signInAsDriver(page);
       await page.getByTestId(`order-card-${atDelivery.id}`).click();
-      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await swipeNextStep(page, "Complete delivery");
 
       await expect(page.getByLabel("Photo, current step")).toBeVisible();
       await expectFullPageScreenshot(page, `pod-long-text-${vp.name}.png`);

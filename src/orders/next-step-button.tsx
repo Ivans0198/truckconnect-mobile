@@ -50,6 +50,8 @@ const BOUNCE_DISTANCE = 18;
 const BOUNCE_MS = 140;
 
 export const THUMB_GESTURE_ID = "next-step-thumb";
+// El id con que Maestro encuentra el pulgar para deslizarlo.
+export const THUMB_TEST_ID = "next-step-thumb";
 export const TAP_GESTURE_ID = "next-step-tap";
 
 // Recorrido útil del pulgar para una pista del ancho dado.
@@ -175,7 +177,8 @@ export function NextStepButton({
     transform: [{ translateX: thumbX.value }],
   }));
   const fillStyle = useAnimatedStyle(() => ({
-    width: thumbX.value + THUMB_SIZE + 2 * TRACK_PADDING,
+    // En reposo no hay pista llena: el control se ve como el mockup.
+    width: thumbX.value > 0 ? thumbX.value + THUMB_SIZE + 2 * TRACK_PADDING : 0,
   }));
 
   const isConfirmed = confirmedLabel !== null;
@@ -210,7 +213,10 @@ export function NextStepButton({
             </Text>
           </View>
         )}
-        <Animated.View style={[styles.thumb, thumbStyle]}>
+        <Animated.View
+          testID={THUMB_TEST_ID}
+          style={[styles.thumb, thumbStyle]}
+        >
           {isConfirmed ? (
             <Icon path={CHECK_PATH} color={palette.emerald700} />
           ) : (

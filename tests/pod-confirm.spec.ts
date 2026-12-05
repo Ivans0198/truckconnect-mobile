@@ -13,6 +13,7 @@ import {
   viewports,
 } from "./support/app";
 import { expectScreenChecks } from "./support/screen-states";
+import { swipeNextStep } from "./support/swipe";
 
 const MIN_TARGET = 60;
 const NOTE = "Left at bay 4, two pallets wrapped again.";
@@ -178,7 +179,7 @@ async function openConfirmStep(
   );
   await signInAsDriver(page, { fontScale: options.fontScale });
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
-  await page.getByRole("button", { name: "Complete delivery" }).click();
+  await swipeNextStep(page, "Complete delivery");
   await expect(page.getByText("Review & confirm")).toBeVisible();
 }
 
@@ -428,7 +429,7 @@ for (const vp of viewports) {
       );
       await expectNoAxeViolations(page);
 
-      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await swipeNextStep(page, "Complete delivery");
       await expect(page.getByText("Review & confirm")).toBeVisible();
       await expect(page.getByLabel("Photo, done")).toBeVisible();
       await expect(page.getByLabel("Signature, done")).toBeVisible();

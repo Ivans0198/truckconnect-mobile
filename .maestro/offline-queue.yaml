@@ -69,7 +69,15 @@ env:
     visible: "Arrived at Pickup"
     timeout: 30000
 - setAirplaneMode: enabled
-- tapOn: "Arrived at Pickup"
+# Desliza el pulgar de "Arrived at Pickup": un toque suelto no avanza.
+- extendedWaitUntil:
+    notVisible: "Done: .*"
+    timeout: 15000
+- swipe:
+    from:
+      id: "next-step-thumb"
+    direction: RIGHT
+    duration: 600
 # El paso avanza sin red y la pantalla lo marca como pendiente.
 - extendedWaitUntil:
     visible: "Pending sync"

@@ -14,6 +14,7 @@ import {
   viewports,
 } from "./support/app";
 import { expectScreenChecks } from "./support/screen-states";
+import { swipeNextStep } from "./support/swipe";
 
 const MIN_TARGET = 60;
 
@@ -113,7 +114,7 @@ async function openSignatureStep(
   );
   await signInAsDriver(page, { fontScale });
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
-  await page.getByRole("button", { name: "Complete delivery" }).click();
+  await swipeNextStep(page, "Complete delivery");
   await expect(page.getByText("Customer signature")).toBeVisible();
 }
 
@@ -202,7 +203,7 @@ for (const vp of viewports) {
     }) => {
       await openSignatureStep(page);
 
-      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await swipeNextStep(page, "Complete delivery");
 
       await expect(page.getByText("Ask the receiver to sign")).toBeVisible();
       await expect(
@@ -217,7 +218,7 @@ for (const vp of viewports) {
     }) => {
       await openSignatureStep(page);
 
-      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await swipeNextStep(page, "Complete delivery");
       await scrollToBottom(page, page.getByLabel("Role or title (optional)"));
 
       await expect(
@@ -268,7 +269,7 @@ for (const vp of viewports) {
 
       await signWithMouse(page);
       await page.getByLabel("Receiver's name").fill("Sarah Mitchell");
-      await page.getByRole("button", { name: "Complete delivery" }).click();
+      await swipeNextStep(page, "Complete delivery");
 
       await expect(page.getByLabel("Confirm, current step")).toBeVisible();
     });

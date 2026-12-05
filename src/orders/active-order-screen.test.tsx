@@ -176,6 +176,29 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
     expect(sent).toEqual(["AT_PICKUP", "LOADING"]);
   });
 
+  it("keeps the Done confirmation on screen while the order advances", async () => {
+    let current: Order = enRoutePickupOrder;
+    server.use(
+      http.get(apiUrl("/orders/:id"), () => HttpResponse.json(current)),
+      http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
+        const body = (await request.json()) as { status: Order["status"] };
+        current = { ...current, status: body.status };
+        return HttpResponse.json(current);
+      }),
+    );
+    serveEta(null);
+    await renderScreen(current.id);
+
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await act(async () => {
+      jest.advanceTimersByTime(NEXT_STEP_LOCK_MS / 2);
+    });
+
+    expect(screen.getByText("Done: Arrived at Pickup")).toBeOnTheScreen();
+    await restButton();
+    expect(screen.queryByText(/^Done:/)).toBeNull();
+  });
+
   it("goes to the proof of delivery from Complete delivery", async () => {
     await renderActive(atDeliveryOrder);
 
