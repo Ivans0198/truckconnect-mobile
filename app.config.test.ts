@@ -24,6 +24,11 @@ describe("app.config", () => {
     expect(demo.scheme).toBe("truckconnect-demo");
   });
 
+  it("gives the demo variant its own iOS bundle identifier", () => {
+    const demo = resolveAppConfig({ APP_VARIANT: "demo" });
+    expect(demo.ios?.bundleIdentifier).toBe("au.com.truckconnect.driver.demo");
+  });
+
   it("changes nothing else in the demo variant", () => {
     const demo = resolveAppConfig({ APP_VARIANT: "demo" });
     expect({
@@ -31,9 +36,44 @@ describe("app.config", () => {
       name: production.name,
       scheme: production.scheme,
       android: production.android,
+      ios: production.ios,
     }).toEqual(production);
-    expect(demo.ios?.bundleIdentifier).toBe("au.com.truckconnect.driver");
     expect(demo.plugins).toEqual(production.plugins);
+  });
+
+  it("declares no non-exempt encryption in any variant", () => {
+    const demo = resolveAppConfig({ APP_VARIANT: "demo" });
+    expect(production.ios?.config?.usesNonExemptEncryption).toBe(false);
+    expect(demo.ios?.config?.usesNonExemptEncryption).toBe(false);
+  });
+
+  describe("plugin options", () => {
+    const optionsOf = (name: string): Record<string, unknown> => {
+      const entry = production.plugins?.find(
+        (plugin) => Array.isArray(plugin) && plugin[0] === name,
+      ) as [string, Record<string, unknown>] | undefined;
+      if (!entry) throw new Error(`plugin ${name} not found`);
+      return entry[1];
+    };
+
+    it("enables background location on iOS and keeps the Android options", () => {
+      expect(optionsOf("expo-location")).toMatchObject({
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+      });
+    });
+
+    it("turns the microphone off in the camera and the image picker", () => {
+      expect(optionsOf("expo-camera").microphonePermission).toBe(false);
+      expect(optionsOf("expo-image-picker").microphonePermission).toBe(false);
+    });
+
+    it("gives the image picker its own photo library text", () => {
+      const text = optionsOf("expo-image-picker").photosPermission;
+      expect(typeof text).toBe("string");
+      expect(text).toMatch(/TruckConnect/);
+    });
   });
 
   it("accepts APP_VARIANT=demo without EXPO_PUBLIC_DEMO", () => {
