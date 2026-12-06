@@ -14,13 +14,19 @@ const baseConfig: ExpoConfig = {
   orientation: "portrait",
   userInterfaceStyle: "light",
   android: { package: PRODUCTION_PACKAGE },
-  ios: { bundleIdentifier: PRODUCTION_PACKAGE },
+  ios: {
+    bundleIdentifier: PRODUCTION_PACKAGE,
+    // TruckConnect solo usa HTTPS del sistema; sin esto TestFlight pregunta por
+    // el cifrado en cada build.
+    config: { usesNonExemptEncryption: false },
+  },
   web: { output: "single" },
   plugins: [
     "expo-router",
     "expo-font",
     "expo-status-bar",
-    "expo-secure-store",
+    // La app no usa biometría: sin texto de Face ID ni la clave por defecto.
+    ["expo-secure-store", { faceIDPermission: false }],
     "expo-splash-screen",
     "@react-native-community/datetimepicker",
     [
@@ -29,6 +35,7 @@ const baseConfig: ExpoConfig = {
         cameraPermission:
           "TruckConnect uses the camera to photograph deliveries and your compliance documents.",
         recordAudioAndroid: false,
+        microphonePermission: false,
       },
     ],
     [
@@ -36,6 +43,11 @@ const baseConfig: ExpoConfig = {
       {
         cameraPermission:
           "TruckConnect uses the camera to photograph deliveries and your compliance documents.",
+        // La app solo usa launchCameraAsync, pero el módulo enlaza la API de
+        // fotos y App Store Connect exige el texto (ITMS-90683).
+        photosPermission:
+          "TruckConnect only uses your photo library if you choose a photo for a delivery or a compliance document.",
+        microphonePermission: false,
       },
     ],
     [
@@ -45,6 +57,12 @@ const baseConfig: ExpoConfig = {
           "TruckConnect shares your location with dispatch while you're on an order.",
         locationAlwaysAndWhenInUsePermission:
           "TruckConnect keeps sharing your location while you drive an order, even with the app in the background.",
+        locationAlwaysPermission:
+          "TruckConnect keeps sharing your location while you drive an order, even with the app in the background.",
+        // La app no lee la actividad de movimiento; sin esto Info.plist trae el
+        // texto por defecto de Expo.
+        motionUsagePermission: false,
+        isIosBackgroundLocationEnabled: true,
         isAndroidBackgroundLocationEnabled: true,
         isAndroidForegroundServiceEnabled: true,
       },
@@ -74,6 +92,7 @@ export function resolveAppConfig(env: Env): ExpoConfig {
     name: "TruckConnect DEMO",
     scheme: "truckconnect-demo",
     android: { ...baseConfig.android, package: `${PRODUCTION_PACKAGE}.demo` },
+    ios: { ...baseConfig.ios, bundleIdentifier: `${PRODUCTION_PACKAGE}.demo` },
   };
 }
 

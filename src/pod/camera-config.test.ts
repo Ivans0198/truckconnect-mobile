@@ -18,6 +18,7 @@ describe("camera permission in app.config.ts", () => {
     expect(optionsOf("expo-camera")).toEqual({
       cameraPermission: CAMERA_TEXT,
       recordAudioAndroid: false,
+      microphonePermission: false,
     });
   });
 

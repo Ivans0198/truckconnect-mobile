@@ -18,6 +18,43 @@ describe("eas.json", () => {
     });
   });
 
+  it("keeps the demo profile exactly as it is", () => {
+    expect(build.demo).toEqual({
+      distribution: "internal",
+      autoIncrement: true,
+      android: { buildType: "apk" },
+      env: { EXPO_PUBLIC_DEMO: "1", APP_VARIANT: "demo" },
+    });
+  });
+
+  it("has a demo-testflight profile that extends demo for the store", () => {
+    expect(build["demo-testflight"]).toEqual({
+      extends: "demo",
+      distribution: "store",
+    });
+  });
+
+  it("keeps the development and production profiles unchanged", () => {
+    expect(build.development).toEqual({
+      developmentClient: true,
+      distribution: "internal",
+      android: { buildType: "apk" },
+    });
+    expect(build.production).toEqual({
+      distribution: "internal",
+      autoIncrement: true,
+      android: { buildType: "apk" },
+    });
+  });
+
+  it("has an iOS submit profile for demo-testflight without an ascAppId", () => {
+    const submit = (easJson as { submit?: Record<string, { ios?: object }> })
+      .submit;
+    const ios = submit?.["demo-testflight"]?.ios;
+    expect(ios).toBeDefined();
+    expect(ios).not.toHaveProperty("ascAppId");
+  });
+
   it("has a production profile without demo variables", () => {
     const production = build.production as {
       env?: Record<string, string>;

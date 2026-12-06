@@ -34,6 +34,15 @@
         "EXPO_PUBLIC_DEMO": "1",
         "APP_VARIANT": "demo"
       }
+    },
+    "demo-testflight": {
+      "extends": "demo",
+      "distribution": "store"
+    }
+  },
+  "submit": {
+    "demo-testflight": {
+      "ios": {}
     }
   }
 }
