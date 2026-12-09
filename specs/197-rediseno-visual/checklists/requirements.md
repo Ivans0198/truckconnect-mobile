@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Quedan tres dudas abiertas en `spec.md`: el destino de "See all" y "N more orders" en Home, la edición del perfil, y dónde quedan Preferences, "My incidents" y la versión en Profile.
+- Quedan dos dudas abiertas en `spec.md`: la edición del perfil, y dónde quedan Preferences, "My incidents" y la versión en Profile.
 - La spec nombra valores de color, `design-system.md` y `docs/mockups/`: son el objeto del rediseño, no detalles de implementación.

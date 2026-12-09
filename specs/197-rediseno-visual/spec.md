@@ -21,6 +21,7 @@ Decisiones tomadas antes de escribir la spec, al cruzar el diseño con `docs/ope
 - Q: ¿Qué muestra el chip "HVNL compliant" de Fatigue, si ningún campo dice que el conductor cumple? → A: El estado del semáforo de fatiga que la app ya calcula, con un texto que no promete cumplimiento legal.
 - Q: ¿De qué período es el número "Deliveries" del perfil? → A: Del mes en curso. La etiqueta pasa a decir "This month".
 - Q: ¿Las barras de "This week" en Fatigue usan el resumen semanal que ya da la API (`/fatigue/week-summary`) o se calculan en la app desde los eventos de fatiga? → A: El resumen semanal (`byDay`), como hoy. La decisión anterior de calcularlas desde los eventos partía de una premisa falsa (que ningún endpoint daba horas por día) y queda reemplazada.
+- Q: En Home, ¿qué pasa cuando el conductor toca "See all" o la tarjeta "N more orders"? → A: Los dos despliegan en Home las demás órdenes, cada una con su tarjeta completa. Con la lista abierta, la tarjeta resumen desaparece. No se crea una pantalla de órdenes.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -115,8 +116,10 @@ comprobar cada bloque contra el mockup 10, sin tiempos de manejo.
 4. **Given** una orden sin distancia estimada, **When** se dibuja su tarjeta,
    **Then** la distancia no aparece y el resto de la tarjeta se ve igual.
 5. **Given** más de una orden en el día, **When** se dibuja Home, **Then** las
-   demás aparecen resumidas en una tarjeta ("2 more orders" con sus números)
-   que, al tocarla, [NEEDS CLARIFICATION: ¿qué abre la tarjeta "N more orders" y el enlace "See all", si la app no tiene una lista de órdenes aparte?].
+   demás aparecen resumidas en una tarjeta ("2 more orders" con sus números).
+   **When** el conductor toca esa tarjeta o "See all", **Then** las demás
+   órdenes se despliegan en Home, cada una con su tarjeta completa, y la
+   tarjeta resumen desaparece.
 6. **Given** la cabecera de Home, **When** el conductor toca el botón rojo,
    **Then** se abre el reporte de incidente que ya existe.
 7. **Given** la cabecera de Home, **When** el conductor toca la campana,
@@ -310,6 +313,10 @@ y comprobar cada bloque contra el mockup 14.
 - **FR-013**: La tarjeta de la orden siguiente MUST mostrar su etiqueta de
   estado, su número, su hora, recogida y entrega (suburbio y dirección) y su
   distancia si la tiene. MUST NOT mostrar minutos.
+- **FR-013b**: Con más de una orden, las demás MUST mostrarse resumidas en una
+  tarjeta con su cantidad y sus números. Tocar esa tarjeta o "See all" MUST
+  desplegarlas en Home con su tarjeta completa y ocultar el resumen. MUST NOT
+  abrir otra pantalla.
 - **FR-014**: El aviso de documento por vencer MUST mostrarse como franja
   ámbar con el botón "Renew", con la misma regla que decide hoy qué documento
   se avisa.
