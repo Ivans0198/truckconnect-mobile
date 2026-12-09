@@ -20,7 +20,7 @@ Decisiones tomadas antes de escribir la spec, al cruzar el diseño con `docs/ope
 - Q: ¿Qué hace el botón rojo de la cabecera de Home? → A: Abre el reporte de incidente que ya existe.
 - Q: ¿Qué muestra el chip "HVNL compliant" de Fatigue, si ningún campo dice que el conductor cumple? → A: El estado del semáforo de fatiga que la app ya calcula, con un texto que no promete cumplimiento legal.
 - Q: ¿De qué período es el número "Deliveries" del perfil? → A: Del mes en curso. La etiqueta pasa a decir "This month".
-- Q: ¿De dónde salen las barras de "This week" en Fatigue? → A: La persona pidió calcularlas desde los eventos de fatiga, partiendo de que ningún endpoint daba horas por día. Esa premisa era falsa: `GET /fatigue/week-summary` devuelve `byDay`, y la app ya lo usa. La spec usa ese endpoint. **Pendiente de confirmación por la persona.**
+- Q: ¿Las barras de "This week" en Fatigue usan el resumen semanal que ya da la API (`/fatigue/week-summary`) o se calculan en la app desde los eventos de fatiga? → A: El resumen semanal (`byDay`), como hoy. La decisión anterior de calcularlas desde los eventos partía de una premisa falsa (que ningún endpoint daba horas por día) y queda reemplazada.
 
 ## User Scenarios & Testing _(mandatory)_
 

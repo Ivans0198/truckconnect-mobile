@@ -33,4 +33,3 @@
 
 - Quedan tres dudas abiertas en `spec.md`: el destino de "See all" y "N more orders" en Home, la edición del perfil, y dónde quedan Preferences, "My incidents" y la versión en Profile.
 - La spec nombra valores de color, `design-system.md` y `docs/mockups/`: son el objeto del rediseño, no detalles de implementación.
-- Falta que la persona confirme que las barras de la semana usan el resumen semanal de fatiga y no los eventos.
