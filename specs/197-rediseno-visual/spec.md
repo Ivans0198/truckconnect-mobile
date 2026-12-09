@@ -284,8 +284,8 @@ y comprobar cada bloque contra el mockup 14.
   progreso) y tomar los valores del diseño: advertencia con fondos `#FFF1D6`
   y `#FFF6E3`, texto `#6B4200` y botón `#8A5300`; información con fondo
   `#E9F0FF` y texto `#1E3FA8`; peligro `#B42318`.
-- **FR-003**: Ningún componente MUST usar un color fuera de los tokens, y
-  ningún elemento de la app MUST conservar el azul de acento anterior.
+- **FR-003**: Los componentes MUST NOT usar colores fuera de los tokens, y la
+  app MUST NOT conservar el azul de acento anterior en ningún elemento.
 - **FR-004**: Las tarjetas MUST usar radio 24, la tarjeta principal de cada
   pantalla 28, los chips entre 12 y 16, y los botones forma de píldora.
 - **FR-005**: `design-system.md` MUST describir la paleta, los radios y la
@@ -336,7 +336,7 @@ y comprobar cada bloque contra el mockup 14.
 
 - **FR-016**: El chip de Fatigue MUST mostrar el nivel del semáforo de fatiga
   (menos de 9 h, de 9 a 11 h, más de 11 h) con su color y un texto propio para
-  cada nivel. Ningún texto MUST afirmar cumplimiento de la HVNL ni de otra
+  cada nivel. Los textos MUST NOT afirmar cumplimiento de la HVNL ni de otra
   norma.
 - **FR-017**: Las barras de "This week" MUST mostrar las horas de cada día que
   devuelve el resumen semanal de fatiga, resaltar el día de hoy y mostrar el
@@ -394,8 +394,7 @@ y comprobar cada bloque contra el mockup 14.
 ### Measurable Outcomes
 
 - **SC-001**: Ninguna pantalla de la app muestra el azul de acento anterior:
-  cero apariciones de sus valores fuera de los tokens de estado "en
-  progreso".
+  sus valores no aparecen ni en los tokens ni en las pantallas.
 - **SC-002**: Las cuatro pantallas rediseñadas pasan la revisión visual
   contra su mockup nuevo, sin diferencias fuera de las anotadas junto al
   mockup.
