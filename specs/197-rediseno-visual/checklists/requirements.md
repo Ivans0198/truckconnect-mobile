@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Queda una duda abierta en `spec.md`: y dónde quedan Preferences, "My incidents" y la versión en Profile.
 - La spec nombra valores de color, `design-system.md` y `docs/mockups/`: son el objeto del rediseño, no detalles de implementación.
+- Aclaraciones cerradas el 2026-12-09: no quedan dudas abiertas.

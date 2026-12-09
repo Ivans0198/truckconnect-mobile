@@ -23,6 +23,7 @@ Decisiones tomadas antes de escribir la spec, al cruzar el diseño con `docs/ope
 - Q: ¿Las barras de "This week" en Fatigue usan el resumen semanal que ya da la API (`/fatigue/week-summary`) o se calculan en la app desde los eventos de fatiga? → A: El resumen semanal (`byDay`), como hoy. La decisión anterior de calcularlas desde los eventos partía de una premisa falsa (que ningún endpoint daba horas por día) y queda reemplazada.
 - Q: En Home, ¿qué pasa cuando el conductor toca "See all" o la tarjeta "N more orders"? → A: Los dos despliegan en Home las demás órdenes, cada una con su tarjeta completa. Con la lista abierta, la tarjeta resumen desaparece. No se crea una pantalla de órdenes.
 - Q: En Profile, ¿se construye la edición del perfil (nombre, teléfono y contacto de emergencia) o esos controles no se muestran? → A: No se construye. Se quitan "Edit profile", el chevron del teléfono y el botón "Add". La fila del contacto dice "Not set" en solo lectura. La edición puede ser una épica aparte, con su mockup.
+- Q: En Profile, ¿dónde quedan Preferences, "My incidents" y la versión de la app, si el diseño solo muestra un botón y una fila "Settings"? → A: Siguen en Profile con el estilo nuevo. Se quitan el botón de la cabecera y la fila "Settings". El rediseño no agrega pantallas.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -210,11 +211,13 @@ comprobar las tarjetas contra el mockup 13.
 
 ### User Story 5 - Profile rediseñado (Priority: P5)
 
-El conductor abre Profile y ve su tarjeta (iniciales y nombre)
-con tres números: entregas del mes, rating y antigüedad. Debajo están sus
-datos personales (email, teléfono, contacto de emergencia), su vehículo (marca,
-modelo, año, matrícula, tipo, capacidad, GVM y altura de carga) y la sección
-Account con Settings y Sign out.
+El conductor abre Profile y ve su tarjeta (iniciales y nombre) con tres
+números: entregas del mes, rating y antigüedad. Debajo están sus datos
+personales (email, teléfono, contacto de emergencia), su vehículo (marca,
+modelo, año, matrícula, tipo, capacidad, GVM y altura de carga), sus
+preferencias, la fila "My incidents" y, al final, "Sign out" y la versión de
+la app. Todo con el estilo del diseño, sin el botón ni la fila "Settings" del
+mockup.
 
 **Why this priority**: Es la pantalla que menos se usa durante el día.
 
@@ -234,12 +237,17 @@ y comprobar cada bloque contra el mockup 14.
    lleva chevron.
 4. **Given** un vehículo sin GVM ni altura de carga, **When** se dibuja su
    tarjeta, **Then** esos datos muestran `—` y los demás se ven completos.
-5. **Given** la sección Account, **When** el conductor toca "Sign out",
-   **Then** cierra sesión igual que hoy.
-6. **Given** el perfil actual, que hoy muestra Preferences (avisos push,
-   ubicación en segundo plano, idioma), la fila "My incidents" y la versión de
-   la app, y el diseño no los muestra, **When** el conductor los busca,
-   **Then** [NEEDS CLARIFICATION: ¿dónde quedan Preferences, "My incidents" y la versión de la app, si el diseño solo muestra un botón y una fila "Settings"?].
+5. **Given** Profile, **When** se dibuja, **Then** no muestra el botón de
+   ajustes de la cabecera ni la fila "Settings", y no abre ninguna pantalla
+   nueva.
+6. **Given** las preferencias de hoy (avisos push, ubicación en segundo plano
+   e idioma), **When** el conductor abre Profile, **Then** las encuentra en
+   Profile con el estilo de las tarjetas del diseño, y cambiarlas funciona
+   igual que hoy.
+7. **Given** la fila "My incidents", **When** el conductor la toca, **Then**
+   abre la lista de sus incidentes, igual que hoy.
+8. **Given** el final de Profile, **When** el conductor toca "Sign out",
+   **Then** cierra sesión igual que hoy, y debajo se ve la versión de la app.
 
 ---
 
@@ -286,7 +294,8 @@ y comprobar cada bloque contra el mockup 14.
   13 y 14 en `docs/mockups/`, con una nota junto a cada uno que liste lo que
   la pantalla construida no muestra (los tiempos de manejo en Home) o muestra
   distinto (el chip de Fatigue, la etiqueta "This month", los datos personales
-  de solo lectura, sin "Edit profile").
+  de solo lectura sin "Edit profile", y Profile sin "Settings" pero con
+  Preferences, "My incidents" y la versión).
 - **FR-007**: Las reglas del conductor que maneja MUST seguir valiendo sobre
   el diseño: área táctil de al menos 60 px (el diseño pide 44) y al menos
   16 px para todo texto que el conductor tenga que leer.
@@ -315,56 +324,59 @@ y comprobar cada bloque contra el mockup 14.
 - **FR-013**: La tarjeta de la orden siguiente MUST mostrar su etiqueta de
   estado, su número, su hora, recogida y entrega (suburbio y dirección) y su
   distancia si la tiene. MUST NOT mostrar minutos.
-- **FR-013b**: Con más de una orden, las demás MUST mostrarse resumidas en una
+- **FR-014**: Con más de una orden, las demás MUST mostrarse resumidas en una
   tarjeta con su cantidad y sus números. Tocar esa tarjeta o "See all" MUST
   desplegarlas en Home con su tarjeta completa y ocultar el resumen. MUST NOT
   abrir otra pantalla.
-- **FR-014**: El aviso de documento por vencer MUST mostrarse como franja
+- **FR-015**: El aviso de documento por vencer MUST mostrarse como franja
   ámbar con el botón "Renew", con la misma regla que decide hoy qué documento
   se avisa.
 
 **Fatigue**
 
-- **FR-015**: El chip de Fatigue MUST mostrar el nivel del semáforo de fatiga
+- **FR-016**: El chip de Fatigue MUST mostrar el nivel del semáforo de fatiga
   (menos de 9 h, de 9 a 11 h, más de 11 h) con su color y un texto propio para
   cada nivel. Ningún texto MUST afirmar cumplimiento de la HVNL ni de otra
   norma.
-- **FR-016**: Las barras de "This week" MUST mostrar las horas de cada día que
+- **FR-017**: Las barras de "This week" MUST mostrar las horas de cada día que
   devuelve el resumen semanal de fatiga, resaltar el día de hoy y mostrar el
   total contra el límite de 72 h.
-- **FR-017**: El anillo, los tres datos, los eventos de hoy y el botón
+- **FR-018**: El anillo, los tres datos, los eventos de hoy y el botón
   principal MUST mostrar la misma información y las mismas acciones que hoy.
 
 **Compliance**
 
-- **FR-018**: La pantalla Docs MUST mostrar el título "Compliance", la cantidad
+- **FR-019**: La pantalla Docs MUST mostrar el título "Compliance", la cantidad
   de documentos y, si alguno pide atención, un chip con la cuenta.
-- **FR-019**: Cada tarjeta de documento MUST mostrar su estado con chip y
+- **FR-020**: Cada tarjeta de documento MUST mostrar su estado con chip y
   texto, su vencimiento y, cuando corresponde, su acción, con la misma regla
   de estados que hoy. La tarjeta de un documento por vencer MUST ser ámbar.
-- **FR-020**: "Add document" MUST ser un botón flotante sobre la barra
+- **FR-021**: "Add document" MUST ser un botón flotante sobre la barra
   inferior que no tape contenido al final del scroll.
 
 **Profile**
 
-- **FR-021**: La tarjeta del conductor MUST mostrar sus iniciales, su nombre y
+- **FR-022**: La tarjeta del conductor MUST mostrar sus iniciales, su nombre y
   tres números: entregas del mes en curso con la etiqueta
   "This month", el rating como `—` y la antigüedad.
-- **FR-022**: Los datos personales MUST ser de solo lectura: las filas de
+- **FR-023**: Los datos personales MUST ser de solo lectura: las filas de
   email, teléfono y contacto de emergencia MUST NOT llevar chevron ni botón, y
   la tarjeta del conductor MUST NOT mostrar "Edit profile". Sin contacto de
   emergencia, la fila MUST decir "Not set".
-- **FR-023**: La tarjeta del vehículo MUST mostrar marca, modelo, año,
+- **FR-024**: La tarjeta del vehículo MUST mostrar marca, modelo, año,
   matrícula, tipo, capacidad en pallets, GVM y altura de carga, con `—` para
   los que falten.
-- **FR-024**: La sección Account MUST mostrar "Settings" y "Sign out".
+- **FR-025**: Profile MUST conservar Preferences, la fila "My incidents",
+  "Sign out" y la versión de la app, con el estilo del diseño. MUST NOT
+  mostrar el botón de ajustes de la cabecera ni la fila "Settings" del
+  mockup, y el rediseño MUST NOT agregar pantallas.
 
 **Comportamiento**
 
-- **FR-025**: El rediseño MUST NOT cambiar qué pide la app a la API, ni
+- **FR-026**: El rediseño MUST NOT cambiar qué pide la app a la API, ni
   agregar endpoints, ni cambiar ningún flujo, salvo lo decidido en las
   aclaraciones.
-- **FR-026**: Cada pantalla rediseñada MUST conservar sus estados de carga,
+- **FR-027**: Cada pantalla rediseñada MUST conservar sus estados de carga,
   vacío, error y pendiente de sincronizar, con el estilo nuevo.
 
 ### Key Entities
