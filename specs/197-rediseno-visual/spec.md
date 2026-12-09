@@ -12,417 +12,377 @@
 
 ### Session 2026-12-09
 
-Decisiones tomadas antes de escribir la spec, al cruzar el diseño con `docs/openapi.json`:
-
-- Q: ¿Qué hace Home con el tiempo de manejo estimado ("5h 20m") y los minutos por orden ("25 min"), que la API no da? → A: Se quitan del diseño. Home muestra solo distancias.
-- Q: ¿Qué muestra el total de km si a una orden le falta la distancia estimada? → A: Un guion largo (`—`) en lugar del número.
-- Q: ¿El email del perfil se puede editar? → A: No, la API no lo permite. La fila es de solo lectura y no lleva chevron.
-- Q: ¿Qué hace el botón rojo de la cabecera de Home? → A: Abre el reporte de incidente que ya existe.
-- Q: ¿Qué muestra el chip "HVNL compliant" de Fatigue, si ningún campo dice que el conductor cumple? → A: El estado del semáforo de fatiga que la app ya calcula, con un texto que no promete cumplimiento legal.
-- Q: ¿De qué período es el número "Deliveries" del perfil? → A: Del mes en curso. La etiqueta pasa a decir "This month".
-- Q: ¿Las barras de "This week" en Fatigue usan el resumen semanal que ya da la API (`/fatigue/week-summary`) o se calculan en la app desde los eventos de fatiga? → A: El resumen semanal (`byDay`), como hoy. La decisión anterior de calcularlas desde los eventos partía de una premisa falsa (que ningún endpoint daba horas por día) y queda reemplazada.
-- Q: En Home, ¿qué pasa cuando el conductor toca "See all" o la tarjeta "N more orders"? → A: Los dos despliegan en Home las demás órdenes, cada una con su tarjeta completa. Con la lista abierta, la tarjeta resumen desaparece. No se crea una pantalla de órdenes.
-- Q: En Profile, ¿se construye la edición del perfil (nombre, teléfono y contacto de emergencia) o esos controles no se muestran? → A: No se construye. Se quitan "Edit profile", el chevron del teléfono y el botón "Add". La fila del contacto dice "Not set" en solo lectura. La edición puede ser una épica aparte, con su mockup.
-- Q: En Profile, ¿dónde quedan Preferences, "My incidents" y la versión de la app, si el diseño solo muestra un botón y una fila "Settings"? → A: Siguen en Profile con el estilo nuevo. Se quitan el botón de la cabecera y la fila "Settings". El rediseño no agrega pantallas.
+- Q: ¿El diseño agrega elementos que la app no tiene hoy? → A: No. Corrección del dueño: "Todo es igual, las pantallas que te pasé son un boceto de nuestras pantallas, entonces hay que ponerlas bien bonitas pero no agregarles cosas nuevas que nunca definimos." Cada pantalla conserva exactamente el contenido, los textos y las funciones que tiene hoy en `main`; solo cambia el estilo. Lo que el boceto muestra y la app no tiene no se agrega. Lo que la app tiene y el boceto no muestra se conserva con el estilo nuevo. Esta regla reemplaza a las decisiones anteriores que agregaban o cambiaban contenido: los totales y tiempos de Home, el botón de incidente en la cabecera, "See all" y el despliegue de órdenes, el chip del semáforo en Fatigue, la etiqueta "This month" en Profile y la pantalla de ajustes.
+- Q: ¿De dónde salen las barras de "This week" en Fatigue? → A: Del resumen semanal de fatiga (`/fatigue/week-summary`), como hoy.
+- Q: ¿Prevalecen las reglas del producto sobre la guía del boceto? → A: Sí. Área táctil de al menos 60 px (el boceto pide 44) y al menos 16 px para el texto que el conductor lee.
+- Q: ¿Qué colores toman Sign in y los estados? → A: Sign in pasa a un degradado entre el verde oscuro y el acento. "Válido" usa el tinte y el texto del acento; "en progreso" usa el azul de información del boceto.
 
 ## User Scenarios & Testing _(mandatory)_
 
-El dueño aprobó un diseño nuevo para las cuatro pantallas de las pestañas:
-Home, Fatigue, Compliance (la pestaña Docs) y Profile. Cambia el acento de la
-marca: de azul a verde oscuro, en toda la app. Cambia también la forma, con
-tarjetas más redondeadas, botones en píldora y una barra inferior flotante.
+El dueño aprobó un boceto nuevo para las cuatro pantallas de las pestañas:
+Home, Fatigue, Compliance (la pestaña Docs) y Profile. El boceto dibuja esas
+mismas pantallas con otra cara: el acento pasa de azul a verde oscuro en toda
+la app, las tarjetas son más redondeadas, los botones son píldoras y la barra
+inferior flota.
 
-El rediseño no agrega funciones ni pide datos nuevos a la API. Todo lo que
-muestran las pantallas nuevas ya lo muestra hoy la app, o sale de un endpoint
-que la app ya consume. Lo que el diseño muestra y la API no da quedó decidido
-en las aclaraciones de arriba.
+El boceto es una referencia de estilo, no de contenido. Muestra datos de
+ejemplo y algunos elementos que la app no tiene (tiempos de manejo, "See all",
+"Edit profile", "Settings"). Esos elementos no se construyen. La regla es una
+sola: **cada pantalla conserva lo que muestra y lo que hace hoy en `main`, con
+el estilo del boceto.** No cambia ningún texto, ninguna acción, ningún dato que
+la app pide a la API ni ningún estado de carga, vacío, error o pendiente de
+sincronizar.
 
-La fuente del diseño es `../truckconnect-mobile-ref/rediseno-2026-12-09/`
+La fuente del boceto es `../truckconnect-mobile-ref/rediseno-2026-12-09/`
 (fuera del repo). La spec la trae al repo: sus HTML y PNG reemplazan a
 `docs/mockups/10_driver_home`, `12_driver_fatigue`, `13_driver_compliance` y
-`14_driver_profile`, y desde entonces la fuente es `docs/mockups/`.
+`14_driver_profile`. Junto a cada uno va una nota con la tabla de abajo: qué
+elementos del boceto no se construyen y qué elementos de la app el boceto no
+dibuja. Así la revisión visual compara el estilo y no marca esas diferencias
+como defectos.
 
-Los mockups nuevos muestran datos de ejemplo (Alex, 86 km, 14 km) y, en Home,
-el tiempo de manejo que se decidió quitar. La pantalla construida no lleva
-esos tiempos aunque el mockup los muestre. La diferencia queda anotada junto
-al mockup para que la revisión visual no la marque como defecto.
+### Elementos del boceto contra la app de hoy
+
+Comparación hecha contra `main` el 2026-12-09. "Queda" quiere decir: con su
+contenido, texto y comportamiento de hoy, en el estilo del boceto.
+
+**Home (boceto 10)**
+
+| Elemento del boceto | ¿Existe hoy? | Decisión |
+| --- | --- | --- |
+| Saludo "Good evening, Alex" | No: la cabecera dice "Home" | Se quita; queda "Home" |
+| Fecha | Sí, sobre "Your day" | Queda |
+| Botón rojo de incidente en la cabecera | Sí, como botón "Report incident" bajo los avisos | Queda como hoy, con su texto y en su lugar |
+| Campana con punto de no leídos | Sí | Queda |
+| Franja ámbar del documento por vencer | Sí: aviso de compliance, que al tocarlo abre Docs | Queda con su texto de hoy |
+| Botón "Renew" dentro de la franja | No | Se quita |
+| Tarjeta del día: "Ready to start", "N orders today", primera recogida, "Start Day" | Sí | Queda, como la tarjeta verde |
+| "86 km Total distance" y "5h 20m Est. drive time" | No | Se quitan |
+| Tarjeta de orden: "Next up", número, hora, recogida y entrega con dirección | Sí | Queda |
+| "14 km" y "25 min" en la tarjeta de orden | No: hoy muestra pallets y kg | Se quitan; quedan pallets y kg |
+| "See all" y la tarjeta "2 more orders" | No: hoy se listan todas las órdenes | Se quitan; se ven todas las órdenes, como hoy |
+| Barra inferior con punto en Docs | Sí | Queda, como píldora flotante |
+
+Lo que Home tiene y el boceto no dibuja, y se conserva: el título "Your day",
+los avisos de incidentes, las otras formas de la tarjeta del día (orden
+siguiente, orden en curso, día terminado), el error de "Start Day", el vacío
+con "Refresh" y el estado "pending sync" de las tarjetas.
+
+**Fatigue (boceto 12)**
+
+| Elemento del boceto | ¿Existe hoy? | Decisión |
+| --- | --- | --- |
+| Título "Fatigue" | Sí | Queda |
+| "Standard Hours" y "HVNL compliant" | Sí, como subtítulo "Standard Hours · HVNL compliant" | Queda con su texto de hoy |
+| Anillo con estado, horas y "of 12h shift limit" | Sí, con el color del semáforo | Queda |
+| Datos "Remaining", "Next break", "This week" | Sí ("Next break in") | Quedan con sus textos de hoy |
+| Botón "Start Day" | Sí, junto con "Take Break", "End Break" y "End Day" | Queda |
+| "Today's events" con "No events yet today." | Sí | Queda |
+| "This week" con barras por día y total | Sí | Queda |
+
+Lo que Fatigue tiene y el boceto no dibuja, y se conserva: el rango de fechas
+y "Total worked" de la semana, las marcas "Watch" y "High", la confirmación
+"End your day?" y los mensajes de error de las acciones.
+
+**Compliance (boceto 13)**
+
+| Elemento del boceto | ¿Existe hoy? | Decisión |
+| --- | --- | --- |
+| Título "Compliance" | Sí | Queda |
+| "2 documents" | Sí, como "Your documents · N total" | Queda con su texto de hoy |
+| Chip "1 needs attention" | Sí, como aviso "N documents need attention" | Queda con su texto de hoy |
+| Tarjeta con ícono, nombre, chip "Valid", vencimiento y tiempo restante | Sí | Queda |
+| Tarjeta ámbar con días, "Action needed" y "Upload renewed document" | Sí | Queda |
+| "How alerts work" | Sí | Queda con su texto de hoy |
+| Botón flotante "Add document" | Sí, como botón "+" en la cabecera | Queda como hoy, en su lugar |
+
+Lo que Compliance tiene y el boceto no dibuja, y se conserva: la sección del
+vehículo, los estados "Expired", "Rejected", "Under review" y "Upload again",
+y el vacío "No documents yet" con "Add your first document".
+
+**Profile (boceto 14)**
+
+| Elemento del boceto | ¿Existe hoy? | Decisión |
+| --- | --- | --- |
+| Botón de ajustes en la cabecera | No | Se quita |
+| Avatar con iniciales y nombre | Sí | Queda |
+| "Edit profile" | No | Se quita |
+| "Deliveries", "Rating" y "With us" | Sí | Quedan con sus etiquetas y valores de hoy |
+| Filas de email y teléfono | Sí, sin chevron | Quedan sin chevron |
+| Contacto de emergencia "Not set" | Sí | Queda |
+| Botón "Add" del contacto de emergencia | No | Se quita |
+| Vehículo: marca, modelo, año, matrícula, tipo, capacidad, GVM, altura de carga | Sí | Queda |
+| Fila "Settings" | No | Se quita |
+| "Sign out" | Sí | Queda |
+
+Lo que Profile tiene y el boceto no dibuja, y se conserva: el ABN y la
+licencia en la tarjeta del conductor, la sección "Preferences" con
+"Background location", la sección "Reports" con "My incidents", el vacío "No
+vehicle on file" y la versión de la app.
 
 ### User Story 1 - La app entera con la identidad nueva (Priority: P1)
 
 El conductor abre la app y todo lo que ve usa la paleta nueva: el verde como
-acento, el fondo verdoso claro, el texto casi negro con un tono verde. Lo ve
-también en las pantallas que no se rediseñan: Sign in, el detalle de orden, la
-orden en curso, los tres pasos del POD, el rechazo de una orden,
+acento, el fondo verdoso claro y el texto casi negro con un tono verde. Lo ve
+también en las pantallas que no están en el boceto: Sign in, el detalle de
+orden, la orden en curso, el rechazo de una orden, los pasos del POD,
 Notifications y las pantallas de incidentes. Esas pantallas conservan su
-disposición; solo cambian sus colores. La barra inferior pasa a ser una
-píldora flotante, y la pestaña activa se marca con un fondo tintado.
+disposición y solo cambian sus colores. La barra inferior pasa a ser una
+píldora flotante, con la pestaña activa sobre fondo tintado.
 
-**Why this priority**: Es la base de todas las demás. Sin la paleta nueva en
-los tokens, cada pantalla rediseñada tendría que traer sus propios colores, y
-la app quedaría con dos identidades a la vez.
+**Why this priority**: Es la base de las demás. Sin la paleta en los tokens,
+cada pantalla traería sus propios colores y la app quedaría con dos
+identidades a la vez.
 
-**Independent Test**: Recorrer cada pantalla que no se rediseña y comprobar
-que ningún elemento usa el azul anterior, que el acento es el verde nuevo y
-que la disposición es la misma de antes.
+**Independent Test**: Recorrer cada pantalla que no está en el boceto y
+comprobar que ningún elemento usa el azul anterior, que el acento es el verde
+nuevo y que la disposición y los textos son los de antes.
 
 **Acceptance Scenarios**:
 
 1. **Given** cualquier pantalla de la app, **When** se dibuja, **Then** sus
    acciones principales, enlaces, foco y pestaña activa usan el acento verde, y
    ningún elemento usa el azul de acento anterior.
-2. **Given** la pantalla Sign in, **When** se dibuja, **Then** conserva su
-   disposición actual y su fondo de marca usa los verdes nuevos en lugar del
-   degradado celeste.
-3. **Given** el detalle de orden, la orden en curso, el POD, Notifications o
-   una pantalla de incidentes, **When** se dibuja, **Then** conserva su
-   disposición actual con los colores nuevos.
+2. **Given** Sign in, **When** se dibuja, **Then** conserva su disposición y
+   sus textos, y su fondo usa el degradado verde en lugar del celeste.
+3. **Given** el detalle de orden, la orden en curso, el rechazo, el POD,
+   Notifications o una pantalla de incidentes, **When** se dibuja, **Then**
+   conserva su disposición y sus textos con los colores nuevos.
 4. **Given** una orden en curso, **When** aparece su estado, **Then** se
-   marca con el color de "en progreso" de la paleta nueva (el azul de
-   información del diseño), acompañado de su etiqueta.
+   marca con el azul de información de la paleta nueva, junto a su etiqueta.
 5. **Given** la barra inferior, **When** una pestaña está activa, **Then** se
-   ve como píldora flotante, con la pestaña activa sobre fondo tintado, y cada
-   pestaña conserva su punto de aviso cuando corresponde.
+   ve como píldora flotante con la pestaña activa sobre el tinte, y los puntos
+   de aviso aparecen en los mismos casos que hoy.
 6. **Given** `design-system.md`, **When** se lee después del cambio, **Then**
-   describe la paleta, los radios y las reglas nuevas, y cada valor coincide
-   con los tokens de la app.
+   describe la paleta, los radios y la barra nuevos, y cada valor coincide con
+   los tokens.
 
 ---
 
-### User Story 2 - Home rediseñado (Priority: P2)
+### User Story 2 - Home con el estilo nuevo (Priority: P2)
 
-El conductor abre Home y ve, arriba, la fecha y el saludo con su nombre, y a
-la derecha el botón rojo de incidente y la campana de notificaciones. Si un
-documento vence pronto, debajo aparece una franja ámbar con el aviso y el
-botón "Renew". La tarjeta principal, verde, resume el día: el estado, cuántas
-órdenes hay, la primera recogida, la distancia total y el botón "Start Day".
-Abajo, "Today's orders" muestra la orden siguiente con su recorrido de
-recogida a entrega y su distancia, y una tarjeta que resume las demás.
+El conductor abre Home y ve lo mismo que hoy, con la cara del boceto: la
+cabecera "Home" con la campana, los avisos de compliance y de incidentes, el
+botón "Report incident", la fecha y "Your day", la tarjeta del día (verde,
+como la del boceto) y la lista de todas las órdenes de hoy.
 
-**Why this priority**: Es la pantalla que el conductor abre cada mañana. Es
-la que más cambia en estructura.
+**Why this priority**: Es la pantalla que el conductor abre cada mañana.
 
 **Independent Test**: Con un día de tres órdenes de prueba, abrir Home y
-comprobar cada bloque contra el mockup 10, sin tiempos de manejo.
+comprobar que muestra los mismos textos y acciones que `main`, con el estilo
+del boceto 10 y sin ningún elemento marcado "Se quita" en la tabla.
 
 **Acceptance Scenarios**:
 
-1. **Given** un día con tres órdenes y la distancia estimada en todas, **When**
-   el conductor abre Home, **Then** la tarjeta principal muestra "3 orders
-   today", la hora y el suburbio de la primera recogida, y la suma de las
-   distancias en km. No muestra tiempo de manejo.
-2. **Given** un día en que a alguna orden le falta la distancia estimada,
-   **When** el conductor abre Home, **Then** la distancia total muestra `—`.
-3. **Given** la orden siguiente del día, **When** se dibuja su tarjeta,
-   **Then** muestra "Next up", su número, su hora, el suburbio y la dirección
-   de recogida y de entrega, y su distancia. No muestra minutos.
-4. **Given** una orden sin distancia estimada, **When** se dibuja su tarjeta,
-   **Then** la distancia no aparece y el resto de la tarjeta se ve igual.
-5. **Given** más de una orden en el día, **When** se dibuja Home, **Then** las
-   demás aparecen resumidas en una tarjeta ("2 more orders" con sus números).
-   **When** el conductor toca esa tarjeta o "See all", **Then** las demás
-   órdenes se despliegan en Home, cada una con su tarjeta completa, y la
-   tarjeta resumen desaparece.
-6. **Given** la cabecera de Home, **When** el conductor toca el botón rojo,
-   **Then** se abre el reporte de incidente que ya existe.
-7. **Given** la cabecera de Home, **When** el conductor toca la campana,
-   **Then** se abre Notifications, y la campana lleva el punto cuando hay
-   avisos sin leer.
-8. **Given** un documento que vence en 32 días, **When** el conductor abre
-   Home, **Then** ve la franja ámbar "Public Liability expires in 32 days" con
-   el botón "Renew", que lleva a renovar ese documento.
-9. **Given** una orden ya en curso, o el día terminado, o un día sin órdenes,
-   **When** el conductor abre Home, **Then** ve los mismos casos que hoy
-   (acceso a la orden en curso, día vacío), con el estilo nuevo.
+1. **Given** un día con tres órdenes sin empezar, **When** el conductor abre
+   Home, **Then** la tarjeta del día muestra "Ready to start", "3 orders
+   today", la primera recogida y "Start Day", sobre fondo verde, sin
+   distancias ni tiempos.
+2. **Given** las órdenes del día, **When** se dibuja la lista, **Then** se ven
+   todas, cada una con su etiqueta, número, hora, recogida, entrega, pallets y
+   kg, sin "See all", sin "N more orders" y sin km ni minutos.
+3. **Given** un documento que vence pronto, **When** el conductor abre Home,
+   **Then** ve el aviso con su texto de hoy como franja ámbar, sin botón
+   "Renew", y al tocarlo se abre Docs.
+4. **Given** la cabecera, **When** se dibuja, **Then** dice "Home" (sin
+   saludo) y muestra la campana con su punto de no leídos.
+5. **Given** el botón "Report incident", **When** el conductor lo toca,
+   **Then** abre el reporte de incidente igual que hoy, desde el mismo lugar.
+6. **Given** una orden en curso, el día terminado, un día sin órdenes o un
+   error de carga, **When** el conductor abre Home, **Then** ve los mismos
+   casos y textos que hoy, con el estilo nuevo.
 
 ---
 
-### User Story 3 - Fatigue rediseñado (Priority: P3)
+### User Story 3 - Fatigue con el estilo nuevo (Priority: P3)
 
-El conductor abre Fatigue y ve el anillo de horas del turno con el estado en
-el centro, tres datos debajo (horas que le quedan, próximo break y horas de la
-semana), el botón de la acción que toca ("Start Day", el break o el fin del
-día), los eventos de hoy y las barras de la semana. El chip junto a "Standard
-Hours" muestra su nivel de fatiga en el semáforo, con un texto que describe
-sus horas sin prometer que cumple la ley.
+El conductor abre Fatigue y ve lo mismo que hoy con la cara del boceto: el
+subtítulo "Standard Hours · HVNL compliant", el anillo con el estado y el
+color del semáforo, los tres datos, el botón de la acción que toca, los
+eventos de hoy y las barras de la semana.
 
 **Why this priority**: Es la pantalla de seguridad del conductor. Su lógica
-ya existe; aquí cambia la forma y el chip.
+no cambia.
 
 **Independent Test**: Con estados de fatiga de prueba (fuera de turno, menos
-de 9 h, entre 9 y 11 h, más de 11 h), abrir Fatigue y comprobar el chip, el
-anillo y las barras contra el mockup 12.
+de 9 h, entre 9 y 11 h, más de 11 h), abrir Fatigue y comprobar los mismos
+textos y acciones que `main` con el estilo del boceto 12.
 
 **Acceptance Scenarios**:
 
-1. **Given** un conductor con menos de 9 h trabajadas, **When** abre Fatigue,
-   **Then** el chip es verde y dice un texto de nivel bajo de fatiga, sin la
-   palabra "compliant" ni otra promesa de cumplimiento legal.
-2. **Given** un conductor con entre 9 y 11 h, **When** abre Fatigue, **Then**
-   el chip es ámbar con su texto; **Given** más de 11 h, **Then** el chip es
-   rojo con su texto. Los tres textos son distintos y el color nunca va solo.
-3. **Given** un conductor fuera de turno, **When** abre Fatigue, **Then** el
-   anillo muestra "OFF DUTY", "0h 00m" y "of 12h shift limit", y los datos
-   muestran 12h 00m restantes y "None" como próximo break.
-4. **Given** horas trabajadas en varios días de la semana, **When** el
-   conductor abre Fatigue, **Then** cada barra muestra las horas de su día,
-   el día de hoy va resaltado y el total dice "Xh / 72h".
-5. **Given** un día sin eventos, **When** el conductor abre Fatigue, **Then**
+1. **Given** un conductor fuera de turno, **When** abre Fatigue, **Then** ve
+   el anillo con "Off duty", las horas y el límite de 12 h, los datos
+   "Remaining", "Next break in" y "This week", y "Start Day" como píldora.
+2. **Given** menos de 9 h, de 9 a 11 h o más de 11 h, **When** el conductor
+   abre Fatigue, **Then** el anillo toma el color del semáforo de hoy, con los
+   tonos nuevos.
+3. **Given** horas en varios días, **When** el conductor abre Fatigue,
+   **Then** las barras muestran las horas de cada día que da el resumen
+   semanal, con el total, el rango de fechas y las marcas de hoy.
+4. **Given** un día sin eventos, **When** el conductor abre Fatigue, **Then**
    "Today's events" dice "No events yet today."
-6. **Given** cada estado del turno, **When** el conductor abre Fatigue,
-   **Then** el botón principal es el mismo que hoy para ese estado, con la
-   forma de píldora del diseño.
+5. **Given** cada estado del turno, **When** el conductor abre Fatigue,
+   **Then** los botones, la confirmación de fin de día y los errores son los
+   de hoy, con el estilo nuevo.
 
 ---
 
-### User Story 4 - Compliance rediseñado (Priority: P4)
+### User Story 4 - Compliance con el estilo nuevo (Priority: P4)
 
-El conductor abre la pestaña Docs y ve el título "Compliance", cuántos
-documentos tiene y, si alguno pide atención, un chip ámbar con la cuenta. Cada
-documento es una tarjeta: el documento vigente es blanca con el chip "Valid";
-el que vence pronto es ámbar, con los días que faltan, "Action needed" y el
-botón "Upload renewed document". Debajo, una nota explica cuándo llegan los
-avisos. "Add document" flota sobre la barra inferior.
+El conductor abre la pestaña Docs y ve lo mismo que hoy con la cara del
+boceto: el título "Compliance" con el botón "+", "Your documents · N total",
+el aviso de documentos que piden atención, las tarjetas de cada documento,
+la sección del vehículo y "How alerts work".
 
 **Why this priority**: Cambia la forma de las tarjetas, no su lógica.
 
 **Independent Test**: Con un documento vigente y uno por vencer, abrir Docs y
-comprobar las tarjetas contra el mockup 13.
+comprobar los mismos textos y acciones que `main` con el estilo del boceto 13.
 
 **Acceptance Scenarios**:
 
-1. **Given** un documento vigente y uno que vence en 32 días, **When** el
-   conductor abre Docs, **Then** ve "2 documents" y el chip "1 needs
-   attention".
-2. **Given** un documento vigente, **When** se dibuja su tarjeta, **Then**
-   muestra el chip "Valid", la fecha de vencimiento y cuánto falta ("in 1y
-   1m").
-3. **Given** un documento que vence en 32 días, **When** se dibuja su
-   tarjeta, **Then** es ámbar, muestra "32 days", "Action needed" y el botón
-   "Upload renewed document", que abre la renovación que ya existe.
-4. **Given** un documento vencido, rechazado o pendiente de revisión, **When**
-   se dibuja su tarjeta, **Then** muestra el mismo estado y la misma acción que
-   hoy, con los colores nuevos (rojo para vencido o rechazado).
-5. **Given** la pantalla Docs, **When** se dibuja, **Then** muestra la nota
-   "How alerts work" con los avisos a 90, 60, 30, 14 y 7 días, y el botón
-   flotante "Add document" abre el alta de documento que ya existe sin tapar
-   la última tarjeta al hacer scroll.
+1. **Given** un documento vigente, **When** se dibuja su tarjeta, **Then**
+   muestra su ícono, su nombre, "Valid", su vencimiento y el tiempo restante,
+   en tarjeta blanca.
+2. **Given** un documento que vence pronto, **When** se dibuja su tarjeta,
+   **Then** es ámbar, con los días que faltan, "Action needed" y "Upload
+   renewed document", que abre la renovación igual que hoy.
+3. **Given** un documento vencido, rechazado o en revisión, **When** se dibuja
+   su tarjeta, **Then** muestra el estado y la acción de hoy, en rojo si está
+   vencido o rechazado.
+4. **Given** la pantalla, **When** el conductor toca "+", **Then** abre el
+   alta de documento igual que hoy, desde la cabecera.
+5. **Given** un conductor sin documentos, **When** abre Docs, **Then** ve "No
+   documents yet" y "Add your first document", como hoy.
 
 ---
 
-### User Story 5 - Profile rediseñado (Priority: P5)
+### User Story 5 - Profile con el estilo nuevo (Priority: P5)
 
-El conductor abre Profile y ve su tarjeta (iniciales y nombre) con tres
-números: entregas del mes, rating y antigüedad. Debajo están sus datos
-personales (email, teléfono, contacto de emergencia), su vehículo (marca,
-modelo, año, matrícula, tipo, capacidad, GVM y altura de carga), sus
-preferencias, la fila "My incidents" y, al final, "Sign out" y la versión de
-la app. Todo con el estilo del diseño, sin el botón ni la fila "Settings" del
-mockup.
+El conductor abre Profile y ve lo mismo que hoy con la cara del boceto: la
+tarjeta con iniciales, nombre, licencia y ABN, y "Deliveries", "Rating" y
+"With us"; sus datos personales; su vehículo; "Preferences" con "Background
+location"; "Reports" con "My incidents"; "Sign out" y la versión.
 
 **Why this priority**: Es la pantalla que menos se usa durante el día.
 
 **Independent Test**: Con un conductor y un vehículo de prueba, abrir Profile
-y comprobar cada bloque contra el mockup 14.
+y comprobar los mismos textos y acciones que `main` con el estilo del boceto
+14, sin "Edit profile", sin "Settings" y sin "Add".
 
 **Acceptance Scenarios**:
 
-1. **Given** un conductor con 0 entregas este mes, **When** abre Profile,
-   **Then** la tarjeta muestra "0" con la etiqueta "This month", el rating como
-   `—` y la antigüedad ("11mo").
-2. **Given** la fila del email, **When** se dibuja, **Then** muestra el email
-   sin chevron, y tocarla no hace nada.
-3. **Given** un conductor sin contacto de emergencia, **When** abre Profile,
-   **Then** la fila dice "Not set" en solo lectura, sin botón "Add". La
-   tarjeta del conductor no muestra "Edit profile" y la fila del teléfono no
-   lleva chevron.
-4. **Given** un vehículo sin GVM ni altura de carga, **When** se dibuja su
-   tarjeta, **Then** esos datos muestran `—` y los demás se ven completos.
-5. **Given** Profile, **When** se dibuja, **Then** no muestra el botón de
-   ajustes de la cabecera ni la fila "Settings", y no abre ninguna pantalla
-   nueva.
-6. **Given** las preferencias de hoy (avisos push, ubicación en segundo plano
-   e idioma), **When** el conductor abre Profile, **Then** las encuentra en
-   Profile con el estilo de las tarjetas del diseño, y cambiarlas funciona
-   igual que hoy.
-7. **Given** la fila "My incidents", **When** el conductor la toca, **Then**
-   abre la lista de sus incidentes, igual que hoy.
-8. **Given** el final de Profile, **When** el conductor toca "Sign out",
-   **Then** cierra sesión igual que hoy, y debajo se ve la versión de la app.
+1. **Given** un conductor, **When** abre Profile, **Then** la tarjeta muestra
+   sus iniciales, nombre, licencia y ABN, y "Deliveries", "Rating" y "With
+   us" con los valores de hoy.
+2. **Given** los datos personales, **When** se dibujan, **Then** email,
+   teléfono y contacto de emergencia ("Not set" si falta) son de solo lectura,
+   sin chevron y sin botón "Add".
+3. **Given** un vehículo, **When** se dibuja su tarjeta, **Then** muestra los
+   mismos datos que hoy (marca, modelo, año, matrícula, tipo, capacidad, GVM y
+   altura de carga).
+4. **Given** "Background location" y "My incidents", **When** el conductor los
+   toca, **Then** hacen lo mismo que hoy.
+5. **Given** Profile, **When** se dibuja, **Then** no muestra "Edit profile",
+   el botón de ajustes ni la fila "Settings", y "Sign out" cierra sesión igual
+   que hoy, con la versión debajo.
 
 ---
 
 ### Edge Cases
 
 - Un nombre de conductor, un suburbio o una dirección tres veces más largos
-  que los del mockup no rompen la tarjeta: el texto pasa a otra línea o se
+  que los del boceto no rompen la tarjeta: el texto pasa a otra línea o se
   corta con puntos suspensivos, nunca se sale ni tapa otro elemento.
-- A 360 px de ancho, los dos datos de la tarjeta principal de Home, los tres
-  de Fatigue y las siete barras de la semana caben sin scroll horizontal.
-- Un día con una sola orden no muestra la tarjeta "N more orders".
+- A 360 px de ancho, la tarjeta del día, los tres datos de Fatigue y las siete
+  barras de la semana caben sin scroll horizontal.
 - Con la letra del sistema al 130%, ningún texto se superpone.
-- Los estados de carga, vacío y error de cada pantalla (los de E7) siguen
-  existiendo con el estilo nuevo. Un skeleton conserva la forma de las
-  tarjetas nuevas.
-- Sin señal, las pantallas que hoy funcionan offline siguen igual; el
-  rediseño no cambia ningún comportamiento de red.
-- La paleta nueva mantiene contraste suficiente a pleno sol: el texto sobre la
-  tarjeta verde de Home y sobre las franjas ámbar cumple el mínimo de
-  contraste.
+- Los estados de carga, vacío, error y pendiente de sincronizar de cada
+  pantalla siguen existiendo con el estilo nuevo, y un skeleton toma la forma
+  de las tarjetas nuevas.
+- El texto sobre la tarjeta verde de Home y sobre las franjas ámbar cumple el
+  contraste mínimo a pleno sol.
 
 ## Requirements _(mandatory)_
 
 ### Functional Requirements
 
+**Regla general**
+
+- **FR-001**: Cada pantalla MUST conservar exactamente el contenido, los
+  textos, las acciones y los estados que tiene hoy en `main`. Solo cambia el
+  estilo.
+- **FR-002**: Los elementos del boceto que la tabla marca "Se quita" MUST NOT
+  construirse.
+- **FR-003**: La app MUST NOT cambiar qué pide a la API.
+
 **Paleta, tokens y documentación**
 
-- **FR-001**: La app MUST usar la paleta del diseño nuevo: acento
-  `#0F5C42`, acento presionado `#0B4A35`, tinte de acento `#E1F0E9`, fondo
-  `#F3F6F4`, superficie `#FFFFFF`, texto `#0E1A14` y texto secundario
-  `#55655C`.
-- **FR-002**: Los estados semánticos MUST conservar su significado (verde
-  válido o completado, ámbar atención próxima, rojo bloqueante, azul en
-  progreso) y tomar los valores del diseño: advertencia con fondos `#FFF1D6`
-  y `#FFF6E3`, texto `#6B4200` y botón `#8A5300`; información con fondo
-  `#E9F0FF` y texto `#1E3FA8`; peligro `#B42318`.
-- **FR-003**: Los componentes MUST NOT usar colores fuera de los tokens, y la
+- **FR-004**: La app MUST usar la paleta del boceto: acento `#0F5C42`, acento
+  presionado `#0B4A35`, tinte de acento `#E1F0E9`, fondo `#F3F6F4`,
+  superficie `#FFFFFF`, texto `#0E1A14` y texto secundario `#55655C`.
+- **FR-005**: Los estados semánticos MUST conservar su significado (verde
+  válido, ámbar atención próxima, rojo bloqueante, azul en progreso) y tomar
+  los valores del boceto: advertencia con fondos `#FFF1D6` y `#FFF6E3`, texto
+  `#6B4200` y botón `#8A5300`; información con fondo `#E9F0FF` y texto
+  `#1E3FA8`; peligro `#B42318`. "Válido" MUST usar el tinte y el texto del
+  acento.
+- **FR-006**: Los componentes MUST NOT usar colores fuera de los tokens, y la
   app MUST NOT conservar el azul de acento anterior en ningún elemento.
-- **FR-004**: Las tarjetas MUST usar radio 24, la tarjeta principal de cada
+- **FR-007**: Las tarjetas MUST usar radio 24, la tarjeta principal de cada
   pantalla 28, los chips entre 12 y 16, y los botones forma de píldora.
-- **FR-005**: `design-system.md` MUST describir la paleta, los radios y la
+- **FR-008**: El área táctil MUST medir al menos 60 px y el texto que el
+  conductor lee al menos 16 px, aunque el boceto use medidas menores.
+- **FR-009**: `design-system.md` MUST describir la paleta, los radios y la
   barra inferior nuevos, y cada valor MUST coincidir con los tokens.
-- **FR-006**: Los HTML y PNG del diseño MUST reemplazar a los mockups 10, 12,
-  13 y 14 en `docs/mockups/`, con una nota junto a cada uno que liste lo que
-  la pantalla construida no muestra (los tiempos de manejo en Home) o muestra
-  distinto (el chip de Fatigue, la etiqueta "This month", los datos personales
-  de solo lectura sin "Edit profile", y Profile sin "Settings" pero con
-  Preferences, "My incidents" y la versión).
-- **FR-007**: Las reglas del conductor que maneja MUST seguir valiendo sobre
-  el diseño: área táctil de al menos 60 px (el diseño pide 44) y al menos
-  16 px para todo texto que el conductor tenga que leer.
+- **FR-010**: Los HTML y PNG del boceto MUST reemplazar a los mockups 10, 12,
+  13 y 14 en `docs/mockups/`, cada uno con una nota que copie su tabla de
+  "Elementos del boceto contra la app de hoy".
 
-**Pantallas sin rediseño**
+**Pantallas**
 
-- **FR-008**: Sign in, el detalle de orden, la orden en curso, el rechazo de
+- **FR-011**: Sign in, el detalle de orden, la orden en curso, el rechazo de
   orden, los pasos del POD, Notifications y las pantallas de incidentes MUST
-  conservar su disposición y cambiar solo sus colores a la paleta nueva. El
-  fondo de Sign in MUST usar los verdes de la marca.
-- **FR-009**: La barra inferior MUST ser una píldora flotante con la pestaña
-  activa sobre el tinte del acento, y MUST conservar los puntos de aviso que
-  muestra hoy.
-
-**Home**
-
-- **FR-010**: La cabecera de Home MUST mostrar la fecha, el saludo con el
-  nombre del conductor, el botón de incidente (rojo, abre el reporte de
-  incidente) y la campana de notificaciones con su punto de no leídos.
-- **FR-011**: La tarjeta principal MUST mostrar el estado del día, la cantidad
-  de órdenes, la primera recogida y la distancia total. MUST NOT mostrar
-  tiempo de manejo.
-- **FR-012**: La distancia total MUST ser la suma de las distancias estimadas
-  de las órdenes del día, y MUST mostrar `—` si alguna de ellas no tiene
-  distancia.
-- **FR-013**: La tarjeta de la orden siguiente MUST mostrar su etiqueta de
-  estado, su número, su hora, recogida y entrega (suburbio y dirección) y su
-  distancia si la tiene. MUST NOT mostrar minutos.
-- **FR-014**: Con más de una orden, las demás MUST mostrarse resumidas en una
-  tarjeta con su cantidad y sus números. Tocar esa tarjeta o "See all" MUST
-  desplegarlas en Home con su tarjeta completa y ocultar el resumen. MUST NOT
-  abrir otra pantalla.
-- **FR-015**: El aviso de documento por vencer MUST mostrarse como franja
-  ámbar con el botón "Renew", con la misma regla que decide hoy qué documento
-  se avisa.
-
-**Fatigue**
-
-- **FR-016**: El chip de Fatigue MUST mostrar el nivel del semáforo de fatiga
-  (menos de 9 h, de 9 a 11 h, más de 11 h) con su color y un texto propio para
-  cada nivel. Los textos MUST NOT afirmar cumplimiento de la HVNL ni de otra
-  norma.
-- **FR-017**: Las barras de "This week" MUST mostrar las horas de cada día que
-  devuelve el resumen semanal de fatiga, resaltar el día de hoy y mostrar el
-  total contra el límite de 72 h.
-- **FR-018**: El anillo, los tres datos, los eventos de hoy y el botón
-  principal MUST mostrar la misma información y las mismas acciones que hoy.
-
-**Compliance**
-
-- **FR-019**: La pantalla Docs MUST mostrar el título "Compliance", la cantidad
-  de documentos y, si alguno pide atención, un chip con la cuenta.
-- **FR-020**: Cada tarjeta de documento MUST mostrar su estado con chip y
-  texto, su vencimiento y, cuando corresponde, su acción, con la misma regla
-  de estados que hoy. La tarjeta de un documento por vencer MUST ser ámbar.
-- **FR-021**: "Add document" MUST ser un botón flotante sobre la barra
-  inferior que no tape contenido al final del scroll.
-
-**Profile**
-
-- **FR-022**: La tarjeta del conductor MUST mostrar sus iniciales, su nombre y
-  tres números: entregas del mes en curso con la etiqueta
-  "This month", el rating como `—` y la antigüedad.
-- **FR-023**: Los datos personales MUST ser de solo lectura: las filas de
-  email, teléfono y contacto de emergencia MUST NOT llevar chevron ni botón, y
-  la tarjeta del conductor MUST NOT mostrar "Edit profile". Sin contacto de
-  emergencia, la fila MUST decir "Not set".
-- **FR-024**: La tarjeta del vehículo MUST mostrar marca, modelo, año,
-  matrícula, tipo, capacidad en pallets, GVM y altura de carga, con `—` para
-  los que falten.
-- **FR-025**: Profile MUST conservar Preferences, la fila "My incidents",
-  "Sign out" y la versión de la app, con el estilo del diseño. MUST NOT
-  mostrar el botón de ajustes de la cabecera ni la fila "Settings" del
-  mockup, y el rediseño MUST NOT agregar pantallas.
-
-**Comportamiento**
-
-- **FR-026**: El rediseño MUST NOT cambiar qué pide la app a la API, ni
-  agregar endpoints, ni cambiar ningún flujo, salvo lo decidido en las
-  aclaraciones.
-- **FR-027**: Cada pantalla rediseñada MUST conservar sus estados de carga,
-  vacío, error y pendiente de sincronizar, con el estilo nuevo.
+  conservar su disposición y cambiar solo sus colores. El fondo de Sign in
+  MUST ser un degradado entre el verde oscuro y el acento.
+- **FR-012**: La barra inferior MUST ser una píldora flotante con la pestaña
+  activa sobre el tinte del acento, con los puntos de aviso de hoy.
+- **FR-013**: Home, Fatigue, Compliance y Profile MUST tomar el estilo de su
+  boceto (fondo, tarjetas, radios, chips, píldoras, jerarquía tipográfica)
+  para cada elemento marcado "Queda", y conservar con ese estilo lo que la app
+  tiene y el boceto no dibuja.
+- **FR-014**: Cuando el boceto dibuja un elemento existente en otro lugar o
+  con otro texto, el elemento MUST quedar en su lugar y con su texto de hoy.
+  Es el caso del botón "Report incident" de Home y del botón "+" de Docs.
 
 ### Key Entities
 
 - **Paleta de la app**: los colores con nombre (acento, fondo, superficie,
   textos, estados semánticos) que usan todos los componentes. Vive en los
   tokens y se documenta en `design-system.md`.
-- **Nivel de fatiga**: verde, ámbar o rojo según las horas del turno. Ya lo
-  calcula la app; el chip nuevo lo muestra.
-- **Distancia del día**: la suma de las distancias estimadas de las órdenes
-  de hoy, o "sin dato" si falta alguna.
 
 ## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 
-- **SC-001**: Ninguna pantalla de la app muestra el azul de acento anterior:
-  sus valores no aparecen ni en los tokens ni en las pantallas.
-- **SC-002**: Las cuatro pantallas rediseñadas pasan la revisión visual
-  contra su mockup nuevo, sin diferencias fuera de las anotadas junto al
-  mockup.
-- **SC-003**: Las pantallas sin rediseño conservan su disposición: sus
+- **SC-001**: El azul de acento anterior no aparece ni en los tokens ni en
+  las pantallas.
+- **SC-002**: Los textos visibles y las etiquetas de accesibilidad de cada
+  pantalla son los mismos antes y después del rediseño.
+- **SC-003**: Las cuatro pantallas del boceto pasan la revisión visual contra
+  su mockup nuevo, sin diferencias fuera de las de su tabla.
+- **SC-004**: Las pantallas fuera del boceto conservan su disposición: sus
   capturas cambian solo en color.
-- **SC-004**: Todo texto cumple contraste 4.5:1 (3:1 si mide 24 px o más) y
+- **SC-005**: Todo texto cumple contraste 4.5:1 (3:1 si mide 24 px o más) y
   todo control mide al menos 60 px, en 393×852 y en 360×800.
-- **SC-005**: Ningún texto de la app afirma que el conductor cumple la HVNL.
-- **SC-006**: La app hace las mismas llamadas a la API antes y después del
-  rediseño.
+- **SC-006**: La app hace las mismas llamadas a la API antes y después.
 
 ## Assumptions
 
-- Prevalecen las reglas del producto (`docs/CLAUDE_MOBILE.md`) sobre la guía
-  del diseño, como manda el orden de `CLAUDE.md`. Por eso los controles miden
-  al menos 60 px y no 44, aunque el diseño se vea algo más alto en algunos
-  botones.
-- La fuente sigue siendo Inter, ya incluida en la app. El diseño usa los pesos
-  400 a 700.
-- El verde de "válido" usa el tinte y el texto del acento, como el chip
-  "Valid" del mockup 13. El estado "en progreso" usa el azul de información
-  del diseño. Así el verde de marca y el azul siguen sin confundirse con
-  ámbar o rojo.
-- El fondo de Sign in pasa a un degradado entre el verde oscuro y el acento;
-  el diseño no incluye Sign in.
-- El color del avatar del perfil es decorativo y sale de la paleta; no
-  depende del conductor.
-- El panel de administración no cambia. El semáforo conserva los mismos
-  significados que comparte con él, aunque cambien los tonos en la app.
+- La fuente sigue siendo Inter, ya incluida en la app; el boceto usa los
+  pesos 400 a 700.
+- El color del avatar del perfil es decorativo y sale de la paleta.
+- El panel de administración no cambia, y el semáforo conserva los mismos
+  significados que comparte con él.
 - Las capturas de referencia del proyecto cambian en casi todas las
   pantallas; las acepta una persona desde el PR de cada historia.

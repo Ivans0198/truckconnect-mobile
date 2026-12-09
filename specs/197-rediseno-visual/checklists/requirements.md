@@ -32,4 +32,4 @@
 ## Notes
 
 - La spec nombra valores de color, `design-system.md` y `docs/mockups/`: son el objeto del rediseño, no detalles de implementación.
-- Aclaraciones cerradas el 2026-12-09: no quedan dudas abiertas.
+- Aclaraciones cerradas el 2026-12-09, con la corrección del dueño: solo cambia el estilo, ninguna pantalla gana ni pierde contenido.
