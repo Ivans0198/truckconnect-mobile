@@ -53,7 +53,7 @@ describe("eas.json", () => {
     const ios = submit?.["demo-testflight"]?.ios;
     expect(ios).toBeDefined();
     // The demo app the first `eas submit` created in App Store Connect.
-    expect(ios).toHaveProperty("ascAppId", "6844749898");
+    expect(ios).toHaveProperty("ascAppId", "6844850630");
   });
 
   it("has a production profile without demo variables", () => {
