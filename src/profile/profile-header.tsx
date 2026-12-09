@@ -7,9 +7,9 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   spacing,
+  decorative,
 } from "@/theme/tokens";
 
 import { LoadError } from "@/ui/states/load-error";
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.full,
-    backgroundColor: palette.violet600,
+    backgroundColor: decorative.avatar,
   },
   initials: {
     fontFamily: fontFamily.bold,
@@ -142,14 +142,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     paddingTop: spacing.xl,
     borderTopWidth: 1,
-    borderTopColor: palette.slate100,
+    borderTopColor: colors.border,
   },
   statsRow: { flexDirection: "row" },
   stat: { flex: 1, alignItems: "center", gap: spacing.xs },
   statBordered: {
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: palette.slate100,
+    borderColor: colors.border,
   },
   statValue: {
     fontFamily: fontFamily.bold,

@@ -5,10 +5,10 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   spacing,
   TOUCH_TARGET_MIN,
+  semantic,
 } from "@/theme/tokens";
 
 export const TITLE_ID = "confirm-dialog-title";
@@ -101,8 +101,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.xl,
   },
-  confirm: { backgroundColor: palette.red600 },
-  confirmPressed: { backgroundColor: palette.red700 },
+  confirm: { backgroundColor: semantic.danger.accent },
+  confirmPressed: { backgroundColor: semantic.danger.text },
   confirmText: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  cancelPressed: { backgroundColor: palette.slate100 },
+  cancelPressed: { backgroundColor: colors.surfaceMuted },
   cancelText: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.lead,

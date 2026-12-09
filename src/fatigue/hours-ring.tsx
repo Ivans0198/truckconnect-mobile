@@ -6,7 +6,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   semantic,
   spacing,
 } from "@/theme/tokens";
@@ -73,7 +72,7 @@ export function HoursRing({
           cy={RING_CENTER}
           r={RING_RADIUS}
           fill="none"
-          stroke={palette.slate100}
+          stroke={colors.surfaceMuted}
           strokeWidth={RING_STROKE}
         />
         <Circle

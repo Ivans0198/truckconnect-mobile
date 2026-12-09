@@ -19,7 +19,6 @@ import {
   fontFamily,
   fontSize,
   loginOverlay,
-  palette,
   radius,
   semantic,
   spacing,
@@ -81,7 +80,7 @@ function Icon({ paths }: { paths: readonly string[] }): React.JSX.Element {
         <Path
           key={d}
           d={d}
-          stroke={palette.blue200}
+          stroke={colors.primaryTint}
           strokeWidth={ICON_STROKE_WIDTH}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -136,7 +135,7 @@ function Field({
       <View>
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor={palette.blue200}
+          placeholderTextColor={colors.primaryTint}
           {...inputProps}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
@@ -362,7 +361,7 @@ const styles = StyleSheet.create({
   brandSub: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
-    color: palette.blue200,
+    color: colors.primaryTint,
   },
   heading: {
     fontFamily: fontFamily.bold,
@@ -373,7 +372,7 @@ const styles = StyleSheet.create({
   subheading: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
-    color: palette.blue100,
+    color: colors.primaryTint,
     marginBottom: spacing.xl,
   },
   notice: {
@@ -390,7 +389,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
-    color: palette.blue100,
+    color: colors.primaryTint,
     marginBottom: spacing.sm,
   },
   input: {
@@ -431,7 +430,7 @@ const styles = StyleSheet.create({
   forgotText: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
-    color: palette.blue100,
+    color: colors.primaryTint,
   },
   signIn: {
     minHeight: TOUCH_TARGET_MIN,
@@ -444,7 +443,7 @@ const styles = StyleSheet.create({
   signInText: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
-    color: palette.blue900,
+    color: colors.primaryPressed,
   },
   retry: {
     minHeight: TOUCH_TARGET_MIN,
@@ -467,6 +466,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
-    color: palette.blue200,
+    color: colors.primaryTint,
   },
 });

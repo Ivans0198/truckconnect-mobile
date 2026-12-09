@@ -5,7 +5,6 @@ import { labelFor } from "@/format/enum-label";
 import { formatMelbourneDate, formatTimeLeft } from "@/format/time";
 import {
   colors,
-  palette,
   fontFamily,
   fontSize,
   radius,
@@ -314,7 +313,7 @@ const styles = StyleSheet.create({
   // Blanco sobre ámbar y sobre rojo claro no llega a 4.5:1: el ámbar lleva
   // texto oscuro y el rojo su tono más oscuro.
   buttonWarning: { backgroundColor: semantic.warning.accent },
-  buttonDanger: { backgroundColor: palette.red700 },
+  buttonDanger: { backgroundColor: semantic.danger.text },
   buttonTextOnAmber: { color: colors.text },
   pressed: { opacity: 0.85 },
   buttonText: {

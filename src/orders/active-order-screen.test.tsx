@@ -38,7 +38,7 @@ import {
   loadingLabel,
   RETRY_LABEL,
 } from "@/ui/states/messages";
-import { fontSize } from "@/theme/tokens";
+import { colors, fontSize, semantic } from "@/theme/tokens";
 
 import { QUEUE_RETRY_BASE_MS } from "@/offline/drain";
 import { startTracking, stopTracking } from "@/tracking/tracking";
@@ -149,7 +149,7 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
     const button = await nextButton(/Arrived at Pickup/);
 
     expect(button).toHaveStyle({ minHeight: 60 });
-    expect(button).toHaveStyle({ backgroundColor: "#047857" });
+    expect(button).toHaveStyle({ backgroundColor: colors.primary });
   });
 
   it("advances the order exactly one step when the button is tapped", async () => {
@@ -483,7 +483,7 @@ describe("ActiveOrderScreen: fatigue", () => {
 
     const hours = await screen.findByText("11h 30m of 12h");
 
-    expect(hours).toHaveStyle({ color: "#B91C1C" });
+    expect(hours).toHaveStyle({ color: semantic.danger.text });
     expect(screen.getByText("Near the daily limit")).toBeOnTheScreen();
   });
 

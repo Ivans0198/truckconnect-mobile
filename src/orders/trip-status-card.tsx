@@ -2,14 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
 import { formatCountdown, formatMelbourneTime } from "@/format/time";
-import {
-  colors,
-  fontFamily,
-  fontSize,
-  palette,
-  radius,
-  spacing,
-} from "@/theme/tokens";
+import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
 
 import type { Eta } from "./types";
 
@@ -83,7 +76,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: palette.blue200,
+    borderTopColor: colors.primaryTint,
   },
   fact: {
     fontFamily: fontFamily.medium,

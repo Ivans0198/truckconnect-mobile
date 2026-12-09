@@ -7,9 +7,10 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   spacing,
+  semantic,
+  decorative,
 } from "@/theme/tokens";
 
 import type { Order } from "./types";
@@ -97,7 +98,7 @@ export function RoutePreview({ order }: RoutePreviewProps): React.JSX.Element {
   return (
     <View style={styles.frame}>
       <LinearGradient
-        colors={[palette.emerald50, palette.emerald100]}
+        colors={[colors.primaryTint, semantic.success.background]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -136,14 +137,14 @@ export function RoutePreview({ order }: RoutePreviewProps): React.JSX.Element {
           ))}
           <Path
             d={`M ${pickup.x},${pickup.y} L ${delivery.x},${delivery.y}`}
-            stroke={palette.sky500}
+            stroke={decorative.routeLine}
             strokeWidth={LINE_WIDTH}
             strokeLinecap="round"
             fill="none"
           />
         </Svg>
-        <Marker point={pickup} color={palette.emerald500} />
-        <Marker point={delivery} color={palette.red500} />
+        <Marker point={pickup} color={semantic.success.accent} />
+        <Marker point={delivery} color={semantic.danger.accent} />
       </View>
       {distance !== null && distance !== undefined ? (
         <View style={styles.distance}>

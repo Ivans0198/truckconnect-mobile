@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { palette, TOUCH_TARGET_MIN } from "@/theme/tokens";
+import { TOUCH_TARGET_MIN, colors, semantic } from "@/theme/tokens";
 
 import { useUnreadCount } from "./queries";
 
@@ -36,7 +36,7 @@ export function NotificationBell(): React.JSX.Element {
         >
           <Path
             d={BELL_PATH}
-            stroke={palette.slate700}
+            stroke={colors.text}
             strokeWidth={BELL_STROKE_WIDTH}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     borderRadius: CIRCLE_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: palette.slate100,
+    backgroundColor: colors.surfaceMuted,
   },
   dot: {
     position: "absolute",
@@ -73,6 +73,6 @@ const styles = StyleSheet.create({
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: DOT_SIZE / 2,
-    backgroundColor: palette.red500,
+    backgroundColor: semantic.danger.accent,
   },
 });

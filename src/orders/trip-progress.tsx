@@ -7,7 +7,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -215,10 +214,13 @@ const styles = StyleSheet.create({
 
 const DOT_STYLE = StyleSheet.create({
   done: {
-    backgroundColor: palette.emerald500,
-    borderColor: palette.emerald500,
+    backgroundColor: semantic.success.accent,
+    borderColor: semantic.success.accent,
   },
-  current: { backgroundColor: palette.blue600, borderColor: palette.blue200 },
+  current: {
+    backgroundColor: semantic.info.accent,
+    borderColor: colors.primaryTint,
+  },
   todo: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

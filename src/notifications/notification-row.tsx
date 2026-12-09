@@ -7,7 +7,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -105,13 +104,13 @@ const styles = StyleSheet.create({
   type: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
-    color: palette.slate600,
+    color: colors.textMuted,
   },
   titleUnread: { fontFamily: fontFamily.bold },
   time: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
-    color: palette.slate600,
+    color: colors.textMuted,
   },
   body: {
     fontFamily: fontFamily.regular,

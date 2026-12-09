@@ -7,11 +7,11 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
   TOUCH_TARGET_MIN,
+  scheduled,
 } from "@/theme/tokens";
 
 import { tripStepOf } from "./lifecycle";
@@ -31,8 +31,8 @@ const BADGE_LOOKS: Record<OrderBadge, BadgeLook> = {
     dot: semantic.info.accent,
   },
   scheduled: {
-    background: palette.violet50,
-    text: palette.violet700,
+    background: scheduled.background,
+    text: scheduled.text,
     dot: null,
   },
   "in-progress": {
@@ -125,8 +125,8 @@ export function OrderCard({
   const label = badgeLabelOf(entry);
   const time = formatMelbourneTime(order.pickupWindowStart);
   const isCurrent = badge === "next-up" || badge === "in-progress";
-  const pickupDot = isCurrent ? palette.emerald500 : palette.slate200;
-  const deliveryDot = isCurrent ? palette.red500 : palette.slate200;
+  const pickupDot = isCurrent ? semantic.success.accent : colors.border;
+  const deliveryDot = isCurrent ? semantic.danger.accent : colors.border;
 
   return (
     <Pressable
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  pressed: { backgroundColor: palette.slate50 },
+  pressed: { backgroundColor: colors.background },
   top: {
     flexDirection: "row",
     alignItems: "center",
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   time: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
-    color: palette.slate600,
+    color: colors.textMuted,
   },
   stops: { flexDirection: "row", gap: spacing.md },
   rail: { alignItems: "center", paddingTop: spacing.xs },
@@ -274,14 +274,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: palette.slate100,
+    borderTopColor: colors.border,
   },
   facts: { flexDirection: "row", gap: spacing.md },
   fact: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   factText: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.body,
-    color: palette.slate600,
+    color: colors.textMuted,
   },
   view: {
     fontFamily: fontFamily.semibold,

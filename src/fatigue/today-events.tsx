@@ -12,7 +12,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -43,23 +42,23 @@ export type EventLook = {
 export const EVENT_LOOKS: Record<FatigueEventType, EventLook> = {
   DAY_START: {
     path: "M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z",
-    background: palette.emerald100,
-    foreground: palette.emerald700,
+    background: semantic.success.background,
+    foreground: colors.primary,
   },
   BREAK_START: {
     path: "M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z",
-    background: palette.amber100,
-    foreground: palette.amber700,
+    background: semantic.warning.background,
+    foreground: semantic.warning.text,
   },
   BREAK_END: {
     path: "M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z",
-    background: palette.emerald100,
-    foreground: palette.emerald700,
+    background: semantic.success.background,
+    foreground: colors.primary,
   },
   DAY_END: {
     path: "M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z",
-    background: palette.red100,
-    foreground: palette.red700,
+    background: semantic.danger.background,
+    foreground: semantic.danger.text,
   },
 };
 

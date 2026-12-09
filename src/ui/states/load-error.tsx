@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   box: {
     gap: spacing.lg,
     padding: spacing.lg,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     backgroundColor: semantic.danger.background,
   },
   screen: { flex: 1, justifyContent: "center" },
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     minWidth: TOUCH_TARGET_MIN,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.xl,
+    borderRadius: radius.full,
     backgroundColor: colors.primary,
   },
   pressed: { backgroundColor: colors.primaryPressed },

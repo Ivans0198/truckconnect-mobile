@@ -1,7 +1,13 @@
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { fontFamily, fontSize, palette, radius, spacing } from "@/theme/tokens";
+import {
+  fontFamily,
+  fontSize,
+  radius,
+  spacing,
+  semantic,
+} from "@/theme/tokens";
 import { Text } from "@/ui/text";
 
 import { isDemo } from "./is-demo";
@@ -38,16 +44,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 0,
     borderBottomLeftRadius: radius.lg,
-    backgroundColor: palette.amber50,
+    backgroundColor: semantic.warning.backgroundSoft,
     borderLeftWidth: 1,
     borderBottomWidth: 1,
-    borderColor: palette.amber500,
+    borderColor: semantic.warning.accent,
   },
   text: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.body,
     lineHeight: 20,
     letterSpacing: 1,
-    color: palette.amber700,
+    color: semantic.warning.text,
   },
 });

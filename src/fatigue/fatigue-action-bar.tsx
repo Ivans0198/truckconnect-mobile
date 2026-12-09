@@ -8,7 +8,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -236,18 +235,18 @@ const BUTTON_STYLES = {
     text: { color: colors.onPrimary },
   },
   break: {
-    box: { backgroundColor: palette.amber500 },
-    pressed: { backgroundColor: palette.amber700 },
-    text: { color: palette.slate900 },
+    box: { backgroundColor: semantic.warning.action },
+    pressed: { backgroundColor: semantic.warning.text },
+    text: { color: colors.onPrimary },
   },
   end: {
     box: {
       backgroundColor: colors.surface,
       borderWidth: OUTLINE_WIDTH,
-      borderColor: palette.red200,
+      borderColor: semantic.danger.accent,
     },
-    pressed: { backgroundColor: palette.red50 },
-    text: { color: palette.red700 },
+    pressed: { backgroundColor: semantic.danger.background },
+    text: { color: semantic.danger.text },
   },
 } as const;
 

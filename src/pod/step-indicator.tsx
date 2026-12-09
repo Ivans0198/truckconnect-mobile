@@ -8,7 +8,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -185,7 +184,7 @@ const styles = StyleSheet.create({
   number: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.body,
-    color: palette.slate600,
+    color: colors.textMuted,
   },
   numberDark: { color: cameraColors.idleText },
   numberCurrent: { color: colors.onPrimary },

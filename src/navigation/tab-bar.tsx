@@ -5,7 +5,6 @@ import { Text } from "@/ui/text";
 
 import {
   colors,
-  palette,
   fontFamily,
   fontSize,
   semantic,
@@ -134,7 +133,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.surface,
   },
-  tabPressed: { backgroundColor: palette.slate100 },
+  tabPressed: { backgroundColor: colors.surfaceMuted },
   label: { fontSize: fontSize.body, fontFamily: fontFamily.medium },
   labelSelected: { fontFamily: fontFamily.semibold },
 });

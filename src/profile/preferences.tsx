@@ -7,7 +7,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   spacing,
   TOUCH_TARGET_MIN,
@@ -44,7 +43,7 @@ export function Preferences(): React.JSX.Element {
         >
           <Path
             d={CHEVRON_PATH}
-            stroke={palette.slate400}
+            stroke={colors.textMuted}
             strokeWidth={1.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -72,7 +71,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  pressed: { backgroundColor: palette.slate100 },
+  pressed: { backgroundColor: colors.surfaceMuted },
   label: {
     flex: 1,
     fontFamily: fontFamily.semibold,

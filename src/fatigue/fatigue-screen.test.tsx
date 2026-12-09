@@ -15,7 +15,7 @@ import {
 } from "@/test/fatigue-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
-import { fontSize } from "@/theme/tokens";
+import { fontSize, semantic } from "@/theme/tokens";
 
 import { FatigueScreen } from "./fatigue-screen";
 import type { FatigueStatus } from "./types";
@@ -105,7 +105,7 @@ describe("FatigueScreen", () => {
       "Working, 5h 30m of 12h shift limit, on track",
     );
     expect(screen.getByTestId("hours-ring-progress").props.stroke.payload).toBe(
-      processColor("#10B981"),
+      processColor(semantic.success.accent),
     );
   });
 
@@ -132,7 +132,7 @@ describe("FatigueScreen", () => {
       "Working, 9h 00m of 12h shift limit, approaching the limit",
     );
     expect(screen.getByTestId("hours-ring-progress").props.stroke.payload).toBe(
-      processColor("#F59E0B"),
+      processColor(semantic.warning.accent),
     );
   });
 
@@ -146,7 +146,7 @@ describe("FatigueScreen", () => {
       "Working, 11h 30m of 12h shift limit, over the limit",
     );
     expect(screen.getByTestId("hours-ring-progress").props.stroke.payload).toBe(
-      processColor("#EF4444"),
+      processColor(semantic.danger.accent),
     );
   });
 
@@ -158,7 +158,9 @@ describe("FatigueScreen", () => {
     expect(await screen.findByText("13h 00m")).toBeOnTheScreen();
     const progress = screen.getByTestId("hours-ring-progress");
     expect(Number(progress.props.strokeDashoffset)).toBe(0);
-    expect(progress.props.stroke.payload).toBe(processColor("#EF4444"));
+    expect(progress.props.stroke.payload).toBe(
+      processColor(semantic.danger.accent),
+    );
   });
 
   it("shows Remaining, Next break in and This week", async () => {
@@ -251,7 +253,9 @@ describe("FatigueScreen", () => {
 
     const due = await screen.findByText("Due now");
     expect(due).toBeOnTheScreen();
-    expect(StyleSheet.flatten(due.props.style).color).toBe("#B91C1C");
+    expect(StyleSheet.flatten(due.props.style).color).toBe(
+      semantic.danger.text,
+    );
   });
 
   it("shows a skeleton, not zeros, while the data is on its way", async () => {

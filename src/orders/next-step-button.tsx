@@ -25,7 +25,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -237,9 +236,9 @@ export function NextStepButton({
           style={[styles.thumb, thumbStyle]}
         >
           {isConfirmed ? (
-            <Icon path={CHECK_PATH} color={palette.emerald700} />
+            <Icon path={CHECK_PATH} color={colors.primary} />
           ) : (
-            <Icon path={ARROW_PATH} color={palette.emerald700} />
+            <Icon path={ARROW_PATH} color={colors.primary} />
           )}
         </Animated.View>
       </View>
@@ -277,7 +276,7 @@ const styles = StyleSheet.create({
     padding: TRACK_PADDING,
     paddingRight: spacing.lg,
     borderRadius: radius.xl,
-    backgroundColor: palette.emerald700,
+    backgroundColor: colors.primary,
     overflow: "hidden",
   },
   // Pista que se llena detrás del pulgar mientras se arrastra.
@@ -286,7 +285,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: palette.emerald600,
+    backgroundColor: colors.primaryPressed,
   },
   thumb: {
     position: "absolute",
@@ -308,7 +307,7 @@ const styles = StyleSheet.create({
   kicker: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
-    color: palette.emerald100,
+    color: semantic.success.background,
     textTransform: "uppercase",
   },
   label: {
@@ -319,7 +318,7 @@ const styles = StyleSheet.create({
   hint: {
     fontFamily: fontFamily.medium,
     fontSize: fontSize.body,
-    color: palette.emerald100,
+    color: semantic.success.background,
   },
   // Estado de confirmación: pista llena en el verde de éxito del sistema, con
   // texto verde oscuro para pasar AA.
@@ -339,6 +338,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
-    color: palette.emerald700,
+    color: colors.primary,
   },
 });

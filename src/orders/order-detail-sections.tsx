@@ -7,11 +7,11 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
   TOUCH_TARGET_MIN,
+  scheduled,
 } from "@/theme/tokens";
 
 import { openNavigation } from "./open-links";
@@ -40,22 +40,22 @@ type NoticeLook = {
 
 const NOTICE_LOOKS: Record<PickupNotice["tone"], NoticeLook> = {
   upcoming: {
-    background: palette.violet50,
-    border: palette.violet200,
-    accent: palette.violet500,
-    title: palette.violet900,
-    detail: palette.violet700,
+    background: scheduled.background,
+    border: scheduled.border,
+    accent: scheduled.accent,
+    title: scheduled.title,
+    detail: scheduled.text,
   },
   open: {
     background: semantic.success.background,
-    border: palette.emerald100,
+    border: semantic.success.background,
     accent: semantic.success.accent,
     title: semantic.success.text,
     detail: semantic.success.text,
   },
   closed: {
     background: semantic.warning.background,
-    border: palette.amber100,
+    border: semantic.warning.background,
     accent: semantic.warning.accent,
     title: semantic.warning.text,
     detail: semantic.warning.text,
@@ -258,11 +258,11 @@ const styles = StyleSheet.create({
   },
   pickupDot: {
     backgroundColor: semantic.success.accent,
-    borderColor: palette.emerald100,
+    borderColor: semantic.success.background,
   },
   deliveryDot: {
     backgroundColor: semantic.danger.accent,
-    borderColor: palette.red100,
+    borderColor: semantic.danger.background,
   },
   railLine: {
     width: RAIL_LINE_WIDTH,
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: palette.emerald100,
+    borderColor: semantic.success.background,
     backgroundColor: semantic.success.background,
   },
   earningsLabel: {

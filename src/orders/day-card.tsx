@@ -9,7 +9,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -31,7 +30,7 @@ type DayCardProps = {
 
 const START_LABEL = "Start Day";
 const PENDING_LABEL = "Saving...";
-const GRADIENT = [palette.emerald600, palette.emerald700] as const;
+const GRADIENT = [colors.primary, colors.primaryPressed] as const;
 const GRADIENT_START = { x: 0, y: 0 } as const;
 const GRADIENT_END = { x: 1, y: 1 } as const;
 
@@ -119,7 +118,7 @@ export function DayCard({
             (pressed || startDay.isPending) && styles.ctaDim,
           ]}
         >
-          <Icon paths={EYE_PATHS} size={20} color={palette.emerald700} />
+          <Icon paths={EYE_PATHS} size={20} color={colors.primary} />
           <Text style={styles.ctaText}>
             {startDay.isPending ? PENDING_LABEL : START_LABEL}
           </Text>
@@ -257,7 +256,7 @@ const styles = StyleSheet.create({
   ctaText: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
-    color: palette.emerald700,
+    color: colors.primary,
   },
   error: {
     gap: spacing.md,

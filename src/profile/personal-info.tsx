@@ -8,7 +8,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   spacing,
   TOUCH_TARGET_MIN,
@@ -69,7 +68,7 @@ function Row({ icon, label, value, divided }: RowProps): React.JSX.Element {
       <Svg width={ICON_SIZE} height={ICON_SIZE} viewBox="0 0 24 24" fill="none">
         <Path
           d={icon}
-          stroke={palette.slate400}
+          stroke={colors.textMuted}
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -100,7 +99,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  divided: { borderTopWidth: 1, borderTopColor: palette.slate100 },
+  divided: { borderTopWidth: 1, borderTopColor: colors.border },
   texts: { flex: 1 },
   label: {
     fontFamily: fontFamily.semibold,

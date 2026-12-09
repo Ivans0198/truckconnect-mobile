@@ -10,10 +10,10 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   spacing,
   TOUCH_TARGET_MIN,
+  semantic,
 } from "@/theme/tokens";
 
 import { signOut } from "./sign-out";
@@ -54,7 +54,7 @@ export function SignOutButton(): React.JSX.Element {
         >
           <Path
             d={LOGOUT_ICON_PATH}
-            stroke={palette.red600}
+            stroke={semantic.danger.accent}
             strokeWidth={ICON_STROKE_WIDTH}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -84,14 +84,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
     borderWidth: 1,
-    borderColor: palette.red200,
+    borderColor: semantic.danger.accent,
     borderRadius: radius.xl,
     backgroundColor: colors.surface,
   },
-  pressed: { backgroundColor: palette.red50 },
+  pressed: { backgroundColor: semantic.danger.background },
   label: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
-    color: palette.red600,
+    color: semantic.danger.accent,
   },
 });

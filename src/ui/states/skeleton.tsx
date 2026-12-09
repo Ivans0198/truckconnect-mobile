@@ -37,7 +37,7 @@ export function Skeleton({
 const styles = StyleSheet.create({
   box: { gap: spacing.md },
   block: {
-    borderRadius: radius.xl,
-    backgroundColor: colors.border,
+    borderRadius: radius.card,
+    backgroundColor: colors.surfaceMuted,
   },
 });

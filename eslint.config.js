@@ -57,6 +57,22 @@ module.exports = defineConfig([
     rules: { "@typescript-eslint/no-explicit-any": "error" },
   },
   {
+    // Los componentes leen roles (colors, semantic…), no la paleta: solo
+    // src/theme/ la lee.
+    files: ["**/*.ts", "**/*.tsx"],
+    ignores: ["src/theme/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "MemberExpression[object.name='palette']",
+          message:
+            "Lee un rol de @/theme/tokens (colors, semantic, radius…), no palette: solo src/theme/ la usa.",
+        },
+      ],
+    },
+  },
+  {
     // El tope de letra del 130% vive en @/ui/text: importar Text o TextInput
     // de react-native se lo salta.
     files: ["**/*.ts", "**/*.tsx"],

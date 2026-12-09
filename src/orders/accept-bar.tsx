@@ -24,7 +24,6 @@ import {
   colors,
   fontFamily,
   fontSize,
-  palette,
   radius,
   semantic,
   spacing,
@@ -294,7 +293,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: spacing.md,
     borderRadius: radius.xl,
-    backgroundColor: palette.emerald700,
+    backgroundColor: colors.primary,
   },
   acceptDisabled: { opacity: 0.5 },
   pressed: { opacity: 0.85 },
@@ -318,7 +317,7 @@ const styles = StyleSheet.create({
   rejectText: {
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.body,
-    color: palette.slate600,
+    color: colors.textMuted,
   },
   warning: {
     padding: spacing.md,

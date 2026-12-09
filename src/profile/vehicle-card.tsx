@@ -1,14 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
-import {
-  colors,
-  fontFamily,
-  fontSize,
-  palette,
-  radius,
-  spacing,
-} from "@/theme/tokens";
+import { colors, fontFamily, fontSize, radius, spacing } from "@/theme/tokens";
 
 import type { Vehicle } from "./queries";
 
@@ -92,7 +85,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: palette.slate50,
+    backgroundColor: colors.background,
   },
   factLabel: {
     fontFamily: fontFamily.regular,

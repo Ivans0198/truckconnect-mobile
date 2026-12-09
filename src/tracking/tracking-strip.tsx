@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
-import { colors, fontFamily, fontSize, palette, spacing } from "@/theme/tokens";
+import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";
 
 const DOT_SIZE = 8;
 type TrackingStripProps = { orderNumber: string };
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: DOT_SIZE / 2,
-    backgroundColor: palette.blue200,
+    backgroundColor: colors.primaryTint,
   },
   texts: { flex: 1 },
   title: {

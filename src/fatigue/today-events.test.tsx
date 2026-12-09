@@ -5,7 +5,7 @@ import { StyleSheet } from "react-native";
 import { FATIGUE_NOW, fatigueEventsFixture } from "@/test/fatigue-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
-import { fontSize, palette } from "@/theme/tokens";
+import { fontSize, semantic } from "@/theme/tokens";
 
 import { FatigueScreen } from "./fatigue-screen";
 import { EVENT_LOOKS } from "./today-events";
@@ -106,7 +106,7 @@ describe("Today's events", () => {
     const rows = screen.getAllByTestId("today-event");
     const time = within(rows[4]!).getByText("12:30 PM");
     expect(StyleSheet.flatten(time.props.style)?.color).toBe(
-      palette.emerald700,
+      semantic.success.text,
     );
     expect(screen.getAllByText(/current/)).toHaveLength(1);
   });
