@@ -47,12 +47,13 @@ describe("eas.json", () => {
     });
   });
 
-  it("has an iOS submit profile for demo-testflight without an ascAppId", () => {
+  it("submits demo-testflight to its App Store Connect app", () => {
     const submit = (easJson as { submit?: Record<string, { ios?: object }> })
       .submit;
     const ios = submit?.["demo-testflight"]?.ios;
     expect(ios).toBeDefined();
-    expect(ios).not.toHaveProperty("ascAppId");
+    // The demo app the first `eas submit` created in App Store Connect.
+    expect(ios).toHaveProperty("ascAppId", "6844850630");
   });
 
   it("has a production profile without demo variables", () => {
