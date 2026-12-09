@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   success: { backgroundColor: semantic.success.text },
   secondary: {
     borderWidth: 2,
-    borderColor: semantic.info.accent,
+    borderColor: colors.primary,
     backgroundColor: colors.surface,
   },
   secondaryOnDark: {
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.lead,
-    color: semantic.info.text,
+    color: colors.primary,
   },
   textOnDark: { color: cameraColors.text },
   primaryText: { color: colors.onPrimary },

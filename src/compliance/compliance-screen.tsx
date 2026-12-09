@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.full,
-    backgroundColor: semantic.info.background,
+    backgroundColor: colors.primaryTint,
   },
   addText: {
     fontFamily: fontFamily.bold,

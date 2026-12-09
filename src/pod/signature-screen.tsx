@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   retakeText: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.body,
-    color: semantic.info.text,
+    color: colors.primary,
   },
   pressed: { opacity: 0.6 },
   photo: { width: "100%", height: PHOTO_HEIGHT },

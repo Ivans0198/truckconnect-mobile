@@ -151,8 +151,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   optionText: { flexShrink: 1 },
   selected: {
-    borderColor: semantic.info.accent,
-    backgroundColor: semantic.info.background,
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryTint,
   },
   radio: {
     width: RADIO_SIZE,
@@ -163,12 +163,12 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.textMuted,
   },
-  radioSelected: { borderColor: semantic.info.accent },
+  radioSelected: { borderColor: colors.primary },
   radioDot: {
     width: RADIO_DOT_SIZE,
     height: RADIO_DOT_SIZE,
     borderRadius: radius.full,
-    backgroundColor: semantic.info.accent,
+    backgroundColor: colors.primary,
   },
   chosen: {
     fontFamily: fontFamily.bold,
