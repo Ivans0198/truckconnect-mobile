@@ -7,12 +7,20 @@ file**. Keep every rule concrete and verifiable. No "should look nice".
 **Mockups live in `docs/mockups/`**: the original HTML plus a PNG of the
 phone frame (393×852) for each screen, which is what the ui-reviewer's Mode A
 compares against. The table that maps screens to mockups is in
-`docs/CLAUDE_MOBILE.md` → "Pantallas y su mockup". Notifications and the three
+`docs/CLAUDE_MOBILE.md` → "Pantallas y su mockup". Mockups 10, 12, 13 and 14
+are the redesign and have notes files. Notifications and the three
 Incidents screens have **no mockup**: they are reviewed against this file.
 
-Every token below was read from the mockups' Tailwind classes, so the values
-are the exact Tailwind palette values, not estimates. In code they live in
-`src/theme/tokens.ts`. Use the tokens, never a raw hex in a component.
+The tokens come from the visual redesign of 2026-12-09 (the mockups 10, 12, 13
+and 14 in `docs/mockups/`). In code they live in `src/theme/tokens.ts`. Use
+the roles, never a raw hex and never `palette` (an ESLint rule fails outside
+`src/theme/`).
+
+**Content versus style.** Each redesigned mockup has a `<name>.notes.md` next
+to it. The notes rule on **content** (what the screen shows, says and does,
+and what the drawing invented and the app does not build). The mockup rules on
+**style** (color, radius, cards, chips, hierarchy). Where they disagree, the
+notes win.
 
 **The user is driving.** That decides most of the rules below: big targets,
 big type, high contrast in direct sunlight, as few taps as possible, nothing
@@ -22,16 +30,19 @@ that demands sustained attention (`docs/CLAUDE_MOBILE.md`, rule 2).
 
 ### Color
 
-| Role           | Value                      | Tailwind (mockups)  | Usage                                     |
-| -------------- | -------------------------- | ------------------- | ----------------------------------------- |
-| Primary        | `#2563EB`                  | `blue-600`          | Primary actions, links, active tab, focus |
-| Primary press  | `#1D4ED8`                  | `blue-700`          | Pressed state of primary                  |
-| Surface        | `#FFFFFF`                  | `white`             | Cards, sheets                             |
-| Background     | `#F8FAFC`                  | `slate-50`          | Screen background                         |
-| Text           | `#0F172A`                  | `slate-900`         | Body text, titles                         |
-| Text secondary | `#64748B`                  | `slate-500`         | Captions, metadata                        |
-| Border         | `#E2E8F0`                  | `slate-200`         | Dividers, card and input borders          |
-| Brand gradient | `#0C4A6E → #0284C7` (160°) | `sky-900 → sky-600` | Login screen background only              |
+| Role (`colors.*`) | Value               | Usage                                               |
+| ----------------- | ------------------- | --------------------------------------------------- |
+| `primary`         | `#0F5C42`           | Primary actions, links, active tab icon and text    |
+| `primaryPressed`  | `#0B4A35`           | Pressed state of primary                            |
+| `primaryTint`     | `#E1F0E9`           | Active tab background, "Valid" chip, light-on-green |
+| `surface`         | `#FFFFFF`           | Cards, sheets                                       |
+| `surfaceMuted`    | `#EEF2F0`           | Cells inside a card, pressed rows, skeletons        |
+| `background`      | `#F3F6F4`           | Screen background                                   |
+| `text`            | `#0E1A14`           | Body text, titles                                   |
+| `textMuted`       | `#55655C`           | Captions, metadata (5.67:1 on the background)       |
+| `onPrimary`       | `#FFFFFF`           | Text on primary (7.99:1)                            |
+| `border`          | `#E1E8E4`           | Dividers, card and input borders                    |
+| `brandGradient`   | `#0B4A35 → #0F5C42` | Sign in background only                             |
 
 **Semantic states.** They follow the traffic light in `docs/CLAUDE_MOBILE.md`
 → "Colores semánticos", the same one the admin panel uses. Each state has a
@@ -40,15 +51,21 @@ background:
 
 | State              | Background | Accent    | Text      | Means                                                 |
 | ------------------ | ---------- | --------- | --------- | ----------------------------------------------------- |
-| Success (green)    | `#ECFDF5`  | `#10B981` | `#047857` | DELIVERED, APPROVED, fatigue < 9h, "Start Day" CTA    |
-| Warning (amber)    | `#FFFBEB`  | `#F59E0B` | `#B45309` | Doc expiring, fatigue 9–11h, PENDING                  |
-| Danger (red)       | `#FEF2F2`  | `#EF4444` | `#B91C1C` | EXPIRED, SUSPENDED, fatigue > 11h, CANCELLED          |
-| In progress (blue) | `#EFF6FF`  | `#2563EB` | `#1D4ED8` | EN_ROUTE, AT_PICKUP, LOADING, IN_TRANSIT, AT_DELIVERY |
+| Success (green)    | `#E1F0E9`  | `#1F9D6B` | `#0B4A35` | DELIVERED, APPROVED, fatigue < 9h, "Valid"            |
+| Warning (amber)    | `#FFF1D6`  | `#E8820C` | `#6B4200` | Doc expiring, fatigue 9–11h, PENDING                  |
+| Danger (red)       | `#FDE8E6`  | `#D92D20` | `#B42318` | EXPIRED, SUSPENDED, fatigue > 11h, CANCELLED          |
+| In progress (blue) | `#E9F0FF`  | `#1E3FA8` | `#1E3FA8` | EN_ROUTE, AT_PICKUP, LOADING, IN_TRANSIT, AT_DELIVERY |
+
+Warning also has `backgroundSoft` `#FFF6E3` (the large expiring-document card)
+and `action` `#8A5300` (the amber button, white text 6.33:1). The success and
+warning **accents never carry text** (3.45:1 and 2.75:1): they only fill
+charts and dots next to a label or icon. `scheduled` (violet) marks a
+scheduled order and `decorative` holds the avatar and the route line.
 
 Rules: success/warning/danger/in-progress appear only with their meaning.
-Contrast ≥ 4.5:1 for all text (3:1 for text ≥ 24px), and aim higher: this
-app is read in direct sunlight. Never convey a state by color alone: pair it
-with a label or icon.
+Contrast ≥ 4.5:1 for all text (3:1 for text ≥ 24px); `src/theme/tokens.test.ts`
+checks every pair. Never convey a state by color alone: pair it with a label
+or icon.
 
 ### Spacing
 
@@ -71,10 +88,18 @@ mockup exactly. Same relationship = same spacing.
 
 ### Shape & elevation
 
-- Radius: **16px** (`radius.xl`, Tailwind `rounded-2xl`) for cards, buttons
-  and inputs: it is the mockups' dominant radius. 12px (`rounded-xl`) for
-  nested elements inside a card. Pills and avatars: full.
-- Max 2 elevation levels (card, and bottom sheet/modal).
+- Radius: `chip` **14** (chips and cells), `card` **24** (cards), `hero` **28**
+  (the main card of each screen), `full` (buttons, the bottom bar, avatars).
+  `md`, `lg` and `xl` (8, 12, 16) stay for forms and dialogs.
+- Shadow: `shadow.card` (`rgba(14,26,20,0.12)`, offset 0/8, blur 24) on the
+  bottom bar and the main card only. Other cards carry none. Max 2 elevation
+  levels (card, and bottom sheet/modal).
+- Bottom bar: a white pill with side margins, radius `full` and `shadow.card`.
+  It stays in the layout flow below the content (it does not float over it).
+  The active tab sits on `primaryTint` with icon and text in `primary`.
+- **60 px and 16 px still hold.** The mockups use touch areas of 44 px and
+  text of 11 to 13 px; the app keeps 60 px targets and 16 px for anything
+  read (the 12 px caption is for non-essential legends only).
 
 ## Mandatory component states
 
