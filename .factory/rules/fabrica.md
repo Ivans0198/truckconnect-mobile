@@ -286,8 +286,9 @@ Execute these steps IN ORDER:
      round, until `APPROVED` (no Blocker and no Major findings open) or 3
      rounds.
    - **After `APPROVED`:** an `APPROVED` covers the commit it reviewed. Any
-     code change after it (a fix asked on the PR, a resumed issue, something
-     found while testing by hand) needs a new round before you finish.
+     change after it, tests included (a fix asked on the PR, a resumed issue,
+     something found while testing by hand, a test a Minor suggested), needs
+     a new round before you finish: a test can assert the wrong thing too.
    - **Human decision:** if a `Blocker` or `Major` needs a human decision
      (the ticket contradicts the stack profile, a requirement is missing), do
      not run more rounds: follow step 8 now.
@@ -320,7 +321,8 @@ body -q .body` → edit → `gh issue edit N --body-file`). A box you cannot bac
    force-push. In a worker, `hooks/worker-guard.sh`
    blocks those commands.
    **Read the PR's checks before you finish.** After the last push, wait for
-   them (`gh pr checks N --watch`) and read each result. A red `checks` or
+   them with `fabrica-check-done N --checks` (it fails while one is red; `gh pr checks N` lists them)
+   and read each result. A red `checks` or
    `android` job is yours: open its log (`gh run view <id> --log-failed`,
    and for `android` the artifact with the Maestro screenshots and logcat
    via `gh run download`), fix it, push and wait again. `visual / compare`
@@ -454,7 +456,8 @@ the ones `fabrica:issues` creates, and PR descriptions follow the
 (es | en). When it is missing, or in doubt, match the language of the request.
 Your replies to the person, including the final summary of an issue, use
 `docLang` too: a slash command like `/fabrica:backlog` is not a request
-written in English.
+written in English. Spanish means neutral Spanish with `tú` ("decides",
+"quieres"), never `vos` ("decidís", "querés"), whatever the person writes.
 
 ### House style (applies to everything the factory writes)
 

@@ -19,11 +19,12 @@ permissions:
   id-token: write
   checks: read
   statuses: read
+  actions: read
 
 jobs:
   backlog:
-    uses: Ivans0198/fabrica-plugin/.github/workflows/claude-backlog.yml@v0.5.38
+    uses: Ivans0198/fabrica-plugin/.github/workflows/claude-backlog.yml@v0.5.54
     with:
       fabrica_repo: Ivans0198/fabrica-plugin
-      fabrica_ref: v0.5.38
+      fabrica_ref: v0.5.54
     secrets: inherit
