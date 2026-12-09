@@ -22,6 +22,7 @@ Decisiones tomadas antes de escribir la spec, al cruzar el diseño con `docs/ope
 - Q: ¿De qué período es el número "Deliveries" del perfil? → A: Del mes en curso. La etiqueta pasa a decir "This month".
 - Q: ¿Las barras de "This week" en Fatigue usan el resumen semanal que ya da la API (`/fatigue/week-summary`) o se calculan en la app desde los eventos de fatiga? → A: El resumen semanal (`byDay`), como hoy. La decisión anterior de calcularlas desde los eventos partía de una premisa falsa (que ningún endpoint daba horas por día) y queda reemplazada.
 - Q: En Home, ¿qué pasa cuando el conductor toca "See all" o la tarjeta "N more orders"? → A: Los dos despliegan en Home las demás órdenes, cada una con su tarjeta completa. Con la lista abierta, la tarjeta resumen desaparece. No se crea una pantalla de órdenes.
+- Q: En Profile, ¿se construye la edición del perfil (nombre, teléfono y contacto de emergencia) o esos controles no se muestran? → A: No se construye. Se quitan "Edit profile", el chevron del teléfono y el botón "Add". La fila del contacto dice "Not set" en solo lectura. La edición puede ser una épica aparte, con su mockup.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -209,7 +210,7 @@ comprobar las tarjetas contra el mockup 13.
 
 ### User Story 5 - Profile rediseñado (Priority: P5)
 
-El conductor abre Profile y ve su tarjeta (iniciales, nombre, "Edit profile")
+El conductor abre Profile y ve su tarjeta (iniciales y nombre)
 con tres números: entregas del mes, rating y antigüedad. Debajo están sus
 datos personales (email, teléfono, contacto de emergencia), su vehículo (marca,
 modelo, año, matrícula, tipo, capacidad, GVM y altura de carga) y la sección
@@ -228,8 +229,9 @@ y comprobar cada bloque contra el mockup 14.
 2. **Given** la fila del email, **When** se dibuja, **Then** muestra el email
    sin chevron, y tocarla no hace nada.
 3. **Given** un conductor sin contacto de emergencia, **When** abre Profile,
-   **Then** la fila dice "Not set". "Edit profile", el chevron del teléfono y
-   el botón "Add" del contacto [NEEDS CLARIFICATION: ¿se construye la edición del perfil (nombre, teléfono, contacto de emergencia), que la API permite pero la app no tiene, o esos controles no se muestran?].
+   **Then** la fila dice "Not set" en solo lectura, sin botón "Add". La
+   tarjeta del conductor no muestra "Edit profile" y la fila del teléfono no
+   lleva chevron.
 4. **Given** un vehículo sin GVM ni altura de carga, **When** se dibuja su
    tarjeta, **Then** esos datos muestran `—` y los demás se ven completos.
 5. **Given** la sección Account, **When** el conductor toca "Sign out",
@@ -283,8 +285,8 @@ y comprobar cada bloque contra el mockup 14.
 - **FR-006**: Los HTML y PNG del diseño MUST reemplazar a los mockups 10, 12,
   13 y 14 en `docs/mockups/`, con una nota junto a cada uno que liste lo que
   la pantalla construida no muestra (los tiempos de manejo en Home) o muestra
-  distinto (el chip de Fatigue, la etiqueta "This month", el email sin
-  chevron).
+  distinto (el chip de Fatigue, la etiqueta "This month", los datos personales
+  de solo lectura, sin "Edit profile").
 - **FR-007**: Las reglas del conductor que maneja MUST seguir valiendo sobre
   el diseño: área táctil de al menos 60 px (el diseño pide 44) y al menos
   16 px para todo texto que el conductor tenga que leer.
@@ -345,12 +347,13 @@ y comprobar cada bloque contra el mockup 14.
 
 **Profile**
 
-- **FR-021**: La tarjeta del conductor MUST mostrar sus iniciales, su nombre,
-  "Edit profile" y tres números: entregas del mes en curso con la etiqueta
+- **FR-021**: La tarjeta del conductor MUST mostrar sus iniciales, su nombre y
+  tres números: entregas del mes en curso con la etiqueta
   "This month", el rating como `—` y la antigüedad.
-- **FR-022**: La fila del email MUST ser de solo lectura y sin chevron. Lo
-  que hacen "Edit profile", la fila del teléfono y el botón "Add" del
-  contacto de emergencia depende de la duda de la historia 5.
+- **FR-022**: Los datos personales MUST ser de solo lectura: las filas de
+  email, teléfono y contacto de emergencia MUST NOT llevar chevron ni botón, y
+  la tarjeta del conductor MUST NOT mostrar "Edit profile". Sin contacto de
+  emergencia, la fila MUST decir "Not set".
 - **FR-023**: La tarjeta del vehículo MUST mostrar marca, modelo, año,
   matrícula, tipo, capacidad en pallets, GVM y altura de carga, con `—` para
   los que falten.
