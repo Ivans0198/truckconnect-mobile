@@ -48,6 +48,9 @@ const vehicle = {
   updatedAt: "2024-03-01T00:00:00.000Z",
 };
 
+const USER_ICON_PATH =
+  "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z";
+
 async function serveProfile(
   page: Page,
   vehicles: unknown[] = [vehicle],
@@ -121,6 +124,30 @@ for (const vp of viewports) {
       await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
     });
+
+    for (const { title, emergencyContact } of [
+      { title: "with", emergencyContact: fullAccount.emergencyContact },
+      { title: "without", emergencyContact: null },
+    ]) {
+      test(`draws a person on the emergency contact row ${title} a contact`, async ({
+        page,
+      }) => {
+        await serveProfile(page);
+        await page.route("**/auth/me", (route) =>
+          route.fulfill(fulfillJson({ ...fullAccount, emergencyContact })),
+        );
+        await openProfile(page);
+
+        // La fila es el abuelo del rótulo: contiene el SVG y los textos.
+        const icon = page
+          .getByText("Emergency contact", { exact: true })
+          .locator("../..")
+          .locator("svg path");
+        await expect(icon).toHaveAttribute("d", USER_ICON_PATH);
+        if (!emergencyContact)
+          await expect(page.getByText("Not set")).toBeVisible();
+      });
+    }
 
     test("says No vehicle on file", async ({ page }) => {
       await serveProfile(page, []);

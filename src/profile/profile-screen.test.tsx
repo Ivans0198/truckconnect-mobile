@@ -70,6 +70,11 @@ function serveVehicles(items: unknown[]): void {
   );
 }
 
+const USER_PATH =
+  "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z";
+const BAN_PATH =
+  "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636";
+
 const serverError = () => HttpResponse.json({ message: "x" }, { status: 500 });
 
 beforeEach(() => {
@@ -151,6 +156,57 @@ describe("ProfileScreen", () => {
 
     expect(screen.getByText("Emergency contact")).toBeOnTheScreen();
     expect(screen.getByText("Not set")).toBeOnTheScreen();
+  });
+
+  describe.each([
+    ["with", account.emergencyContact],
+    ["without", null],
+  ])("emergency contact icon, %s a contact", (_case, emergencyContact) => {
+    function iconOf(label: string) {
+      const row = screen.getByText(label).parent?.parent;
+      const paths = row?.queryAll((node) => typeof node.props.d === "string");
+      expect(paths).toHaveLength(1);
+      return paths![0]!.props;
+    }
+
+    function iconSizeOf(label: string) {
+      const row = screen.getByText(label).parent?.parent;
+      const svgs = row?.queryAll((node) => node.props.bbWidth !== undefined);
+      expect(svgs).toHaveLength(1);
+      const { bbWidth, bbHeight } = svgs![0]!.props;
+      return { bbWidth, bbHeight };
+    }
+
+    beforeEach(() => {
+      serveAccount({ ...account, emergencyContact });
+    });
+
+    it.each(["Email", "Phone"])(
+      "draws it at the same size as the %s icon",
+      async (label) => {
+        await openProfile();
+
+        expect(iconSizeOf("Emergency contact")).toEqual(iconSizeOf(label));
+      },
+    );
+
+    it("draws the Heroicons user outline instead of ban", async () => {
+      await openProfile();
+
+      expect(iconOf("Emergency contact").d).toBe(USER_PATH);
+      expect(iconOf("Emergency contact").d).not.toBe(BAN_PATH);
+    });
+
+    it.each(["Email", "Phone"])(
+      "draws it with the same stroke as the %s icon",
+      async (label) => {
+        await openProfile();
+
+        const { d: _own, ...icon } = iconOf("Emergency contact");
+        const { d: _other, ...neighbour } = iconOf(label);
+        expect(icon).toEqual(neighbour);
+      },
+    );
   });
 
   it("shows the active vehicle with all its figures", async () => {
