@@ -139,14 +139,17 @@ export function useSubmitPod({
 
   // El POD pasa a la cola con las claves que ya tenga; los archivos no se
   // borran: son los del POD encolado.
-  function queue(position: PodPayload["location"]): SubmitOutcome {
+  function queue(
+    position: PodPayload["location"],
+    time: Pick<PodPayload, "occurredAt">,
+  ): SubmitOutcome {
     const { kind: _kind, ...pod } = payloadOf(
       order,
       position,
       uploadedKeys.current,
     );
     try {
-      enqueuePod(pod, order.driverId);
+      enqueuePod({ ...pod, ...time }, order.driverId);
     } catch (cause) {
       console.error("The POD could not be queued", cause);
       return { kind: "not-saved", message: NOT_SAVED_MESSAGE };
@@ -157,12 +160,14 @@ export function useSubmitPod({
   }
 
   async function run(): Promise<SubmitOutcome> {
+    // Antes del GPS y de las subidas, que pueden tardar.
+    const submittedAt = new Date().toISOString();
     const position = await podLocation();
-    if (
-      !onlineManager.isOnline() ||
-      hasQueuedStatus(order.driverId, order.orderId)
-    ) {
-      return queue(position);
+    if (!onlineManager.isOnline()) {
+      return queue(position, { occurredAt: submittedAt });
+    }
+    if (hasQueuedStatus(order.driverId, order.orderId)) {
+      return queue(position, {});
     }
     const result = await sendPod(
       payloadOf(order, position, uploadedKeys.current),
@@ -181,7 +186,7 @@ export function useSubmitPod({
     }
     if (result.kind === "retry") {
       uploadedKeys.current = result.keys;
-      return queue(position);
+      return queue(position, { occurredAt: submittedAt });
     }
     queryClient.setQueryData(orderKey(order.orderId), result.order);
     void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });

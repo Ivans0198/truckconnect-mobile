@@ -1,5 +1,6 @@
 import { api } from "@/api/client";
 import { classifyResult } from "@/offline/drain";
+import { sendWithOccurredAt } from "@/offline/occurred-at";
 import {
   isUploadError,
   uploadWithPresignedUrl,
@@ -102,19 +103,22 @@ export async function sendPod(
   }
   let response;
   try {
-    response = await api.POST("/orders/{id}/pod", {
-      params: { path: { id: pod.orderId } },
-      body: {
-        photoKey,
-        signatureKey,
-        signedByName: pod.receiver.name,
-        ...(pod.receiver.role === null
-          ? {}
-          : { signedByRole: pod.receiver.role }),
-        ...(pod.notes === null ? {} : { notes: pod.notes }),
-        ...(pod.location === null ? {} : { location: pod.location }),
-      },
-    });
+    response = await sendWithOccurredAt(pod.occurredAt, (time) =>
+      api.POST("/orders/{id}/pod", {
+        params: { path: { id: pod.orderId } },
+        body: {
+          photoKey,
+          signatureKey,
+          signedByName: pod.receiver.name,
+          ...(pod.receiver.role === null
+            ? {}
+            : { signedByRole: pod.receiver.role }),
+          ...(pod.notes === null ? {} : { notes: pod.notes }),
+          ...(pod.location === null ? {} : { location: pod.location }),
+          ...time,
+        },
+      }),
+    );
   } catch {
     // Un fetch que lanza no llegó al servidor: se lee como falta de red.
     return { kind: "retry", keys };

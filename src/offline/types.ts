@@ -28,6 +28,8 @@ export type QueuedPayload =
       kind: "order-status";
       orderId: string;
       status: TripStatus;
+      // ISO, hora del toque. Solo en un cambio hecho sin red.
+      occurredAt?: string;
     }
   | PodPayload
   | IncidentPayload;

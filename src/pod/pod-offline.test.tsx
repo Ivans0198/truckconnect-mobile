@@ -219,6 +219,16 @@ describe("delivering without a connection (US4)", () => {
     expect(files.has(SIGNATURE.uri)).toBe(true);
   });
 
+  it("keeps the time of the Submit tap with the POD (#215)", async () => {
+    const before = Date.now();
+
+    await submitOffline();
+
+    const occurredAt = Date.parse(pods()[0]!.occurredAt!);
+    expect(occurredAt).toBeGreaterThanOrEqual(before);
+    expect(occurredAt).toBeLessThanOrEqual(Date.parse(pods()[0]!.createdAt));
+  });
+
   it("shows the order as Delivered with Pending sync on Home", async () => {
     await submitOffline();
 
@@ -250,6 +260,7 @@ describe("delivering without a connection (US4)", () => {
 
       expect(await screen.findByText(QUEUED)).toBeOnTheScreen();
       expect(pods()).toHaveLength(1);
+      expect(pods()[0]?.occurredAt).toEqual(expect.any(String));
     },
   );
 
@@ -276,6 +287,7 @@ describe("delivering without a connection (US4)", () => {
 
     await screen.findByText(QUEUED);
     expect(pods()).toHaveLength(1);
+    expect(pods()[0]).not.toHaveProperty("occurredAt");
     expect(calls.filter((call) => call.startsWith("upload"))).toEqual([]);
   });
 

@@ -35,6 +35,8 @@ export type PodPayload = {
   receiver: { name: string; role: string | null };
   notes: string | null;
   location: LocationDto | null;
+  // ISO, hora del toque en Submit. Solo si el POD no pudo salir con red.
+  occurredAt?: string;
   // Se llenan a medida que cada archivo sube.
   keys: { photo: string | null; signature: string | null };
 };

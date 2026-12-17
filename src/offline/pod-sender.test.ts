@@ -241,3 +241,117 @@ describe("the POD sender", () => {
     expect(await send(action)).toEqual({ kind: "retry" });
   });
 });
+
+describe("the POD sender and the time of the delivery (#215)", () => {
+  const SUBMITTED_AT = "2026-11-26T20:40:00.000Z";
+
+  function serveRegisterInTurn(
+    ...responses: Response[]
+  ): Record<string, unknown>[] {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post(apiUrl("/orders/:id/pod"), async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        const response = responses[bodies.length - 1];
+        if (response === undefined) throw new Error("Unexpected request");
+        return response;
+      }),
+    );
+    return bodies;
+  }
+
+  const ok = () => HttpResponse.json(delivered);
+  const badRequest = (message: string | string[]) =>
+    HttpResponse.json({ statusCode: 400, message }, { status: 400 });
+
+  it("sends the captured time of a POD submitted offline", async () => {
+    const bodies = serveRegisterInTurn(ok());
+    const { send, action } = setup({ occurredAt: SUBMITTED_AT });
+
+    await send(action);
+
+    expect(bodies).toEqual([
+      expect.objectContaining({ occurredAt: SUBMITTED_AT }),
+    ]);
+  });
+
+  it("sends the time it was queued when an earlier attempt did not get through", async () => {
+    const bodies = serveRegisterInTurn(ok());
+    const { send, action } = setup({ attempts: 2 });
+
+    await send(action);
+
+    expect(bodies).toEqual([
+      expect.objectContaining({ occurredAt: action.createdAt }),
+    ]);
+  });
+
+  it("sends no time on the first attempt of a POD submitted with a connection", async () => {
+    const bodies = serveRegisterInTurn(ok());
+    const { send, action } = setup();
+
+    await send(action);
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).not.toHaveProperty("occurredAt");
+  });
+
+  it.each([
+    [
+      "earlier than the last event",
+      "occurredAt is earlier than the last event",
+    ],
+    ["malformed", ["occurredAt must be a valid RFC 3339 date"]],
+  ])(
+    "retries without occurredAt on a 400 because it is %s, without uploading again",
+    async (_case, message) => {
+      const bodies = serveRegisterInTurn(badRequest(message), ok());
+      const { send, action } = setup({ occurredAt: SUBMITTED_AT });
+
+      const result = await send(action);
+
+      expect(result).toEqual({ kind: "done" });
+      expect(bodies).toHaveLength(2);
+      expect(bodies[0]).toHaveProperty("occurredAt", SUBMITTED_AT);
+      expect(bodies[1]).not.toHaveProperty("occurredAt");
+      expect(uploadUrls).toEqual(["photo", "signature"]);
+    },
+  );
+
+  it("retries without occurredAt only once", async () => {
+    const bodies = serveRegisterInTurn(
+      badRequest("occurredAt is in the future"),
+      badRequest("occurredAt is in the future"),
+    );
+    serveOrder(atDeliveryOrder);
+    const { send, action } = setup({ occurredAt: SUBMITTED_AT });
+
+    await send(action);
+
+    expect(bodies).toHaveLength(2);
+  });
+
+  it("does not retry without occurredAt on a 400 for another reason", async () => {
+    const bodies = serveRegisterInTurn(badRequest("no"));
+    serveOrder(atDeliveryOrder);
+    const { send, action } = setup({ occurredAt: SUBMITTED_AT });
+
+    await send(action);
+
+    expect(bodies).toHaveLength(1);
+  });
+
+  it.each([
+    ["a 503", () => HttpResponse.json({ message: "later" }, { status: 503 })],
+    ["a network failure", () => HttpResponse.error()],
+  ])(
+    "keeps the POD and its files when the retry without occurredAt gets %s",
+    async (_case, failure) => {
+      serveRegisterInTurn(badRequest("occurredAt is in the future"), failure());
+      const { send, action } = setup({ occurredAt: SUBMITTED_AT });
+
+      expect(await send(action)).toEqual({ kind: "retry" });
+      expect(files.has(`${FOLDER}photo.jpg`)).toBe(true);
+    },
+  );
+});
