@@ -169,9 +169,26 @@ describe("ProfileScreen", () => {
       return paths![0]!.props;
     }
 
+    function iconSizeOf(label: string) {
+      const row = screen.getByText(label).parent?.parent;
+      const svgs = row?.queryAll((node) => node.props.bbWidth !== undefined);
+      expect(svgs).toHaveLength(1);
+      const { bbWidth, bbHeight } = svgs![0]!.props;
+      return { bbWidth, bbHeight };
+    }
+
     beforeEach(() => {
       serveAccount({ ...account, emergencyContact });
     });
+
+    it.each(["Email", "Phone"])(
+      "draws it at the same size as the %s icon",
+      async (label) => {
+        await openProfile();
+
+        expect(iconSizeOf("Emergency contact")).toEqual(iconSizeOf(label));
+      },
+    );
 
     it("draws the Heroicons user outline instead of ban", async () => {
       await openProfile();
