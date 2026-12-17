@@ -352,6 +352,8 @@ for (const vp of viewports) {
         badge!.y < name!.y + name!.height &&
         name!.y < badge!.y + badge!.height;
       expect(overlaps).toBe(false);
+      await page.getByText("Public Liability").scrollIntoViewIfNeeded();
+      await expect(page.getByText("Status unknown")).toBeInViewport();
       await expectFullPageScreenshot(
         page,
         `docs-unknown-status-130-${vp.name}.png`,
