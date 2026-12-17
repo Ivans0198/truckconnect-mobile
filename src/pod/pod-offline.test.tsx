@@ -293,6 +293,26 @@ describe("delivering without a connection (US4)", () => {
     expect(pods()[0]?.occurredAt).toEqual(expect.any(String));
   });
 
+  it("keeps no time when the register answered 503 and the network dropped before the queue's first attempt (#215)", async () => {
+    let registers = 0;
+    server.use(
+      http.post(apiUrl("/orders/:id/pod"), () => {
+        registers += 1;
+        return registers === 1
+          ? HttpResponse.json({ message: "later" }, { status: 503 })
+          : HttpResponse.error();
+      }),
+    );
+    await renderScreens();
+
+    await submit();
+
+    await screen.findByText(QUEUED);
+    await waitFor(() => expect(pods()[0]?.attempts).toBe(1));
+    expect(pods()[0]?.networkFailed).toBe(true);
+    expect(pods()[0]).not.toHaveProperty("occurredAt");
+  });
+
   it.each([500, 429, 401])(
     "queues the POD when the register answers %i with a connection",
     async (status) => {

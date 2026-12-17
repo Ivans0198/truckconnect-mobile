@@ -142,7 +142,7 @@ export function useSubmitPod({
   // borran: son los del POD encolado.
   function queue(
     position: PodPayload["location"],
-    time: Pick<PodPayload, "submittedAt" | "occurredAt">,
+    time: Pick<PodPayload, "submittedAt" | "occurredAt" | "serverAnswered">,
   ): SubmitOutcome {
     const { kind: _kind, ...pod } = payloadOf(
       order,
@@ -192,7 +192,9 @@ export function useSubmitPod({
       uploadedKeys.current = result.keys;
       return queue(position, {
         submittedAt,
-        ...(result.offline ? { occurredAt: submittedAt } : {}),
+        ...(result.offline
+          ? { occurredAt: submittedAt }
+          : { serverAnswered: true }),
       });
     }
     queryClient.setQueryData(orderKey(order.orderId), result.order);

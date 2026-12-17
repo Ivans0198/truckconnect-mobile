@@ -5,8 +5,16 @@ import type { QueuedAction } from "./types";
 
 const HTTP_BAD_REQUEST = 400;
 
+function wasAnswered(action: QueuedAction): boolean {
+  return action.kind === "pod" && action.serverAnswered === true;
+}
+
 function withTapTime(action: QueuedAction): QueuedAction {
-  if (action.kind === "incident" || action.occurredAt !== undefined) {
+  if (
+    action.kind === "incident" ||
+    action.occurredAt !== undefined ||
+    wasAnswered(action)
+  ) {
     return action;
   }
   const tappedAt =
@@ -25,7 +33,11 @@ export function afterFailedAttempt(
   { offline }: { offline: boolean },
 ): QueuedAction[] {
   const firstWithoutNetwork = actions.filter(
-    (action) => offline && ids.includes(action.id) && action.attempts === 0,
+    (action) =>
+      offline &&
+      ids.includes(action.id) &&
+      action.attempts === 0 &&
+      !wasAnswered(action),
   );
   return actions.map((action) => {
     const isBehind = firstWithoutNetwork.some(
