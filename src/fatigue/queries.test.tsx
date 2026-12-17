@@ -131,6 +131,18 @@ describe("fatigue hooks", () => {
 describe("an event dated by a server clock ahead of the phone", () => {
   type FatigueEvent = components["schemas"]["FatigueEventResponseDto"];
 
+  beforeEach(() => {
+    jest.useFakeTimers({
+      advanceTimers: true,
+      now: new Date("2026-11-23T03:00:00.000Z"),
+      doNotFake: ["nextTick", "setImmediate", "queueMicrotask"],
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   // Como el back: fecha el evento con su reloj y filtra por el rango pedido.
   function serveBackWithClockAhead(aheadMs: number): void {
     const events: FatigueEvent[] = [];
