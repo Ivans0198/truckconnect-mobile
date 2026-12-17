@@ -80,6 +80,32 @@ describe("app.config", () => {
     expect(() => resolveAppConfig({ APP_VARIANT: "demo" })).not.toThrow();
   });
 
+  it("throws when REQUIRE_API_URL is set and EXPO_PUBLIC_API_URL is not", () => {
+    const env = { APP_VARIANT: "demo", REQUIRE_API_URL: "1" };
+    expect(() => resolveAppConfig(env)).toThrow(/EXPO_PUBLIC_API_URL/);
+    expect(() =>
+      resolveAppConfig({ ...env, EXPO_PUBLIC_API_URL: " " }),
+    ).toThrow(/eas env:create/);
+    expect(() => resolveAppConfig(env)).toThrow(/eas env:update/);
+  });
+
+  it("builds the demo variant against a real API when the URL is set", () => {
+    const config = resolveAppConfig({
+      APP_VARIANT: "demo",
+      REQUIRE_API_URL: "1",
+      EXPO_PUBLIC_API_URL: "https://demo.example.trycloudflare.com",
+    });
+    expect(config.ios?.bundleIdentifier).toBe(
+      "au.com.truckconnect.driver.demo",
+    );
+  });
+
+  it("does not require the URL for demo builds with test data", () => {
+    expect(() =>
+      resolveAppConfig({ APP_VARIANT: "demo", EXPO_PUBLIC_DEMO: "1" }),
+    ).not.toThrow();
+  });
+
   it("throws when EXPO_PUBLIC_DEMO=1 comes without the demo variant", () => {
     expect(() => resolveAppConfig({ EXPO_PUBLIC_DEMO: "1" })).toThrow(
       /EXPO_PUBLIC_DEMO.*APP_VARIANT/s,

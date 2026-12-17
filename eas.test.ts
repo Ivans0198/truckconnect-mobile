@@ -34,6 +34,34 @@ describe("eas.json", () => {
     });
   });
 
+  it("has a street-testflight profile that uses the real API", () => {
+    const street = build["street-testflight"] as {
+      distribution?: string;
+      autoIncrement?: boolean;
+      environment?: string;
+      env?: Record<string, string>;
+    };
+    expect(street).toMatchObject({
+      distribution: "store",
+      autoIncrement: true,
+      env: { APP_VARIANT: "demo", REQUIRE_API_URL: "1" },
+    });
+    expect(street).not.toHaveProperty("extends");
+    // The URL comes from an EAS environment variable, never from this file.
+    expect(street.environment).toEqual(expect.any(String));
+    expect(street.env).not.toHaveProperty("EXPO_PUBLIC_DEMO");
+    expect(street.env).not.toHaveProperty("EXPO_PUBLIC_API_URL");
+  });
+
+  it("submits street-testflight to the same App Store Connect app", () => {
+    const submit = (easJson as { submit?: Record<string, { ios?: object }> })
+      .submit;
+    expect(submit?.["street-testflight"]?.ios).toHaveProperty(
+      "ascAppId",
+      "6844850630",
+    );
+  });
+
   it("keeps the development and production profiles unchanged", () => {
     expect(build.development).toEqual({
       developmentClient: true,

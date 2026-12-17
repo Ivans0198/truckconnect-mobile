@@ -38,10 +38,24 @@
     "demo-testflight": {
       "extends": "demo",
       "distribution": "store"
+    },
+    "street-testflight": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "preview",
+      "env": {
+        "APP_VARIANT": "demo",
+        "REQUIRE_API_URL": "1"
+      }
     }
   },
   "submit": {
     "demo-testflight": {
+      "ios": {
+        "ascAppId": "6844850630"
+      }
+    },
+    "street-testflight": {
       "ios": {
         "ascAppId": "6844850630"
       }
