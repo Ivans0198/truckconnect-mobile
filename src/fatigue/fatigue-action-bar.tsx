@@ -58,10 +58,15 @@ const ICON_PATHS: Partial<Record<FatigueAction, string>> = {
 const PENDING_LABEL = "Saving...";
 const RATE_LIMITED_MESSAGE = "Too many attempts, try again in a moment";
 
-type FatigueActionBarProps = { state: FatigueState };
+type FatigueActionBarProps = {
+  state: FatigueState;
+  // Un día sin cerrar solo se puede terminar: un break no lo arregla.
+  isDayNotClosed?: boolean;
+};
 
 export function FatigueActionBar({
   state,
+  isDayNotClosed = false,
 }: FatigueActionBarProps): React.JSX.Element {
   const startDay = useFatigueAction("start-day");
   const startBreak = useFatigueAction("start-break");
@@ -77,9 +82,13 @@ export function FatigueActionBar({
   const [lastAction, setLastAction] = useState<FatigueAction | null>(null);
 
   const isBusy = Object.values(mutations).some((m) => m.isPending);
-  const failure = lastAction
-    ? actionErrorOf(mutations[lastAction].error)
-    : null;
+  // Con el día sin cerrar, el "Try again" de un break viejo mandaría justo la
+  // acción que ya no se ofrece.
+  const isFailureStale = isDayNotClosed && lastAction !== "end-day";
+  const failure =
+    lastAction && !isFailureStale
+      ? actionErrorOf(mutations[lastAction].error)
+      : null;
 
   const run = (action: FatigueAction): void => {
     if (isBusy) return;
@@ -92,7 +101,9 @@ export function FatigueActionBar({
     else run(action);
   };
 
-  const actions = fatigueActionsFor(state);
+  const actions: FatigueAction[] = isDayNotClosed
+    ? ["end-day"]
+    : fatigueActionsFor(state);
   const isSingle = actions.length === 1;
 
   return (

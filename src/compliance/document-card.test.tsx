@@ -56,7 +56,7 @@ describe("ComplianceDocumentCard", () => {
     expect(screen.getByText("Valid")).toBeOnTheScreen();
     expect(screen.getByText("Expires")).toBeOnTheScreen();
     expect(screen.getByText("1 Jan 2028")).toBeOnTheScreen();
-    expect(screen.getByText("in 1y 1m")).toBeOnTheScreen();
+    expect(screen.getByText("in 1 yr 1 mo")).toBeOnTheScreen();
     expect(screen.queryByText("Action needed")).not.toBeOnTheScreen();
     expect(screen.queryByText("Upload renewed document")).not.toBeOnTheScreen();
     expect(borderColorOfCard()).not.toBe(semantic.warning.accent);
