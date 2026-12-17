@@ -418,8 +418,15 @@ describe("FatigueScreen", () => {
       expect(await screen.findByText("End your day?")).toBeOnTheScreen();
     });
 
-    it.each([23, 24])("shows the hours as usual after %i hours", async (h) => {
-      serveStatus(statusWith({ dayStartedAt: startedAgo(h * ONE_HOUR_MS) }));
+    // El reloj falso avanza solo: el borde exacto se prueba en
+    // day-not-closed.test.ts y aquí se deja margen.
+    const JUST_UNDER_A_DAY_MS = 24 * ONE_HOUR_MS - ONE_MINUTE_MS / 2;
+
+    it.each([
+      ["23 hours", 23 * ONE_HOUR_MS],
+      ["almost 24 hours", JUST_UNDER_A_DAY_MS],
+    ])("shows the hours as usual after %s", async (_name, elapsedMs) => {
+      serveStatus(statusWith({ dayStartedAt: startedAgo(elapsedMs) }));
 
       await renderWithQuery(<FatigueScreen />);
 
@@ -429,6 +436,32 @@ describe("FatigueScreen", () => {
         screen.getByRole("button", { name: "Take Break" }),
       ).toBeOnTheScreen();
       expect(screen.queryByText("Day not closed")).not.toBeOnTheScreen();
+    });
+
+    it("drops the retry of a break that failed before the 24 hours passed", async () => {
+      serveStatus(
+        statusWith({ dayStartedAt: startedAgo(JUST_UNDER_A_DAY_MS) }),
+      );
+      server.use(
+        http.post(apiUrl("/fatigue/start-break"), () => HttpResponse.error()),
+      );
+      await renderWithQuery(<FatigueScreen />);
+      await fireEvent.press(
+        await screen.findByRole("button", { name: "Take Break" }),
+      );
+      await screen.findByText("No connection. Your break was not recorded.");
+
+      await act(async () => {
+        jest.advanceTimersByTime(ONE_MINUTE_MS);
+      });
+
+      expect(await screen.findByText("Day not closed")).toBeOnTheScreen();
+      expect(
+        screen.queryByText("No connection. Your break was not recorded."),
+      ).not.toBeOnTheScreen();
+      expect(
+        screen.queryByRole("button", { name: "Try again" }),
+      ).not.toBeOnTheScreen();
     });
 
     it("ignores an old start once the day has ended", async () => {
@@ -447,7 +480,9 @@ describe("FatigueScreen", () => {
     });
 
     it("switches to Day not closed when the 24 hours pass with the screen open", async () => {
-      serveStatus(statusWith({ dayStartedAt: startedAgo(24 * ONE_HOUR_MS) }));
+      serveStatus(
+        statusWith({ dayStartedAt: startedAgo(JUST_UNDER_A_DAY_MS) }),
+      );
       await renderWithQuery(<FatigueScreen />);
       await screen.findByTestId("hours-ring");
 

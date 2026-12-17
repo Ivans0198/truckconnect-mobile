@@ -125,8 +125,8 @@ for (const vp of viewports) {
     test("says the time left in months and years", async ({ page }) => {
       await serveDocuments(page, [
         documentIn("a", "DRIVER_LICENCE", 150),
-        documentIn("b", "VEHICLE_REGO", 335),
-        documentIn("c", "PUBLIC_LIABILITY", 395),
+        documentIn("b", "VEHICLE_REGO", 395),
+        documentIn("c", "PUBLIC_LIABILITY", 335),
       ]);
       await openDocs(page);
 

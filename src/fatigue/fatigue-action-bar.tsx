@@ -82,9 +82,13 @@ export function FatigueActionBar({
   const [lastAction, setLastAction] = useState<FatigueAction | null>(null);
 
   const isBusy = Object.values(mutations).some((m) => m.isPending);
-  const failure = lastAction
-    ? actionErrorOf(mutations[lastAction].error)
-    : null;
+  // Con el día sin cerrar, el "Try again" de un break viejo mandaría justo la
+  // acción que ya no se ofrece.
+  const isFailureStale = isDayNotClosed && lastAction !== "end-day";
+  const failure =
+    lastAction && !isFailureStale
+      ? actionErrorOf(mutations[lastAction].error)
+      : null;
 
   const run = (action: FatigueAction): void => {
     if (isBusy) return;
