@@ -424,10 +424,21 @@ describe("FatigueScreen", () => {
     });
 
     it("shows one error and one Try again when all three fail (E-4)", async () => {
+      // El error de sección del status dice lo mismo que el de pantalla
+      // completa. Events y week se retienen para que el status falle siempre
+      // primero: sin esto, el orden de las tres respuestas decide el test.
+      let release = (): void => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const failingLater = async () => {
+        await held;
+        return failing();
+      };
       server.use(
         http.get(apiUrl("/fatigue/status"), failing),
-        http.get(apiUrl("/fatigue/events"), failing),
-        http.get(apiUrl("/fatigue/week-summary"), failing),
+        http.get(apiUrl("/fatigue/events"), failingLater),
+        http.get(apiUrl("/fatigue/week-summary"), failingLater),
       );
 
       await renderWithQuery(<FatigueScreen />);
@@ -435,10 +446,19 @@ describe("FatigueScreen", () => {
       expect(
         await screen.findByText(/^Could not load your hours\./),
       ).toBeOnTheScreen();
+      expect(screen.getByTestId("week-summary")).toBeOnTheScreen();
+
+      release();
+
+      await waitFor(() =>
+        expect(screen.queryByTestId("week-summary")).not.toBeOnTheScreen(),
+      );
+      expect(
+        screen.getByText(/^Could not load your hours\./),
+      ).toBeOnTheScreen();
       expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
         1,
       );
-      expect(screen.queryByTestId("week-summary")).not.toBeOnTheScreen();
     });
 
     it("asks for the three again from the single Try again", async () => {
