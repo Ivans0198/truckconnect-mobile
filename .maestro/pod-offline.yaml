@@ -210,3 +210,7 @@ env:
     notVisible: "Pending sync"
     timeout: 90000
 - assertVisible: "Delivered"
+# El POD se hizo sin red, así que se registra con `occurredAt` (#215): los
+# mocks lo validan como el back y lo aceptan, sin aviso de rechazo.
+- assertNotVisible: ".*your proof of delivery was not accepted.*"
+- assertNotVisible: ".*Your proof of delivery was not sent.*"

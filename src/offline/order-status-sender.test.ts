@@ -57,7 +57,10 @@ describe("order status sender", () => {
       http.post(apiUrl("/orders/:id/status"), () => HttpResponse.error()),
     );
 
-    expect(await setup().send(action())).toEqual({ kind: "retry" });
+    expect(await setup().send(action())).toEqual({
+      kind: "retry",
+      offline: true,
+    });
   });
 
   it.each([429, 500, 503, 401])("asks to retry on a %i", async (status) => {
@@ -192,4 +195,131 @@ describe("order status sender and the last known position (FR-019)", () => {
       location: expect.objectContaining({ lat: -37.8, lng: 144.9 }),
     });
   });
+});
+
+describe("order status sender and the time of the change (#215)", () => {
+  const TAPPED_AT = "2026-11-26T20:05:00.000Z";
+  const offlineAction = () => ({ ...action(), occurredAt: TAPPED_AT });
+
+  // Responde cada intento con la siguiente respuesta y guarda los cuerpos.
+  function serveInTurn(...responses: Response[]): unknown[] {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(apiUrl("/orders/:id/status"), async ({ request }) => {
+        bodies.push(await request.json());
+        const response = responses[bodies.length - 1];
+        if (response === undefined) throw new Error("Unexpected request");
+        return response;
+      }),
+    );
+    return bodies;
+  }
+
+  const ok = () => HttpResponse.json(atPickupOrder);
+  const badRequest = (message: string | string[]) =>
+    HttpResponse.json({ statusCode: 400, message }, { status: 400 });
+
+  it("sends the captured time of a change made offline", async () => {
+    const bodies = serveInTurn(ok());
+
+    await setup().send(offlineAction());
+
+    expect(bodies).toEqual([{ status: "AT_PICKUP", occurredAt: TAPPED_AT }]);
+  });
+
+  it("sends no time when an earlier attempt got an answer from the server", async () => {
+    const bodies = serveInTurn(ok());
+
+    await setup().send({ ...action(), attempts: 1 });
+
+    expect(bodies).toEqual([{ status: "AT_PICKUP" }]);
+  });
+
+  it("says the retry is for lack of network when the request does not get out", async () => {
+    serveInTurn(HttpResponse.error());
+
+    expect(await setup().send(action())).toEqual({
+      kind: "retry",
+      offline: true,
+    });
+  });
+
+  it("sends no time on the first attempt of a change made with a connection", async () => {
+    const bodies = serveInTurn(ok());
+
+    await setup().send(action());
+
+    expect(bodies).toEqual([{ status: "AT_PICKUP" }]);
+  });
+
+  it.each([
+    [
+      "earlier than the last event",
+      "occurredAt 2026-11-26T20:05:00.000Z is earlier than the last event of the order",
+    ],
+    ["in the future", "occurredAt 2026-11-26T20:05:00.000Z is in the future"],
+    ["malformed", ["occurredAt must be a valid RFC 3339 date"]],
+  ])(
+    "retries without occurredAt on a 400 because it is %s",
+    async (_case, message) => {
+      const bodies = serveInTurn(badRequest(message), ok());
+
+      const result = await setup().send(offlineAction());
+
+      expect(result).toEqual({ kind: "done" });
+      expect(bodies).toEqual([
+        { status: "AT_PICKUP", occurredAt: TAPPED_AT },
+        { status: "AT_PICKUP" },
+      ]);
+    },
+  );
+
+  it("retries without occurredAt only once", async () => {
+    const bodies = serveInTurn(
+      badRequest("occurredAt is in the future"),
+      badRequest("occurredAt is in the future"),
+    );
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+    );
+
+    await setup().send(offlineAction());
+
+    expect(bodies).toHaveLength(2);
+  });
+
+  it("does not retry without occurredAt on a 400 for another reason", async () => {
+    const bodies = serveInTurn(badRequest("Invalid transition"));
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+    );
+
+    await setup().send(offlineAction());
+
+    expect(bodies).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      "a 503",
+      () => HttpResponse.json({ message: "later" }, { status: 503 }),
+      { kind: "retry" },
+    ],
+    [
+      "a network failure",
+      () => HttpResponse.error(),
+      { kind: "retry", offline: true },
+    ],
+  ])(
+    "keeps the change queued when the retry without occurredAt gets %s",
+    async (_case, failure, expected) => {
+      serveInTurn(badRequest("occurredAt is in the future"), failure());
+
+      expect(await setup().send(offlineAction())).toEqual(expected);
+    },
+  );
 });

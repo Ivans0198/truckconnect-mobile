@@ -1850,6 +1850,11 @@ export interface components {
         UpdateOrderStatusDto: {
             /** @enum {string} */
             status: "CREATED" | "ASSIGNED" | "ACCEPTED" | "EN_ROUTE_PICKUP" | "AT_PICKUP" | "LOADING" | "IN_TRANSIT" | "AT_DELIVERY" | "DELIVERED" | "CANCELLED" | "DISPUTED";
+            /**
+             * Format: date-time
+             * @description When the driver performed the action, for requests queued offline. ISO 8601 with timezone. Cannot be earlier than the last event of the order nor more than 2 minutes in the future. Defaults to the server clock.
+             */
+            occurredAt?: string;
             location?: components["schemas"]["LocationDto"];
         };
         RequestPodUploadUrlDto: {
@@ -1865,6 +1870,11 @@ export interface components {
             expiresInSeconds: number;
         };
         CreatePodDto: {
+            /**
+             * Format: date-time
+             * @description When the driver performed the action, for requests queued offline. ISO 8601 with timezone. Cannot be earlier than the last event of the order nor more than 2 minutes in the future. Defaults to the server clock.
+             */
+            occurredAt?: string;
             photoKey: string;
             signatureKey: string;
             signedByName: string;

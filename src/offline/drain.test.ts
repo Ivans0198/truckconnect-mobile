@@ -178,6 +178,34 @@ describe("drainQueue", () => {
     ]);
   });
 
+  it.each([
+    ["had no network", { kind: "retry", offline: true }, true],
+    ["got an answer from the server", { kind: "retry" }, false],
+  ] as [string, SendResult, boolean][])(
+    "gives the changes of an order their tap time only if the first attempt %s (#215)",
+    async (_case, result, hasTime) => {
+      jest.useFakeTimers();
+      const first = queuedStatus({ driverId: DRIVER, status: "AT_PICKUP" });
+      const second = queuedStatus({ driverId: DRIVER, status: "LOADING" });
+      seed(first, second);
+
+      await drainQueue({
+        driverId: DRIVER,
+        senders: sendersReturning(() => result),
+        isOnline: () => true,
+      });
+
+      const times = useQueueStore
+        .getState()
+        .actions.map(
+          (action) => action.kind !== "incident" && action.occurredAt,
+        );
+      expect(times).toEqual(
+        hasTime ? [first.createdAt, second.createdAt] : [undefined, undefined],
+      );
+    },
+  );
+
   it("does not send a later change of an order whose earlier change is waiting", async () => {
     jest.useFakeTimers();
     const first = queuedStatus({ driverId: DRIVER, status: "AT_PICKUP" });

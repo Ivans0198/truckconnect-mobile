@@ -261,6 +261,33 @@ describe("dev orders handlers", () => {
       expect(reread.pod?.id).toBe(order.pod?.id);
     });
 
+    it.each([
+      ["a past time", "2026-11-27T01:20:00.000Z", 200],
+      ["a malformed time", "yesterday", 400],
+      ["a time more than 2 minutes ahead", "2026-11-27T01:40:00.000Z", 400],
+    ])(
+      "checks occurredAt like the back: %s",
+      async (_name, occurredAt, status) => {
+        const fetch = createFetch();
+        const id = await orderAtDelivery(fetch);
+
+        const response = await fetch(
+          `${TEST_API_URL}/orders/${id}/pod`,
+          post({
+            photoKey: "photo",
+            signatureKey: "signature",
+            signedByName: "Pat Receiving",
+            occurredAt,
+          }),
+        );
+        const body = await response.json();
+
+        expect(response.status).toBe(status);
+        if (status === 200) expect(body.deliveredAt).toBe(occurredAt);
+        else expect(body.message).toContain("occurredAt");
+      },
+    );
+
     it("answers 400 when the order is not at delivery or the body is incomplete", async () => {
       const fetch = createFetch();
       const [first] = (await listOrders(fetch)).items;

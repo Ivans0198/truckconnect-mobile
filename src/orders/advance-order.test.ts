@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { createElement, type ReactNode } from "react";
@@ -12,6 +16,7 @@ import {
   inTransitOrder,
   loadingOrder,
 } from "@/test/order-fixtures";
+import { queuedStatus } from "@/test/queue-fixtures";
 import { apiUrl, server } from "@/test/server";
 
 import { NOT_SAVED_MESSAGE, useAdvanceOrder } from "./advance-order";
@@ -72,6 +77,61 @@ describe("useAdvanceOrder", () => {
     });
 
     expect(queued()).toHaveLength(1);
+  });
+
+  describe("the time of the change (#215)", () => {
+    afterEach(() => {
+      onlineManager.setOnline(true);
+      jest.useRealTimers();
+    });
+
+    it("keeps the time of the tap when there is no connection", async () => {
+      jest.useFakeTimers({ now: Date.parse("2026-11-26T20:05:00.000Z") });
+      onlineManager.setOnline(false);
+      const { result } = await renderHook(
+        () => useAdvanceOrder(enRoutePickupOrder),
+        setup(),
+      );
+
+      await act(async () => result.current.advance());
+
+      expect(queued()[0]).toMatchObject({
+        occurredAt: "2026-11-26T20:05:00.000Z",
+      });
+    });
+
+    it("keeps the time of the tap while the order's queue is failing for lack of network", async () => {
+      jest.useFakeTimers({ now: Date.parse("2026-11-26T20:25:00.000Z") });
+      const waiting = queuedStatus({
+        driverId: driverAccountFixture.id,
+        orderId: atPickupOrder.id,
+      });
+      useQueueStore.setState({ actions: [waiting] });
+      useQueueStore.getState().recordAttempt([waiting.id], { offline: true });
+      const { result } = await renderHook(
+        () => useAdvanceOrder(atPickupOrder),
+        setup(),
+      );
+
+      await act(async () => result.current.advance());
+
+      expect(queued()[1]).toMatchObject({
+        status: "LOADING",
+        occurredAt: "2026-11-26T20:25:00.000Z",
+      });
+    });
+
+    it("keeps no time when there is a connection", async () => {
+      const { result } = await renderHook(
+        () => useAdvanceOrder(enRoutePickupOrder),
+        setup(),
+      );
+
+      await act(async () => result.current.advance());
+
+      expect(queued()).toHaveLength(1);
+      expect(queued()[0]).not.toHaveProperty("occurredAt");
+    });
   });
 
   it("reads the driver from the server when the account is not cached", async () => {

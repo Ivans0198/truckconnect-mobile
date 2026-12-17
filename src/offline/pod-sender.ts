@@ -115,7 +115,9 @@ export function createPodSender(queryClient: QueryClient): Sender<"pod"> {
     }
     if (result.kind === "retry") {
       keepKeys(action, result.keys);
-      return { kind: "retry" };
+      return result.offline
+        ? { kind: "retry", offline: true }
+        : { kind: "retry" };
     }
     return resolveRejection(action, queryClient);
   };
