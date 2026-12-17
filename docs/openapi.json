@@ -10393,6 +10393,11 @@
               "DISPUTED"
             ]
           },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the driver performed the action, for requests queued offline. ISO 8601 with timezone. Cannot be earlier than the last event of the order nor more than 2 minutes in the future. Defaults to the server clock."
+          },
           "location": {
             "$ref": "#/components/schemas/LocationDto"
           }
@@ -10453,6 +10458,11 @@
       "CreatePodDto": {
         "type": "object",
         "properties": {
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the driver performed the action, for requests queued offline. ISO 8601 with timezone. Cannot be earlier than the last event of the order nor more than 2 minutes in the future. Defaults to the server clock."
+          },
           "photoKey": {
             "type": "string",
             "maxLength": 255
