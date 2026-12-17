@@ -13,7 +13,10 @@ import {
 } from "@/test/notification-fixtures";
 import { apiUrl, server } from "@/test/server";
 
-import { RECENT_UNREAD_KEY, useOrderNotificationSync } from "./order-sync";
+import {
+  RECENT_NOTIFICATIONS_KEY,
+  useOrderNotificationSync,
+} from "./order-sync";
 import { UNREAD_REFRESH_MS, type AppNotification } from "./queries";
 
 let unread: AppNotification[] = [];
@@ -44,18 +47,23 @@ async function mount(initial: AppNotification[]) {
     </QueryClientProvider>,
   );
   await waitFor(() =>
-    expect(client.getQueryState(RECENT_UNREAD_KEY)?.status).toBe("success"),
+    expect(client.getQueryState(RECENT_NOTIFICATIONS_KEY)?.status).toBe(
+      "success",
+    ),
   );
-  invalidate.mockClear();
   const keys = () =>
     invalidate.mock.calls
       .map(([filters]) => filters?.queryKey)
       .filter((key) => key?.[0] === "orders");
+  const firstLoadKeys = keys();
+  invalidate.mockClear();
   const poll = async (next: AppNotification[]) => {
     unread = next;
-    await act(() => client.refetchQueries({ queryKey: RECENT_UNREAD_KEY }));
+    await act(() =>
+      client.refetchQueries({ queryKey: RECENT_NOTIFICATIONS_KEY }),
+    );
   };
-  return { client, keys, poll, view };
+  return { client, firstLoadKeys, keys, poll, view };
 }
 
 beforeEach(() => {
@@ -75,10 +83,57 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe("useOrderNotificationSync", () => {
-  it("asks only for unread notifications", async () => {
+  // Si pidiera solo las no leídas, una que el conductor abre antes del
+  // siguiente sondeo nunca se vería.
+  it("asks for read and unread notifications", async () => {
     await mount([]);
 
-    expect(searches[0]?.get("unread")).toBe("true");
+    expect(searches[0]?.has("unread")).toBe(false);
+  });
+
+  it("invalidates for a notification the driver read before the next poll", async () => {
+    const { keys, poll } = await mount([]);
+
+    await poll([{ ...incoming("order_assigned"), read: true }]);
+
+    await waitFor(() => expect(keys()).toHaveLength(3));
+  });
+
+  it("invalidates when the first answer that arrives comes after a failure", async () => {
+    server.use(
+      http.get(
+        apiUrl("/notifications"),
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    const invalidate = jest.spyOn(client, "invalidateQueries");
+    await render(
+      <QueryClientProvider client={client}>
+        <Host />
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(client.getQueryState(RECENT_NOTIFICATIONS_KEY)?.status).toBe(
+        "error",
+      ),
+    );
+    unread = [incoming("order_assigned")];
+
+    await act(() =>
+      client.refetchQueries({ queryKey: RECENT_NOTIFICATIONS_KEY }),
+    );
+
+    await waitFor(() =>
+      expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
+        ORDERS_TODAY_KEY,
+        ORDERS_IN_PROGRESS_KEY,
+        orderKey("order-9"),
+      ]),
+    );
   });
 
   it.each(["order_assigned", "order_cancelled"])(
@@ -99,11 +154,9 @@ describe("useOrderNotificationSync", () => {
   );
 
   it("does not invalidate for what was already unread on the first load", async () => {
-    const { keys, poll } = await mount([existing]);
+    const { firstLoadKeys } = await mount([existing]);
 
-    await poll([existing]);
-
-    expect(keys()).toEqual([]);
+    expect(firstLoadKeys).toEqual([]);
   });
 
   it("does not invalidate for a new notification of another type", async () => {

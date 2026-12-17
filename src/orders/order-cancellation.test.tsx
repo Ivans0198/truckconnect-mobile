@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import {
-  RECENT_UNREAD_KEY,
+  RECENT_NOTIFICATIONS_KEY,
   useOrderNotificationSync,
 } from "@/notifications/order-sync";
 import {
@@ -108,12 +108,16 @@ describe("an order cancelled while the driver is working it", () => {
   it("shows the notice and stops tracking when a new order_cancelled arrives", async () => {
     const client = await mount(true);
     await waitFor(() =>
-      expect(client.getQueryState(RECENT_UNREAD_KEY)?.status).toBe("success"),
+      expect(client.getQueryState(RECENT_NOTIFICATIONS_KEY)?.status).toBe(
+        "success",
+      ),
     );
 
     order = cancelledOrder;
     hasNotice = true;
-    await act(() => client.refetchQueries({ queryKey: RECENT_UNREAD_KEY }));
+    await act(() =>
+      client.refetchQueries({ queryKey: RECENT_NOTIFICATIONS_KEY }),
+    );
 
     expect(
       await screen.findByText(/TC-1001 was cancelled by the office/),
