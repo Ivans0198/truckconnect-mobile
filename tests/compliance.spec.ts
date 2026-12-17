@@ -333,6 +333,31 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
     });
 
+    test("keeps the Status unknown badge off the document name at 130%", async ({
+      page,
+    }) => {
+      await serveDocuments(page, [
+        documentIn("a", "DRIVER_LICENCE", 400),
+        documentIn("c", "PUBLIC_LIABILITY", 100, { status: "ARCHIVED" }),
+      ]);
+      await openDocs(page, { fontScale: 1.3 });
+
+      const badge = await page.getByText("Status unknown").boundingBox();
+      const name = await page.getByText("Public Liability").boundingBox();
+      expect(badge).not.toBeNull();
+      expect(name).not.toBeNull();
+      const overlaps =
+        badge!.x < name!.x + name!.width &&
+        name!.x < badge!.x + badge!.width &&
+        badge!.y < name!.y + name!.height &&
+        name!.y < badge!.y + badge!.height;
+      expect(overlaps).toBe(false);
+      await expectFullPageScreenshot(
+        page,
+        `docs-unknown-status-130-${vp.name}.png`,
+      );
+    });
+
     test("fits the cards with the letter at 130%", async ({ page }) => {
       await serveDocuments(page, withAttention);
       await openDocs(page, { fontScale: 1.3 });
