@@ -21,6 +21,7 @@ import {
 import {
   DOC_TYPE_NAMES,
   type ComplianceSummary,
+  type DocType,
   type DocumentCard,
 } from "./types";
 
@@ -32,6 +33,18 @@ function countTitle(count: number): string {
   return count === 1
     ? "1 document needs attention"
     : `${count} documents need attention`;
+}
+
+function listNames(names: string[]): string {
+  if (names.length === 1) return names.join();
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+function missingMessage(missing: readonly DocType[]): string {
+  const names = listNames(missing.map((docType) => DOC_TYPE_NAMES[docType]));
+  return missing.length === 1
+    ? `${names} is missing. Add it so you can get new orders.`
+    : `${names} are missing. Add them so you can get new orders.`;
 }
 
 // La frase del documento más urgente. Las fechas son de Melbourne.
@@ -57,12 +70,16 @@ function messageFor(card: DocumentCard): string {
 
 export function AttentionBanner({
   summary,
+  missing = [],
 }: {
   summary: ComplianceSummary;
+  missing?: readonly DocType[];
 }): React.JSX.Element | null {
   const { mostUrgent } = summary;
-  if (!mostUrgent) return null;
-  const tone = semantic[isRedCard(mostUrgent) ? "danger" : "warning"];
+  if (!mostUrgent && missing.length === 0) return null;
+  // Un obligatorio que falta frena los pedidos: es rojo.
+  const isRed = missing.length > 0 || (mostUrgent && isRedCard(mostUrgent));
+  const tone = semantic[isRed ? "danger" : "warning"];
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -81,11 +98,18 @@ export function AttentionBanner({
       </View>
       <View style={styles.texts}>
         <Text style={[styles.title, { color: tone.text }]}>
-          {countTitle(summary.attentionCount)}
+          {countTitle(summary.attentionCount + missing.length)}
         </Text>
-        <Text style={[styles.message, { color: tone.text }]}>
-          {messageFor(mostUrgent)}
-        </Text>
+        {missing.length > 0 ? (
+          <Text style={[styles.message, { color: tone.text }]}>
+            {missingMessage(missing)}
+          </Text>
+        ) : null}
+        {mostUrgent ? (
+          <Text style={[styles.message, { color: tone.text }]}>
+            {messageFor(mostUrgent)}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

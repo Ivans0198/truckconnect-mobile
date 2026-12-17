@@ -87,6 +87,13 @@ const withAttention = [
   }),
 ];
 
+const oneMissing = [
+  documentIn("a", "DRIVER_LICENCE", 400),
+  documentIn("b", "VEHICLE_REGO", 180),
+];
+
+const twoMissing = [documentIn("a", "DRIVER_LICENCE", 32)];
+
 const LONG_REASON =
   "The photo is blurry and the expiry date is cut off at the bottom. " +
   "Take it again on a flat surface with good light, make sure all four " +
@@ -135,6 +142,75 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
     });
 
+    test("shows a required document that is missing", async ({ page }) => {
+      await serveDocuments(page, oneMissing);
+      await openDocs(page);
+
+      await expect(page.getByText("Public Liability · Missing")).toBeVisible();
+      await expect(page.getByText("1 document needs attention")).toBeVisible();
+      await expectFullPageScreenshot(page, `docs-missing-one-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows two missing documents next to one that expires", async ({
+      page,
+    }) => {
+      await serveDocuments(page, twoMissing);
+      await openDocs(page);
+
+      await expect(page.getByText("3 documents need attention")).toBeVisible();
+      await expect(page.getByText(/· Missing$/)).toHaveCount(2);
+      await expectFullPageScreenshot(page, `docs-missing-two-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
+    test("shows the rest of the screen below two missing documents", async ({
+      page,
+    }) => {
+      await serveDocuments(page, twoMissing);
+      await openDocs(page);
+
+      await page.getByText("How alerts work").scrollIntoViewIfNeeded();
+      await expect(page.getByText("How alerts work")).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `docs-missing-two-scrolled-${vp.name}.png`,
+      );
+    });
+
+    test("opens the upload form with the missing type chosen", async ({
+      page,
+    }) => {
+      await serveDocuments(page, oneMissing);
+      await openDocs(page);
+
+      await page
+        .getByRole("button", { name: "Add document: Public Liability" })
+        .click();
+
+      await expect(page).toHaveURL(/documents\/new\?type=PUBLIC_LIABILITY/);
+      await expect(
+        page.getByRole("button", { name: "Change type" }),
+      ).toBeVisible();
+    });
+
+    test("fits a missing document with the letter at 130%", async ({
+      page,
+    }) => {
+      await serveDocuments(page, oneMissing);
+      await openDocs(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("Public Liability · Missing")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `docs-missing-one-130-${vp.name}.png`,
+      );
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
     test("fits a rejection reason three times longer than expected", async ({
       page,
     }) => {
@@ -163,6 +239,21 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(page, `docs-empty-${vp.name}.png`);
       await expectDriverErgonomics(page);
       await expectNoAxeViolations(page);
+    });
+
+    test("shows the empty state below the missing documents", async ({
+      page,
+    }) => {
+      await serveDocuments(page, []);
+      await openDocs(page);
+
+      const add = page.getByRole("button", { name: "Add your first document" });
+      await add.scrollIntoViewIfNeeded();
+      await expect(add).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `docs-empty-scrolled-${vp.name}.png`,
+      );
     });
 
     test("shows the error with Try again, and recovers", async ({ page }) => {

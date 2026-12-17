@@ -135,7 +135,7 @@ async function openTrailerRegistration(
   await page.route("**/vehicles**", (route) => route.fulfill(listOf(vehicles)));
   await signInAsDriver(page);
   await page.getByRole("tab", { name: /Docs/ }).click();
-  await page.getByRole("button", { name: "Add document" }).click();
+  await page.getByRole("button", { name: "Add document", exact: true }).click();
   await page.getByRole("radio", { name: "Trailer Registration" }).click();
 }
 
@@ -220,7 +220,9 @@ for (const vp of viewports) {
       await serveBackend(page);
       await signInAsDriver(page);
       await page.getByRole("tab", { name: /Docs/ }).click();
-      await page.getByRole("button", { name: "Add document" }).click();
+      await page
+        .getByRole("button", { name: "Add document", exact: true })
+        .click();
 
       await expect(page.getByRole("radio")).toHaveCount(5);
       await expectFullPageScreenshot(page, `form-no-type-${vp.name}.png`);
@@ -247,7 +249,9 @@ for (const vp of viewports) {
       });
       await signInAsDriver(page);
       await page.getByRole("tab", { name: /Docs/ }).click();
-      await page.getByRole("button", { name: "Add document" }).click();
+      await page
+        .getByRole("button", { name: "Add document", exact: true })
+        .click();
       await page.getByRole("radio", { name: "Vehicle Registration" }).click();
 
       await expect(page.getByLabel("Loading your vehicles")).toBeVisible();
@@ -307,7 +311,9 @@ for (const vp of viewports) {
       const backend = await serveBackend(page);
       await signInAsDriver(page);
       await page.getByRole("tab", { name: /Docs/ }).click();
-      await page.getByRole("button", { name: "Add document" }).click();
+      await page
+        .getByRole("button", { name: "Add document", exact: true })
+        .click();
 
       await page.getByRole("button", { name: "Submit" }).click();
 
@@ -395,7 +401,9 @@ for (const vp of viewports) {
       );
       await signInAsDriver(page);
       await page.getByRole("tab", { name: /Docs/ }).click();
-      await page.getByRole("button", { name: "Add document" }).click();
+      await page
+        .getByRole("button", { name: "Add document", exact: true })
+        .click();
       await page.getByRole("radio", { name: "Trailer Registration" }).click();
 
       await expect(
@@ -413,7 +421,9 @@ for (const vp of viewports) {
       await serveBackend(page);
       await signInAsDriver(page, { fontScale: 1.3 });
       await page.getByRole("tab", { name: /Docs/ }).click();
-      await page.getByRole("button", { name: "Add document" }).click();
+      await page
+        .getByRole("button", { name: "Add document", exact: true })
+        .click();
 
       await expect(page.getByRole("radio")).toHaveCount(5);
       await expectFullPageScreenshot(page, `form-no-type-130-${vp.name}.png`);
