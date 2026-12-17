@@ -241,6 +241,21 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
     });
 
+    test("shows the empty state below the missing documents", async ({
+      page,
+    }) => {
+      await serveDocuments(page, []);
+      await openDocs(page);
+
+      const add = page.getByRole("button", { name: "Add your first document" });
+      await add.scrollIntoViewIfNeeded();
+      await expect(add).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `docs-empty-scrolled-${vp.name}.png`,
+      );
+    });
+
     test("shows the error with Try again, and recovers", async ({ page }) => {
       await page.route("**/compliance/documents**", (route) =>
         route.fulfill(fulfillJson({ message: "boom" }, 500)),

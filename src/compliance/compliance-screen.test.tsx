@@ -449,6 +449,37 @@ describe("ComplianceScreen: missing required documents", () => {
     ).not.toBeOnTheScreen();
   });
 
+  it.each([
+    ["the tab gets the focus back", () => mockFocusCallbacks.at(-1)?.()],
+    [
+      "the driver pulls down",
+      () =>
+        void screen
+          .getByTestId("compliance-scroll")
+          .props.refreshControl.props.onRefresh(),
+    ],
+  ])("reads the vehicles again when %s", async (_when, trigger) => {
+    serveDocuments(
+      farAway.map((document) =>
+        document.docType === "VEHICLE_REGO"
+          ? { ...document, vehicleId: "vehicle-old" }
+          : document,
+      ),
+    );
+    await renderWithQuery(<ComplianceScreen />);
+    await screen.findByText("Driver Licence");
+    expect(screen.queryByText(/Missing/)).not.toBeOnTheScreen();
+
+    serveVehicles(["vehicle-new"]);
+    await act(async () => {
+      trigger();
+    });
+
+    expect(
+      await screen.findByText("Vehicle Registration · Missing"),
+    ).toBeOnTheScreen();
+  });
+
   it("falls back to the document type when the vehicles cannot be read", async () => {
     server.use(http.get(apiUrl("/vehicles"), () => HttpResponse.error()));
     serveDocuments(withoutLiability);
