@@ -58,10 +58,15 @@ const ICON_PATHS: Partial<Record<FatigueAction, string>> = {
 const PENDING_LABEL = "Saving...";
 const RATE_LIMITED_MESSAGE = "Too many attempts, try again in a moment";
 
-type FatigueActionBarProps = { state: FatigueState };
+type FatigueActionBarProps = {
+  state: FatigueState;
+  // Un día sin cerrar solo se puede terminar: un break no lo arregla.
+  isDayNotClosed?: boolean;
+};
 
 export function FatigueActionBar({
   state,
+  isDayNotClosed = false,
 }: FatigueActionBarProps): React.JSX.Element {
   const startDay = useFatigueAction("start-day");
   const startBreak = useFatigueAction("start-break");
@@ -92,7 +97,9 @@ export function FatigueActionBar({
     else run(action);
   };
 
-  const actions = fatigueActionsFor(state);
+  const actions: FatigueAction[] = isDayNotClosed
+    ? ["end-day"]
+    : fatigueActionsFor(state);
   const isSingle = actions.length === 1;
 
   return (

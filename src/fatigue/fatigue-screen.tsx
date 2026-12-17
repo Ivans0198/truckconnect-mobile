@@ -10,6 +10,7 @@ import { Skeleton } from "@/ui/states/skeleton";
 import { combineSections, viewStateOf } from "@/ui/states/view-state";
 
 import { AcceptanceBanner } from "./acceptance-banner";
+import { DayNotClosedNotice, isDayNotClosed } from "./day-not-closed";
 import { FatigueActionBar } from "./fatigue-action-bar";
 import { FatigueStats } from "./fatigue-stats";
 import { HoursRing } from "./hours-ring";
@@ -68,6 +69,8 @@ export function FatigueScreen(): React.JSX.Element {
   const eventsView = viewStateOf(events, (list) => list.length === 0);
   const weekView = viewStateOf(week, (summary) => summary.byDay.length === 0);
   const allFailed = combineSections([statusView, eventsView, weekView]);
+  const isUnclosed =
+    statusView.status === "ready" && isDayNotClosed(statusView.data, now);
 
   return (
     <View style={styles.screen}>
@@ -94,7 +97,9 @@ export function FatigueScreen(): React.JSX.Element {
           }
         >
           <View style={styles.card}>
-            {statusView.status === "ready" ? (
+            {isUnclosed ? (
+              <DayNotClosedNotice />
+            ) : statusView.status === "ready" ? (
               <>
                 <HoursRing
                   state={statusView.data.state}
@@ -122,7 +127,10 @@ export function FatigueScreen(): React.JSX.Element {
           </View>
           <AcceptanceBanner acceptance={acceptance} />
           {statusView.status === "ready" ? (
-            <FatigueActionBar state={statusView.data.state} />
+            <FatigueActionBar
+              state={statusView.data.state}
+              isDayNotClosed={isUnclosed}
+            />
           ) : null}
           <TodayEvents
             view={eventsView}

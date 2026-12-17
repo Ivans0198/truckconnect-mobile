@@ -358,6 +358,107 @@ describe("FatigueScreen", () => {
     }
   });
 
+  describe("a day that was never closed", () => {
+    const startedAgo = (ms: number): string =>
+      new Date(FATIGUE_NOW.getTime() - ms).toISOString();
+    const ONE_HOUR_MS = 60 * ONE_MINUTE_MS;
+
+    it("shows Day not closed instead of the hours after 25 hours", async () => {
+      serveStatus(
+        statusWith({
+          hoursWorked: 25,
+          hoursRemaining: 0,
+          dayStartedAt: startedAgo(25 * ONE_HOUR_MS),
+        }),
+      );
+
+      await renderWithQuery(<FatigueScreen />);
+
+      expect(await screen.findByText("Day not closed")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Your day started more than 24 hours ago and was never ended. End your day to see your hours again.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("hours-ring")).not.toBeOnTheScreen();
+      expect(screen.queryByText("25h 00m")).not.toBeOnTheScreen();
+      expect(screen.queryByText("Remaining")).not.toBeOnTheScreen();
+      expect(screen.queryByText("Next break in")).not.toBeOnTheScreen();
+    });
+
+    it.each(["working", "on_break"] as const)(
+      "offers End Day as the only action while %s",
+      async (state) => {
+        serveStatus(
+          statusWith({ state, dayStartedAt: startedAgo(25 * ONE_HOUR_MS) }),
+        );
+
+        await renderWithQuery(<FatigueScreen />);
+
+        expect(
+          await screen.findByRole("button", { name: "End Day" }),
+        ).toBeOnTheScreen();
+        expect(
+          screen.queryByRole("button", { name: "Take Break" }),
+        ).not.toBeOnTheScreen();
+        expect(
+          screen.queryByRole("button", { name: "End Break" }),
+        ).not.toBeOnTheScreen();
+      },
+    );
+
+    it("asks for confirmation before ending the day", async () => {
+      serveStatus(statusWith({ dayStartedAt: startedAgo(25 * ONE_HOUR_MS) }));
+      await renderWithQuery(<FatigueScreen />);
+
+      await fireEvent.press(
+        await screen.findByRole("button", { name: "End Day" }),
+      );
+
+      expect(await screen.findByText("End your day?")).toBeOnTheScreen();
+    });
+
+    it.each([23, 24])("shows the hours as usual after %i hours", async (h) => {
+      serveStatus(statusWith({ dayStartedAt: startedAgo(h * ONE_HOUR_MS) }));
+
+      await renderWithQuery(<FatigueScreen />);
+
+      expect(await screen.findByTestId("hours-ring")).toBeOnTheScreen();
+      expect(screen.getByText("Remaining")).toBeOnTheScreen();
+      expect(
+        screen.getByRole("button", { name: "Take Break" }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("Day not closed")).not.toBeOnTheScreen();
+    });
+
+    it("ignores an old start once the day has ended", async () => {
+      serveStatus(
+        statusWith({
+          state: "off_duty",
+          dayStartedAt: startedAgo(25 * ONE_HOUR_MS),
+          nextBreakDueAt: null,
+        }),
+      );
+
+      await renderWithQuery(<FatigueScreen />);
+
+      expect(await screen.findByText("Off duty")).toBeOnTheScreen();
+      expect(screen.queryByText("Day not closed")).not.toBeOnTheScreen();
+    });
+
+    it("switches to Day not closed when the 24 hours pass with the screen open", async () => {
+      serveStatus(statusWith({ dayStartedAt: startedAgo(24 * ONE_HOUR_MS) }));
+      await renderWithQuery(<FatigueScreen />);
+      await screen.findByTestId("hours-ring");
+
+      await act(async () => {
+        jest.advanceTimersByTime(ONE_MINUTE_MS);
+      });
+
+      expect(await screen.findByText("Day not closed")).toBeOnTheScreen();
+    });
+  });
+
   describe("sections that fail on their own (E-1, E-2, E-4)", () => {
     const failing = () => new HttpResponse(null, { status: 500 });
 

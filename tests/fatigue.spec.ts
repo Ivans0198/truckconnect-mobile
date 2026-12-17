@@ -200,6 +200,53 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(page, `fatigue-red-${vp.name}.png`);
     });
 
+    test("asks to end a day that was never closed", async ({ page }) => {
+      await mockFatigue(page, {
+        hoursWorked: 59.35,
+        hoursRemaining: 0,
+        dayStartedAt: new Date(
+          FIXED_NOW.getTime() - 59.35 * 3_600_000,
+        ).toISOString(),
+      });
+      await openFatigue(page);
+
+      await expect(page.getByText("Day not closed")).toBeVisible();
+      await expect(page.getByText("59h 21m")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "End Day" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Take Break" }),
+      ).toHaveCount(0);
+      await expect(page.getByText("No events yet today.")).toBeVisible();
+      await expect(page.getByText("Total worked")).toBeAttached();
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+      await expectFullPageScreenshot(
+        page,
+        `fatigue-day-not-closed-${vp.name}.png`,
+      );
+    });
+
+    test("fits a day that was never closed at 130%", async ({ page }) => {
+      await mockFatigue(page, {
+        hoursWorked: 25,
+        hoursRemaining: 0,
+        dayStartedAt: new Date(
+          FIXED_NOW.getTime() - 25 * 3_600_000,
+        ).toISOString(),
+      });
+      await openFatigue(page, { fontScale: 1.3 });
+
+      await expect(page.getByText("Day not closed")).toBeVisible();
+      await expect(page.getByText("No events yet today.")).toBeVisible();
+      await expect(page.getByText("Total worked")).toBeAttached();
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+      await expectFullPageScreenshot(
+        page,
+        `fatigue-day-not-closed-130-${vp.name}.png`,
+      );
+    });
+
     test("warns that new orders cannot be accepted", async ({ page }) => {
       await mockFatigue(page, {
         hoursWorked: 12,
