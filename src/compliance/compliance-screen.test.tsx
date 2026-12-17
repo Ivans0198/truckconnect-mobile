@@ -1,4 +1,11 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { StyleSheet } from "react-native";
 
@@ -11,6 +18,7 @@ import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 import { ApiFailure } from "@/api/api-failure";
 import { loadErrorMessage, loadingLabel } from "@/ui/states/messages";
+import { PROFILE_VEHICLES_KEY } from "@/profile/queries";
 import { fontSize, TOUCH_TARGET_MIN } from "@/theme/tokens";
 
 import { ComplianceScreen } from "./compliance-screen";
@@ -43,14 +51,34 @@ function serveDocuments(items: ComplianceDocument[]): { calls: () => number } {
   return { calls: () => calls };
 }
 
+function serveVehicles(ids: string[]): void {
+  server.use(
+    http.get(apiUrl("/vehicles"), () =>
+      HttpResponse.json({
+        items: ids.map((id) => ({ id, isActive: true })),
+        total: ids.length,
+        page: 1,
+        limit: 100,
+        totalPages: 1,
+      }),
+    ),
+  );
+}
+
+// Los tres obligatorios, vigentes y lejos de vencer.
 const farAway = [
   approvedExpiringIn("a", "DRIVER_LICENCE", 400),
   approvedExpiringIn("b", "VEHICLE_REGO", 180),
+  approvedExpiringIn("p", "PUBLIC_LIABILITY", 300),
 ];
+const withoutLiability = farAway.filter(
+  (document) => document.docType !== "PUBLIC_LIABILITY",
+);
 
 beforeEach(() => {
   mockPush.mockClear();
   mockFocusCallbacks.length = 0;
+  serveVehicles([]);
   jest.useFakeTimers({
     advanceTimers: true,
     now: COMPLIANCE_NOW,
@@ -83,7 +111,7 @@ describe("ComplianceScreen", () => {
 
     expect(await screen.findByText("Driver Licence")).toBeOnTheScreen();
     expect(screen.getByText("Vehicle Registration")).toBeOnTheScreen();
-    expect(screen.getAllByText("Valid")).toHaveLength(2);
+    expect(screen.getAllByText("Valid")).toHaveLength(3);
     expect(screen.queryByText(/need.* attention/)).not.toBeOnTheScreen();
   });
 
@@ -91,6 +119,7 @@ describe("ComplianceScreen", () => {
     serveDocuments([
       approvedExpiringIn("a", "PUBLIC_LIABILITY", 32),
       approvedExpiringIn("b", "DRIVER_LICENCE", 400),
+      approvedExpiringIn("c", "VEHICLE_REGO", 180),
     ]);
     await renderWithQuery(<ComplianceScreen />);
 
@@ -190,7 +219,7 @@ describe("ComplianceScreen", () => {
 
   it("keeps the list and the other cards when a document has a status the contract does not declare", async () => {
     serveDocuments([
-      ...farAway,
+      ...withoutLiability,
       {
         ...approvedExpiringIn("c", "PUBLIC_LIABILITY", 100),
         status: "ARCHIVED" as ComplianceDocument["status"],
@@ -265,5 +294,169 @@ describe("ComplianceScreen", () => {
       .map((text) => StyleSheet.flatten(text.props.style)?.fontSize);
     for (const size of sizes)
       expect(size).toBeGreaterThanOrEqual(fontSize.body);
+  });
+});
+
+describe("ComplianceScreen: missing required documents", () => {
+  it("shows a Missing card for Public Liability and counts it", async () => {
+    serveDocuments(withoutLiability);
+    await renderWithQuery(<ComplianceScreen />);
+
+    expect(
+      await screen.findByText("Public Liability · Missing"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("1 document needs attention")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Public Liability is missing. Add it so you can get new orders.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["DRIVER_LICENCE", "Driver Licence"],
+    ["PUBLIC_LIABILITY", "Public Liability"],
+    ["VEHICLE_REGO", "Vehicle Registration"],
+  ] as const)("opens the upload form with %s chosen", async (type, name) => {
+    serveDocuments(farAway.filter((document) => document.docType !== type));
+    await renderWithQuery(<ComplianceScreen />);
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: `Add document: ${name}` }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith(`/documents/new?type=${type}`);
+  });
+
+  it("shows no Missing card when the driver has the three required documents", async () => {
+    serveDocuments(farAway);
+    await renderWithQuery(<ComplianceScreen />);
+
+    await screen.findByText("Driver Licence");
+    expect(screen.queryByText(/Missing/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/missing/)).not.toBeOnTheScreen();
+  });
+
+  it("does not ask for the optional types", async () => {
+    serveDocuments(farAway);
+    await renderWithQuery(<ComplianceScreen />);
+
+    await screen.findByText("Driver Licence");
+    expect(screen.queryByText(/Trailer|Dangerous/)).not.toBeOnTheScreen();
+  });
+
+  it.each(["PENDING_REVIEW", "REJECTED", "EXPIRED"] as const)(
+    "does not call a %s document missing",
+    async (status) => {
+      serveDocuments([
+        ...withoutLiability,
+        { ...approvedExpiringIn("p", "PUBLIC_LIABILITY", 300), status },
+      ]);
+      await renderWithQuery(<ComplianceScreen />);
+
+      await screen.findByText("Public Liability");
+      expect(screen.queryByText(/Missing/)).not.toBeOnTheScreen();
+    },
+  );
+
+  it("adds the missing ones to the documents that need attention and names both", async () => {
+    serveDocuments([
+      approvedExpiringIn("a", "DRIVER_LICENCE", 32),
+      approvedExpiringIn("b", "VEHICLE_REGO", 180),
+    ]);
+    await renderWithQuery(<ComplianceScreen />);
+
+    expect(
+      await screen.findByText("2 documents need attention"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Public Liability is missing. Add it so you can get new orders.",
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Driver Licence expires in 32 days/),
+    ).toBeOnTheScreen();
+  });
+
+  it("names two missing documents in one sentence", async () => {
+    serveDocuments([approvedExpiringIn("a", "DRIVER_LICENCE", 400)]);
+    await renderWithQuery(<ComplianceScreen />);
+
+    expect(
+      await screen.findByText(
+        "Vehicle Registration and Public Liability are missing. Add them so you can get new orders.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("2 documents need attention")).toBeOnTheScreen();
+  });
+
+  it("shows the three Missing cards to a driver with no documents at all", async () => {
+    serveDocuments([]);
+    await renderWithQuery(<ComplianceScreen />);
+
+    expect(
+      await screen.findByText("3 documents need attention"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Driver Licence, Vehicle Registration and Public Liability are missing. Add them so you can get new orders.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByText(/· Missing$/)).toHaveLength(3);
+  });
+
+  it("calls the rego missing when the only one belongs to another vehicle", async () => {
+    serveVehicles(["vehicle-mine"]);
+    serveDocuments(
+      farAway.map((document) =>
+        document.docType === "VEHICLE_REGO"
+          ? { ...document, vehicleId: "vehicle-old" }
+          : document,
+      ),
+    );
+    await renderWithQuery(<ComplianceScreen />);
+
+    expect(
+      await screen.findByText("Vehicle Registration · Missing"),
+    ).toBeOnTheScreen();
+  });
+
+  it("does not call the rego missing when it belongs to the driver's vehicle", async () => {
+    serveVehicles(["vehicle-mine"]);
+    serveDocuments(
+      withoutLiability.map((document) =>
+        document.docType === "VEHICLE_REGO"
+          ? { ...document, vehicleId: "vehicle-mine" }
+          : document,
+      ),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    await render(
+      <QueryClientProvider client={client}>
+        <ComplianceScreen />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByText("Public Liability · Missing");
+    await waitFor(() =>
+      expect(client.getQueryData(PROFILE_VEHICLES_KEY)).toHaveLength(1),
+    );
+    expect(
+      screen.queryByText("Vehicle Registration · Missing"),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("falls back to the document type when the vehicles cannot be read", async () => {
+    server.use(http.get(apiUrl("/vehicles"), () => HttpResponse.error()));
+    serveDocuments(withoutLiability);
+    await renderWithQuery(<ComplianceScreen />);
+
+    await screen.findByText("Public Liability · Missing");
+    expect(
+      screen.queryByText("Vehicle Registration · Missing"),
+    ).not.toBeOnTheScreen();
   });
 });

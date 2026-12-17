@@ -10,6 +10,7 @@ import {
 import { Text } from "@/ui/text";
 
 import { useNow } from "@/fatigue/use-now";
+import { useActiveVehicles } from "@/profile/queries";
 import { EmptyState } from "@/ui/states/empty-state";
 import { LoadError } from "@/ui/states/load-error";
 import { loadingLabel } from "@/ui/states/messages";
@@ -29,6 +30,8 @@ import { summarizeDocuments } from "./attention";
 import { AttentionBanner } from "./attention-banner";
 import { ComplianceDocumentCard } from "./document-card";
 import { ComplianceIcon } from "./icons";
+import { missingDocTypes } from "./missing";
+import { MissingDocumentCard } from "./missing-document-card";
 import { useComplianceDocuments } from "./queries";
 import type { DocType } from "./types";
 
@@ -41,10 +44,16 @@ const ALERTS_TEXT =
 export function ComplianceScreen(): React.JSX.Element {
   const router = useRouter();
   const documents = useComplianceDocuments();
+  const vehicles = useActiveVehicles();
   const now = useNow();
   const [isPulling, setIsPulling] = useState(false);
 
   const { refetch, data } = documents;
+  const { refetch: refetchVehicles, data: activeVehicles } = vehicles;
+  const missing = useMemo(
+    () => (data ? missingDocTypes(data, activeVehicles) : []),
+    [data, activeVehicles],
+  );
   const summary = useMemo(
     () => (data ? summarizeDocuments(data, now) : null),
     [data, now],
@@ -61,17 +70,18 @@ export function ComplianceScreen(): React.JSX.Element {
         return;
       }
       void refetch();
-    }, [refetch]),
+      void refetchVehicles();
+    }, [refetch, refetchVehicles]),
   );
 
   const onRefresh = useCallback(async () => {
     setIsPulling(true);
     try {
-      await refetch();
+      await Promise.all([refetch(), refetchVehicles()]);
     } finally {
       setIsPulling(false);
     }
-  }, [refetch]);
+  }, [refetch, refetchVehicles]);
 
   const openForm = (docType?: DocType): void => {
     router.push(docType ? `/documents/new?type=${docType}` : "/documents/new");
@@ -112,6 +122,18 @@ export function ComplianceScreen(): React.JSX.Element {
             onRetry={() => void refetch()}
           />
         ) : null}
+        {(view.status === "ready" || view.status === "empty") && summary ? (
+          <>
+            <AttentionBanner summary={summary} missing={missing} />
+            {missing.map((docType) => (
+              <MissingDocumentCard
+                key={docType}
+                docType={docType}
+                onAdd={openForm}
+              />
+            ))}
+          </>
+        ) : null}
         {view.status === "empty" ? (
           <EmptyState
             message="No documents yet"
@@ -124,7 +146,6 @@ export function ComplianceScreen(): React.JSX.Element {
         ) : null}
         {view.status === "ready" && summary ? (
           <>
-            <AttentionBanner summary={summary} />
             <Text style={styles.sectionLabel}>
               {`Your documents · ${summary.cards.length} total`}
             </Text>
