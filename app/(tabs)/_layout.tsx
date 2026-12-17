@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useComplianceAttention } from "@/compliance/queries";
 import { useIncidentDraftPurge } from "@/incidents/use-incident-draft-purge";
+import { useOrderNotificationSync } from "@/notifications/order-sync";
 import { useQueueDrain } from "@/offline/use-queue-drain";
 import { TabBar } from "@/navigation/tab-bar";
 import { usePurgeExpiredDrafts } from "@/pod/use-purge-expired-drafts";
@@ -18,6 +19,9 @@ export default function TabsLayout(): React.JSX.Element {
   useQueueDrain();
   // El seguimiento corre mientras haya una orden en curso, no por pantalla.
   useTrackingSync();
+  // Una asignación o una cancelación de la oficina refresca las órdenes, sea
+  // cual sea la pantalla abierta.
+  useOrderNotificationSync();
   // Un POD rechazado que nadie retomó en 7 días se borra del teléfono.
   usePurgeExpiredDrafts();
   // Lo mismo para un incidente rechazado: vence a los días configurados.

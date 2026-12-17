@@ -1,4 +1,5 @@
-import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { router, useIsFocused } from "expo-router";
 import { useEffect } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
@@ -33,6 +34,8 @@ import {
 } from "./order-states";
 import { isKnownStatus } from "./order-status-label";
 import {
+  ORDERS_IN_PROGRESS_KEY,
+  ORDERS_TODAY_KEY,
   OrderUnavailableError,
   orderViewState,
   useOrder,
@@ -140,23 +143,31 @@ function ActiveOrderBody({
 
 function EndedOrder({ order }: { order: Order }): React.JSX.Element {
   const isCancelled = order.status === "CANCELLED";
+  const isFocused = useIsFocused();
+  const client = useQueryClient();
 
+  // La lista de órdenes en curso es la que enciende el seguimiento: sin
+  // volver a pedirla, el GPS seguiría con la orden ya cancelada.
   useEffect(() => {
-    if (!isCancelled) return undefined;
+    if (!isCancelled) return;
+    void client.invalidateQueries({ queryKey: ORDERS_IN_PROGRESS_KEY });
+    void client.invalidateQueries({ queryKey: ORDERS_TODAY_KEY });
+  }, [isCancelled, client]);
+
+  // La cuenta corre solo con la pantalla a la vista: con otra encima,
+  // `replace` se llevaría esa otra, y el conductor no habría leído el aviso.
+  useEffect(() => {
+    if (!isCancelled || !isFocused) return undefined;
     const timer = setTimeout(() => router.replace("/"), CANCELLED_NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [isCancelled]);
+  }, [isCancelled, isFocused]);
 
   if (isCancelled) {
     return (
       <MessageScreen
         isAnnounced
         notice={<RejectionNotice orderId={order.id} />}
-        message={
-          order.cancellationReason
-            ? `This order was cancelled: ${order.cancellationReason}`
-            : "This order was cancelled"
-        }
+        message={cancelledMessageOf(order)}
       />
     );
   }
@@ -174,6 +185,13 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
   ) : (
     <UnknownStatus notice={notice} />
   );
+}
+
+function cancelledMessageOf(order: Order): string {
+  const message = `${order.orderNumber} was cancelled by the office`;
+  return order.cancellationReason
+    ? `${message}: ${order.cancellationReason}`
+    : message;
 }
 
 function TripScreen({
