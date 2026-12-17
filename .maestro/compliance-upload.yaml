@@ -6,7 +6,8 @@
 # Corre con `pnpm e2e:android` (emulador o teléfono por USB, dev build
 # instalado con `pnpm android` DESPUES de sumar expo-image-picker, Metro
 # corriendo con `pnpm start`). Sin EXPO_PUBLIC_API_URL los mocks de
-# src/mocks listan un Public Liability a 32 días. Fuera del gate a propósito:
+# src/mocks listan un Public Liability a 32 días y ninguna rego, así que la
+# tarjeta de la rego faltante va arriba y la de Public Liability pide scroll. Fuera del gate a propósito:
 # ver CLAUDE.md → Testing layers.
 appId: au.com.truckconnect.driver
 env:
@@ -33,11 +34,14 @@ env:
 - hideKeyboard
 - tapOn: "Sign in"
 - tapOn: "Docs"
-# "How alerts work" solo existe en Docs: el nombre "Docs" también es el de la
-# pestaña.
+# La tarjeta de faltante solo existe en Docs: el nombre "Docs" también es el de
+# la pestaña.
 - extendedWaitUntil:
-    visible: "How alerts work"
+    visible: "Vehicle Registration · Missing"
     timeout: 30000
+- scrollUntilVisible:
+    element: "Upload renewed document"
+    centerElement: true
 - tapOn: "Upload renewed document"
 - extendedWaitUntil:
     visible: "Upload document"
