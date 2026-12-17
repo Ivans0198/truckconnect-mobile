@@ -60,8 +60,9 @@ jest.mock("expo-router", () => ({
     back: (...args: unknown[]) => mockBack(...args),
     canGoBack: () => true,
   },
-  useIsFocused: () => true,
+  useIsFocused: () => mockIsFocused,
 }));
+let mockIsFocused = true;
 
 // 12:35 PM en Melbourne.
 const NOW = new Date("2026-11-27T01:35:00.000Z");
@@ -107,6 +108,7 @@ const nextButton = (name: string | RegExp) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsFocused = true;
   jest.useFakeTimers({
     advanceTimers: true,
     now: NOW,
@@ -661,7 +663,7 @@ describe("ActiveOrderScreen: without signal", () => {
       expect(screen.queryAllByText("Pending sync")).toHaveLength(0),
     );
     expect(
-      await screen.findByText(/This order was cancelled/),
+      await screen.findByText(/was cancelled by the office/),
     ).toBeOnTheScreen();
     await act(async () => {
       jest.advanceTimersByTime(CANCELLED_NOTICE_MS);
@@ -747,12 +749,41 @@ describe("ActiveOrderScreen: other order states", () => {
     await renderActive(cancelledOrder);
 
     expect(
-      await screen.findByText(/This order was cancelled/),
+      await screen.findByText(/was cancelled by the office/),
     ).toBeOnTheScreen();
     await act(async () => {
       jest.advanceTimersByTime(CANCELLED_NOTICE_MS);
     });
     expect(mockReplace).toHaveBeenCalledWith("/");
+  });
+
+  it.each([
+    [
+      "with the reason",
+      cancelledOrder,
+      "TC-1001 was cancelled by the office: Client cancelled the shipment.",
+    ],
+    [
+      "without a reason",
+      { ...cancelledOrder, cancellationReason: null },
+      "TC-1001 was cancelled by the office",
+    ],
+  ])("names the cancelled order %s", async (_name, order, message) => {
+    await renderActive(order);
+
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+  });
+
+  it("does not navigate while another screen is on top of it", async () => {
+    mockIsFocused = false;
+    await renderActive(cancelledOrder);
+    await screen.findByText(/was cancelled by the office/);
+
+    await act(async () => {
+      jest.advanceTimersByTime(CANCELLED_NOTICE_MS);
+    });
+
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("says a delivered order is done and offers Home", async () => {
@@ -942,7 +973,7 @@ describe("ActiveOrderScreen: where the queue notice sits", () => {
     useQueueStore.getState().addNotice(noticeFor(cancelledOrder.id));
     await renderActive(cancelledOrder);
 
-    const message = await screen.findByText(/This order was cancelled/);
+    const message = await screen.findByText(/was cancelled by the office/);
     const container = message.parent;
     expect(container).not.toBeNull();
     expect(
@@ -1126,7 +1157,9 @@ describe("ActiveOrderScreen: the cargo", () => {
     async (order) => {
       await renderActive(order);
 
-      await screen.findByText(/This order was/);
+      await screen.findByText(
+        /This order was delivered|was cancelled by the office/,
+      );
       expect(screen.queryByTestId("cargo-summary")).not.toBeOnTheScreen();
       expect(screen.queryByText("Cargo")).not.toBeOnTheScreen();
     },
