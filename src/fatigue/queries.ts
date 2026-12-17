@@ -15,6 +15,10 @@ export const FATIGUE_WEEK_KEY = ["fatigue", "week"] as const;
 
 const REFRESH_INTERVAL_MS = 60_000;
 
+// El evento lo fecha el servidor y `to` sale del reloj del teléfono: sin
+// margen, un teléfono atrasado deja fuera del rango lo que acaba de registrar.
+const PHONE_CLOCK_LAG_TOLERANCE_MS = 5 * 60_000;
+
 // Los fetchers lanzan un ApiFailure ante un fallo, como toda query de la app.
 export async function fetchFatigueStatus(): Promise<FatigueStatus> {
   return unwrapResponse(api.GET("/fatigue/status"));
@@ -26,7 +30,9 @@ export async function fetchFatigueEvents(now: Date): Promise<FatigueEvent[]> {
       params: {
         query: {
           from: startOfMelbourneDay(now).toISOString(),
-          to: now.toISOString(),
+          to: new Date(
+            now.getTime() + PHONE_CLOCK_LAG_TOLERANCE_MS,
+          ).toISOString(),
         },
       },
     }),
