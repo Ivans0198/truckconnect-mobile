@@ -38,6 +38,7 @@ import {
 import { useTrackingSync } from "@/tracking/use-tracking-sync";
 
 import { PodConfirmScreen } from "./confirm-screen";
+import * as podLocationModule from "./pod-location";
 import { enqueuePod } from "./enqueue-pod";
 import {
   draftKeyOf,
@@ -219,14 +220,44 @@ describe("delivering without a connection (US4)", () => {
     expect(files.has(SIGNATURE.uri)).toBe(true);
   });
 
-  it("keeps the time of the Submit tap with the POD (#215)", async () => {
-    const before = Date.now();
+  it("keeps the time of the Submit tap, not the time it was queued (#215)", async () => {
+    const tappedAt = "2026-11-27T02:00:00.000Z";
+    jest
+      .spyOn(podLocationModule, "podLocation")
+      .mockImplementationOnce(async () => {
+        // El GPS tarda: la hora tiene que ser la de antes de esperarlo.
+        jest.setSystemTime(Date.parse("2026-11-27T02:05:00.000Z"));
+        return null;
+      });
+    await renderScreens();
+    await act(async () => onlineManager.setOnline(false));
+    jest.useFakeTimers({
+      now: Date.parse(tappedAt),
+      doNotFake: [
+        "hrtime",
+        "nextTick",
+        "performance",
+        "queueMicrotask",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "requestIdleCallback",
+        "cancelIdleCallback",
+        "setImmediate",
+        "clearImmediate",
+        "setInterval",
+        "clearInterval",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    });
+    try {
+      await submit();
+      await screen.findByText(QUEUED);
+    } finally {
+      jest.useRealTimers();
+    }
 
-    await submitOffline();
-
-    const occurredAt = Date.parse(pods()[0]!.occurredAt!);
-    expect(occurredAt).toBeGreaterThanOrEqual(before);
-    expect(occurredAt).toBeLessThanOrEqual(Date.parse(pods()[0]!.createdAt));
+    expect(pods()[0]?.occurredAt).toBe(tappedAt);
   });
 
   it("shows the order as Delivered with Pending sync on Home", async () => {
@@ -250,6 +281,18 @@ describe("delivering without a connection (US4)", () => {
     await waitFor(async () => expect(await isTrackingRunning()).toBe(false));
   });
 
+  it("keeps the time when the register does not get out with a connection (#215)", async () => {
+    server.use(
+      http.post(apiUrl("/orders/:id/pod"), () => HttpResponse.error()),
+    );
+    await renderScreens();
+
+    await submit();
+
+    await screen.findByText(QUEUED);
+    expect(pods()[0]?.occurredAt).toEqual(expect.any(String));
+  });
+
   it.each([500, 429, 401])(
     "queues the POD when the register answers %i with a connection",
     async (status) => {
@@ -260,7 +303,7 @@ describe("delivering without a connection (US4)", () => {
 
       expect(await screen.findByText(QUEUED)).toBeOnTheScreen();
       expect(pods()).toHaveLength(1);
-      expect(pods()[0]?.occurredAt).toEqual(expect.any(String));
+      expect(pods()[0]).not.toHaveProperty("occurredAt");
     },
   );
 

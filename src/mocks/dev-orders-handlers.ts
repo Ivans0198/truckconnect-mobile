@@ -23,6 +23,7 @@ const ETA_SPEED_KMH = 42;
 const UPLOAD_URL_LIFETIME_SECONDS = 900;
 const DEV_POD_UPLOADS_PATH = "__dev-pod-uploads";
 const RECEIVER_NAME_MIN = 2;
+const MAX_CLOCK_SKEW_MS = 2 * MS_PER_MINUTE;
 
 const jsonResponse = (body: unknown, status = HTTP_OK): Response =>
   new Response(JSON.stringify(body), {
@@ -41,6 +42,17 @@ const failure = (
 
 const badRequest = (message: string): Response =>
   failure(HTTP_BAD_REQUEST, message, "Bad Request");
+
+// Como el back: opcional, con formato de fecha y no más de 2 minutos adelante.
+function occurredAtError(value: unknown, now: Date): string | null {
+  if (value === undefined) return null;
+  const time = typeof value === "string" ? Date.parse(value) : Number.NaN;
+  if (Number.isNaN(time)) return "occurredAt must be a valid RFC 3339 date";
+  if (time > now.getTime() + MAX_CLOCK_SKEW_MS) {
+    return "occurredAt is in the future";
+  }
+  return null;
+}
 
 const notFound = (): Response =>
   failure(HTTP_NOT_FOUND, "Order not found", "Not Found");
@@ -257,6 +269,8 @@ export function createDevOrdersRoutes(
         `Cannot move an order from ${order.status} to ${String(body.status)}`,
       );
     }
+    const timeError = occurredAtError(body.occurredAt, now());
+    if (timeError !== null) return badRequest(timeError);
     return jsonResponse(update(order, { status: next }));
   }
 
@@ -351,11 +365,14 @@ export function createDevOrdersRoutes(
     ) {
       return badRequest("photoKey, signatureKey and signedByName are required");
     }
+    const timeError = occurredAtError(body.occurredAt, now());
+    if (timeError !== null) return badRequest(timeError);
     const stamp = now().toISOString();
     return jsonResponse(
       update(order, {
         status: "DELIVERED",
-        deliveredAt: stamp,
+        deliveredAt:
+          typeof body.occurredAt === "string" ? body.occurredAt : stamp,
         pod: {
           id: `dev-pod-${order.id}`,
           driverId: driverAccountFixture.id,

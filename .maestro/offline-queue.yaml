@@ -94,3 +94,6 @@ env:
     notVisible: "Pending sync"
     timeout: 90000
 - assertVisible: "Start Loading"
+# El cambio se hizo sin red, así que sale con `occurredAt` (#215): los mocks lo
+# validan como el back y lo aceptan, sin aviso de rechazo.
+- assertNotVisible: ".*Your last changes were not sent.*"

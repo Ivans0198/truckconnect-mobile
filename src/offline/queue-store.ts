@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { PodPayload } from "@/pod/types";
 
 import { createFileStorage } from "./file-storage";
+import { afterFailedAttempt } from "./occurred-at";
 import {
   noticeKeyOf,
   type IncidentPayload,
@@ -29,7 +30,10 @@ type QueueMutations = {
     id: string,
     changes: Partial<PodPayload> | Partial<IncidentPayload>,
   ) => void;
-  recordAttempt: (ids: readonly string[]) => void;
+  recordAttempt: (
+    ids: readonly string[],
+    failure?: { offline: boolean },
+  ) => void;
   addNotice: (notice: QueueNotice) => void;
   dismissNotice: (key: string) => void;
 };
@@ -53,13 +57,9 @@ export const useQueueStore = create<QueueState & QueueMutations>()(
               : action,
           ),
         })),
-      recordAttempt: (ids) =>
+      recordAttempt: (ids, failure = { offline: false }) =>
         set((s) => ({
-          actions: s.actions.map((action) =>
-            ids.includes(action.id)
-              ? { ...action, attempts: action.attempts + 1 }
-              : action,
-          ),
+          actions: afterFailedAttempt(s.actions, ids, failure),
         })),
       addNotice: (notice) =>
         set((s) => ({

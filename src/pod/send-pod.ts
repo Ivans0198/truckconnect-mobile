@@ -28,10 +28,15 @@ function urlRequester(
   rejection: { status: number | null },
 ): (fileSizeBytes: number) => Promise<UploadTarget> {
   return async (fileSizeBytes) => {
-    const { data, response } = await api.POST("/orders/{id}/pod/upload-url", {
-      params: { path: { id: orderId } },
-      body: { asset, mimeType: file.mimeType, fileSizeBytes },
-    });
+    // Un fetch que lanza no llegó al servidor, sea cual sea la clase del error.
+    const { data, response } = await api
+      .POST("/orders/{id}/pod/upload-url", {
+        params: { path: { id: orderId } },
+        body: { asset, mimeType: file.mimeType, fileSizeBytes },
+      })
+      .catch(() => {
+        throw new UploadError({ stage: "request-url", kind: "offline" });
+      });
     if (data) return data;
     const verdict = classifyResult({
       kind: "response",
@@ -77,7 +82,13 @@ async function uploadMissingFiles(
       // Solo un 4xx del back al pedir la URL es un rechazo del POD; un PUT que
       // la tienda rechaza dos veces es un fallo del archivo, que se reintenta.
       if (error.kind !== "rejected" || rejection.status === null) {
-        return { keys, failure: { kind: "retry", keys } };
+        return {
+          keys,
+          failure:
+            error.kind === "offline"
+              ? { kind: "retry", keys, offline: true }
+              : { kind: "retry", keys },
+        };
       }
       return {
         keys,
@@ -121,7 +132,7 @@ export async function sendPod(
     );
   } catch {
     // Un fetch que lanza no llegó al servidor: se lee como falta de red.
-    return { kind: "retry", keys };
+    return { kind: "retry", keys, offline: true };
   }
   if (response.data) return { kind: "done", order: response.data };
   const { status } = response.response;

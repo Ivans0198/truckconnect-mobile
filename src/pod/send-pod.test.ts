@@ -211,6 +211,7 @@ describe("sendPod", () => {
 
     expect(result).toEqual({
       kind: "retry",
+      offline: true,
       keys: { photo: null, signature: null },
     });
   });
@@ -243,7 +244,10 @@ describe("sendPod", () => {
       ),
     );
 
-    expect((await sendPod(pod())).kind).toBe("retry");
+    expect(await sendPod(pod())).toMatchObject({
+      kind: "retry",
+      offline: true,
+    });
   });
 
   it.each([400, 403, 404])(

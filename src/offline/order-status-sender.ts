@@ -7,7 +7,7 @@ import type { Order } from "@/orders/types";
 import { lastKnownLocation } from "@/tracking/tracking";
 
 import { classifyResult } from "./drain";
-import { occurredAtOf, sendWithOccurredAt } from "./occurred-at";
+import { sendWithOccurredAt } from "./occurred-at";
 import type { QueuedAction, QueueNotice, SendResult, Sender } from "./types";
 
 type StatusAction = Extract<QueuedAction, { kind: "order-status" }>;
@@ -52,7 +52,7 @@ export function createOrderStatusSender(
     let response;
     try {
       const body = statusBody(action);
-      response = await sendWithOccurredAt(occurredAtOf(action), (time) =>
+      response = await sendWithOccurredAt(action.occurredAt, (time) =>
         api.POST("/orders/{id}/status", {
           params: { path: { id: action.orderId } },
           body: { ...body, ...time },
@@ -60,7 +60,7 @@ export function createOrderStatusSender(
       );
     } catch {
       // Un fetch que lanza no llegó al servidor: se lee como falta de red.
-      return { kind: "retry" };
+      return { kind: "retry", offline: true };
     }
     if (response.data) {
       queryClient.setQueryData(orderKey(action.orderId), response.data);

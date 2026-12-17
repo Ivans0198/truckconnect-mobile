@@ -35,7 +35,9 @@ export type PodPayload = {
   receiver: { name: string; role: string | null };
   notes: string | null;
   location: LocationDto | null;
-  // ISO, hora del toque en Submit. Solo si el POD no pudo salir con red.
+  // ISO, hora del toque en Submit, en un POD que pasó por la cola.
+  submittedAt?: string;
+  // ISO, esa misma hora, solo si el POD se hizo sin red: es la que se manda.
   occurredAt?: string;
   // Se llenan a medida que cada archivo sube.
   keys: { photo: string | null; signature: string | null };
@@ -43,7 +45,7 @@ export type PodPayload = {
 
 export type PodSendResult =
   | { kind: "done"; order: Order }
-  | { kind: "retry"; keys: PodPayload["keys"] }
+  | { kind: "retry"; keys: PodPayload["keys"]; offline?: true }
   | { kind: "rejected"; status: number };
 
 // Lo que el envío deja a la pantalla del último paso.

@@ -57,7 +57,10 @@ describe("order status sender", () => {
       http.post(apiUrl("/orders/:id/status"), () => HttpResponse.error()),
     );
 
-    expect(await setup().send(action())).toEqual({ kind: "retry" });
+    expect(await setup().send(action())).toEqual({
+      kind: "retry",
+      offline: true,
+    });
   });
 
   it.each([429, 500, 503, 401])("asks to retry on a %i", async (status) => {
@@ -224,15 +227,21 @@ describe("order status sender and the time of the change (#215)", () => {
     expect(bodies).toEqual([{ status: "AT_PICKUP", occurredAt: TAPPED_AT }]);
   });
 
-  it("sends the time of the tap when an earlier attempt did not get through", async () => {
+  it("sends no time when an earlier attempt got an answer from the server", async () => {
     const bodies = serveInTurn(ok());
-    const retried = { ...action(), attempts: 1 };
 
-    await setup().send(retried);
+    await setup().send({ ...action(), attempts: 1 });
 
-    expect(bodies).toEqual([
-      { status: "AT_PICKUP", occurredAt: retried.createdAt },
-    ]);
+    expect(bodies).toEqual([{ status: "AT_PICKUP" }]);
+  });
+
+  it("says the retry is for lack of network when the request does not get out", async () => {
+    serveInTurn(HttpResponse.error());
+
+    expect(await setup().send(action())).toEqual({
+      kind: "retry",
+      offline: true,
+    });
   });
 
   it("sends no time on the first attempt of a change made with a connection", async () => {
@@ -295,14 +304,22 @@ describe("order status sender and the time of the change (#215)", () => {
   });
 
   it.each([
-    ["a 503", () => HttpResponse.json({ message: "later" }, { status: 503 })],
-    ["a network failure", () => HttpResponse.error()],
+    [
+      "a 503",
+      () => HttpResponse.json({ message: "later" }, { status: 503 }),
+      { kind: "retry" },
+    ],
+    [
+      "a network failure",
+      () => HttpResponse.error(),
+      { kind: "retry", offline: true },
+    ],
   ])(
     "keeps the change queued when the retry without occurredAt gets %s",
-    async (_case, failure) => {
+    async (_case, failure, expected) => {
       serveInTurn(badRequest("occurredAt is in the future"), failure());
 
-      expect(await setup().send(offlineAction())).toEqual({ kind: "retry" });
+      expect(await setup().send(offlineAction())).toEqual(expected);
     },
   );
 });

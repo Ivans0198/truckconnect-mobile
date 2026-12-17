@@ -39,6 +39,8 @@ export type QueuedAction = {
   driverId: string; // cuenta que hizo el cambio
   createdAt: string; // ISO, hora del toque en el teléfono
   attempts: number;
+  // El último intento no salió por falta de red.
+  networkFailed?: boolean;
 } & QueuedPayload;
 
 // Aviso que el conductor lee cuando el back rechaza un cambio de la cola.
@@ -56,7 +58,8 @@ export function noticeKeyOf(notice: QueueNotice): string {
 // Lo que el drenador entiende de cada envío.
 export type SendResult =
   | { kind: "done" }
-  | { kind: "retry" }
+  // `offline`: la petición no salió; sin él, el back respondió "ahora no".
+  | { kind: "retry"; offline?: true }
   // `order` es la orden real que el sender leyó, si la pudo leer. `message` es
   // lo que dijo el back, para quien recupera el cambio como borrador.
   | {

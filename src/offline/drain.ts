@@ -143,7 +143,9 @@ async function runPass(
     if (result.kind === "retry") {
       waitingLanes.add(laneOf(action));
       retriedAttempts = Math.max(retriedAttempts ?? 0, action.attempts);
-      useQueueStore.getState().recordAttempt([action.id]);
+      useQueueStore
+        .getState()
+        .recordAttempt([action.id], { offline: result.offline === true });
       continue;
     }
     if (result.kind === "rejected") {

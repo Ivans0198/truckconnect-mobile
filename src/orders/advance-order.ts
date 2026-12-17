@@ -1,6 +1,7 @@
-import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { timeIfOffline } from "@/offline/occurred-at";
 import { useQueueStore, enqueue } from "@/offline/queue-store";
 import {
   CURRENT_ACCOUNT_KEY,
@@ -44,9 +45,7 @@ export function useAdvanceOrder(order: Order): AdvanceOrder {
       throw new Error(`Order ${order.id} has no status to advance to`);
     }
     if (isQueued(order.id, next)) return;
-    const time = onlineManager.isOnline()
-      ? {}
-      : { occurredAt: new Date().toISOString() };
+    const tappedAt = new Date().toISOString();
     try {
       // La cuenta guardada llega ya en la caché: sin red alcanza igual.
       const account = await queryClient.ensureQueryData({
@@ -55,7 +54,16 @@ export function useAdvanceOrder(order: Order): AdvanceOrder {
       });
       if (isQueued(order.id, next)) return;
       enqueue(
-        { kind: "order-status", orderId: order.id, status: next, ...time },
+        {
+          kind: "order-status",
+          orderId: order.id,
+          status: next,
+          ...timeIfOffline(
+            { driverId: account.id, orderId: order.id },
+            useQueueStore.getState().actions,
+            tappedAt,
+          ),
+        },
         account.id,
       );
       setFailure(null);

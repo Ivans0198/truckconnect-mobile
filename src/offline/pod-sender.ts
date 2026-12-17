@@ -11,7 +11,6 @@ import {
 } from "@/orders/queries";
 import type { Order } from "@/orders/types";
 
-import { occurredAtOf } from "./occurred-at";
 import { useQueueStore } from "./queue-store";
 import type { QueuedAction, QueueNotice, SendResult, Sender } from "./types";
 
@@ -99,11 +98,7 @@ export function createPodSender(queryClient: QueryClient): Sender<"pod"> {
     let result;
     try {
       result = await sendPod(
-        {
-          ...action,
-          keys: storedKeys(action),
-          occurredAt: occurredAtOf(action),
-        },
+        { ...action, keys: storedKeys(action) },
         {
           onKey: (asset, key) =>
             keepKeys(action, { ...storedKeys(action), [asset]: key }),
@@ -120,7 +115,9 @@ export function createPodSender(queryClient: QueryClient): Sender<"pod"> {
     }
     if (result.kind === "retry") {
       keepKeys(action, result.keys);
-      return { kind: "retry" };
+      return result.offline
+        ? { kind: "retry", offline: true }
+        : { kind: "retry" };
     }
     return resolveRejection(action, queryClient);
   };

@@ -1,18 +1,64 @@
+import { onlineManager } from "@tanstack/react-query";
+
+import { laneOf } from "./lane";
 import type { QueuedAction } from "./types";
 
 const HTTP_BAD_REQUEST = 400;
 
-// La hora que acompaña a un cambio de la cola: la capturada sin red o, si se
-// encoló con red y un intento no llegó, la de cuando se encoló. El primer
-// intento de un cambio hecho con red va sin hora: la pone el back.
-export function occurredAtOf(
-  action: Pick<
-    Extract<QueuedAction, { kind: "order-status" | "pod" }>,
-    "occurredAt" | "attempts" | "createdAt"
-  >,
-): string | undefined {
-  if (action.occurredAt !== undefined) return action.occurredAt;
-  return action.attempts > 0 ? action.createdAt : undefined;
+function withTapTime(action: QueuedAction): QueuedAction {
+  if (action.kind === "incident" || action.occurredAt !== undefined) {
+    return action;
+  }
+  const tappedAt =
+    action.kind === "pod"
+      ? (action.submittedAt ?? action.createdAt)
+      : action.createdAt;
+  return { ...action, occurredAt: tappedAt };
+}
+
+// La cola tras un intento que falló. Solo si el primer intento no salió por
+// falta de red el cambio se hizo sin red, y con él lo que ya esperaba detrás
+// en su orden. Una respuesta del back (5xx, 429, 401) no agrega ninguna hora.
+export function afterFailedAttempt(
+  actions: readonly QueuedAction[],
+  ids: readonly string[],
+  { offline }: { offline: boolean },
+): QueuedAction[] {
+  const firstWithoutNetwork = actions.filter(
+    (action) => offline && ids.includes(action.id) && action.attempts === 0,
+  );
+  return actions.map((action) => {
+    const isBehind = firstWithoutNetwork.some(
+      (failed) =>
+        failed.driverId === action.driverId &&
+        laneOf(failed) === laneOf(action),
+    );
+    const timed = isBehind ? withTapTime(action) : action;
+    if (!ids.includes(action.id)) return timed;
+    const hasNetworkHistory = offline || action.networkFailed === true;
+    return {
+      ...timed,
+      attempts: action.attempts + 1,
+      ...(hasNetworkHistory ? { networkFailed: offline } : {}),
+    };
+  });
+}
+
+// Lo que se encola ahora se hizo sin red si el teléfono lo dice o si la cola
+// de su orden viene fallando por falta de red (el aviso del sistema puede
+// tardar en llegar).
+export function timeIfOffline(
+  change: { driverId: string; orderId: string },
+  actions: readonly QueuedAction[],
+  now: string,
+): { occurredAt?: string } {
+  const isFailing = actions.some(
+    (action) =>
+      action.networkFailed === true &&
+      action.driverId === change.driverId &&
+      laneOf(action) === change.orderId,
+  );
+  return !onlineManager.isOnline() || isFailing ? { occurredAt: now } : {};
 }
 
 type ApiResult = { error?: unknown; response: Response };

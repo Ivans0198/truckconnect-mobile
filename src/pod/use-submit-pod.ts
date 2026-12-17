@@ -1,6 +1,7 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
+import { timeIfOffline } from "@/offline/occurred-at";
 import { useQueueStore } from "@/offline/queue-store";
 import type { OrderWithPending } from "@/offline/pending";
 import {
@@ -141,7 +142,7 @@ export function useSubmitPod({
   // borran: son los del POD encolado.
   function queue(
     position: PodPayload["location"],
-    time: Pick<PodPayload, "occurredAt">,
+    time: Pick<PodPayload, "submittedAt" | "occurredAt">,
   ): SubmitOutcome {
     const { kind: _kind, ...pod } = payloadOf(
       order,
@@ -163,11 +164,14 @@ export function useSubmitPod({
     // Antes del GPS y de las subidas, que pueden tardar.
     const submittedAt = new Date().toISOString();
     const position = await podLocation();
-    if (!onlineManager.isOnline()) {
-      return queue(position, { occurredAt: submittedAt });
-    }
-    if (hasQueuedStatus(order.driverId, order.orderId)) {
-      return queue(position, {});
+    if (
+      !onlineManager.isOnline() ||
+      hasQueuedStatus(order.driverId, order.orderId)
+    ) {
+      return queue(position, {
+        submittedAt,
+        ...timeIfOffline(order, useQueueStore.getState().actions, submittedAt),
+      });
     }
     const result = await sendPod(
       payloadOf(order, position, uploadedKeys.current),
@@ -186,7 +190,10 @@ export function useSubmitPod({
     }
     if (result.kind === "retry") {
       uploadedKeys.current = result.keys;
-      return queue(position, { occurredAt: submittedAt });
+      return queue(position, {
+        submittedAt,
+        ...(result.offline ? { occurredAt: submittedAt } : {}),
+      });
     }
     queryClient.setQueryData(orderKey(order.orderId), result.order);
     void queryClient.invalidateQueries({ queryKey: ORDERS_KEY });

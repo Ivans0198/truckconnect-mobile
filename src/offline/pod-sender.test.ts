@@ -137,7 +137,7 @@ describe("the POD sender", () => {
     serveRegister(() => HttpResponse.error());
     const { send, action } = setup();
 
-    expect(await send(action)).toEqual({ kind: "retry" });
+    expect(await send(action)).toEqual({ kind: "retry", offline: true });
   });
 
   it("retries, and keeps the POD, when a file is missing from the phone", async () => {
@@ -275,16 +275,23 @@ describe("the POD sender and the time of the delivery (#215)", () => {
     ]);
   });
 
-  it("sends the time it was queued when an earlier attempt did not get through", async () => {
-    const bodies = serveRegisterInTurn(ok());
-    const { send, action } = setup({ attempts: 2 });
+  it.each([429, 503])(
+    "sends no time, on any attempt, when the server answered %i",
+    async (status) => {
+      const bodies = serveRegisterInTurn(
+        HttpResponse.json({ message: "later" }, { status }),
+        ok(),
+      );
+      const { send, action } = setup();
 
-    await send(action);
+      expect(await send(action)).toEqual({ kind: "retry" });
+      await send({ ...action, attempts: 1 });
 
-    expect(bodies).toEqual([
-      expect.objectContaining({ occurredAt: action.createdAt }),
-    ]);
-  });
+      expect(bodies).toHaveLength(2);
+      expect(bodies[0]).not.toHaveProperty("occurredAt");
+      expect(bodies[1]).not.toHaveProperty("occurredAt");
+    },
+  );
 
   it("sends no time on the first attempt of a POD submitted with a connection", async () => {
     const bodies = serveRegisterInTurn(ok());
@@ -342,15 +349,23 @@ describe("the POD sender and the time of the delivery (#215)", () => {
   });
 
   it.each([
-    ["a 503", () => HttpResponse.json({ message: "later" }, { status: 503 })],
-    ["a network failure", () => HttpResponse.error()],
+    [
+      "a 503",
+      () => HttpResponse.json({ message: "later" }, { status: 503 }),
+      { kind: "retry" },
+    ],
+    [
+      "a network failure",
+      () => HttpResponse.error(),
+      { kind: "retry", offline: true },
+    ],
   ])(
     "keeps the POD and its files when the retry without occurredAt gets %s",
-    async (_case, failure) => {
+    async (_case, failure, expected) => {
       serveRegisterInTurn(badRequest("occurredAt is in the future"), failure());
       const { send, action } = setup({ occurredAt: SUBMITTED_AT });
 
-      expect(await send(action)).toEqual({ kind: "retry" });
+      expect(await send(action)).toEqual(expected);
       expect(files.has(`${FOLDER}photo.jpg`)).toBe(true);
     },
   );
