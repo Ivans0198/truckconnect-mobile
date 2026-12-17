@@ -122,6 +122,24 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
     });
 
+    test("says the time left in months and years", async ({ page }) => {
+      await serveDocuments(page, [
+        documentIn("a", "DRIVER_LICENCE", 150),
+        documentIn("b", "VEHICLE_REGO", 335),
+        documentIn("c", "PUBLIC_LIABILITY", 395),
+      ]);
+      await openDocs(page);
+
+      await expect(page.getByText("in 5 mo", { exact: true })).toBeVisible();
+      await expect(page.getByText("in 11 mo", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("in 1 yr 1 mo", { exact: true }),
+      ).toBeAttached();
+      await expectFullPageScreenshot(page, `docs-months-${vp.name}.png`);
+      await expectDriverErgonomics(page);
+      await expectNoAxeViolations(page);
+    });
+
     test("shows the banner and the cards that need attention", async ({
       page,
     }) => {

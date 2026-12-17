@@ -172,25 +172,25 @@ describe("formatMelbourneDate", () => {
 });
 
 describe("formatTimeLeft", () => {
-  it("says years and months for more than a year", () => {
-    expect(formatTimeLeft(670)).toBe("in 1y 10m");
-  });
-
-  it("says only months from two months out", () => {
-    expect(formatTimeLeft(185)).toBe("in 6m");
-  });
-
-  it("says days under two months", () => {
-    expect(formatTimeLeft(32)).toBe("in 32 days");
-    expect(formatTimeLeft(1)).toBe("in 1 day");
+  it.each([
+    [20, "in 20 days"],
+    [1, "in 1 day"],
+    [29, "in 29 days"],
+    [30, "in 1 mo"],
+    [32, "in 1 mo"],
+    [150, "in 5 mo"],
+    [335, "in 11 mo"],
+    [364, "in 11 mo"],
+    [365, "in 1 yr"],
+    [395, "in 1 yr 1 mo"],
+    [670, "in 1 yr 10 mo"],
+    [729, "in 1 yr 11 mo"],
+  ])("says %i days as %s", (days, expected) => {
+    expect(formatTimeLeft(days)).toBe(expected);
   });
 
   it("says today on the expiry day", () => {
     expect(formatTimeLeft(0)).toBe("today");
-  });
-
-  it("drops the months when they are zero", () => {
-    expect(formatTimeLeft(366)).toBe("in 1y");
   });
 });
 

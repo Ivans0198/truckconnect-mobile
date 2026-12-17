@@ -101,7 +101,6 @@ const MS_PER_DAY = 86_400_000;
 const MONTHS_PER_YEAR = 12;
 const DAYS_PER_MONTH = 30;
 const DAYS_PER_YEAR = 365;
-const MONTHS_FROM_DAYS = 60;
 const CALENDAR_DATE_LENGTH = "YYYY-MM-DD".length;
 
 // en-US da siempre la abreviatura de tres letras ("Jun", "Sep"); en-AU
@@ -162,16 +161,20 @@ export function formatMelbourneDateTime(instant: string): string {
   return `${formatMelbourneDate(instant)}, ${formatMelbourneTime(instant)}`;
 }
 
-// "in 1y 10m", "in 6m", "in 32 days", "today". Un valor negativo se lee
-// como "today": quien lo llama decide antes si el documento ya venció.
+// "in 1 yr 10 mo", "in 5 mo", "in 20 days", "today". Los meses no se abrevian
+// "m", que se lee como minutos. Un valor negativo se lee como "today": quien
+// lo llama decide antes si el documento ya venció.
 export function formatTimeLeft(days: number): string {
   if (days <= 0) return "today";
-  if (days < MONTHS_FROM_DAYS)
-    return `in ${days} ${days === 1 ? "day" : "days"}`;
+  if (days < DAYS_PER_MONTH) return `in ${days} ${days === 1 ? "day" : "days"}`;
   const years = Math.floor(days / DAYS_PER_YEAR);
-  const months = Math.floor((days % DAYS_PER_YEAR) / DAYS_PER_MONTH);
-  if (years === 0) return `in ${months}m`;
-  return months === 0 ? `in ${years}y` : `in ${years}y ${months}m`;
+  // Los últimos días del año dan 12 meses de 30: todavía no es otro año.
+  const months = Math.min(
+    Math.floor((days % DAYS_PER_YEAR) / DAYS_PER_MONTH),
+    MONTHS_PER_YEAR - 1,
+  );
+  if (years === 0) return `in ${months} mo`;
+  return months === 0 ? `in ${years} yr` : `in ${years} yr ${months} mo`;
 }
 
 function parseCalendarDate(calendarDate: string): {
