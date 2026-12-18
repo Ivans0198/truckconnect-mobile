@@ -21,12 +21,12 @@ para después: ver la última sección.
 Los perfiles están en `eas.json`. `fabrica-eas-check <perfil>` revisa que
 estén bien antes de armar un build.
 
-| Perfil              | Para qué                                                             | Datos                                           | Paquete y nombre                                     |
-| ------------------- | -------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
-| `development`       | El dev build de `pnpm android`, con Metro en la laptop               | Datos de prueba si no hay `EXPO_PUBLIC_API_URL` | `au.com.truckconnect.driver`, TruckConnect Driver    |
-| `demo`              | Probar la app y el reparto sin la API                                | Datos de prueba adentro (`EXPO_PUBLIC_DEMO=1`)  | `au.com.truckconnect.driver.demo`, TruckConnect DEMO |
-| `street-testflight` | Probar en la calle con un iPhone contra la API real de la demo local | La API de `EXPO_PUBLIC_API_URL`, de EAS         | `au.com.truckconnect.driver.demo`, TruckConnect DEMO |
-| `production`        | La app de los conductores                                            | La API real (`EXPO_PUBLIC_API_URL`)             | `au.com.truckconnect.driver`, TruckConnect Driver    |
+| Perfil                   | Para qué                                                             | Datos                                           | Paquete y nombre                                     |
+| ------------------------ | -------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| `development`            | El dev build de `pnpm android`, con Metro en la laptop               | Datos de prueba si no hay `EXPO_PUBLIC_API_URL` | `au.com.truckconnect.driver`, TruckConnect Driver    |
+| `demo`                   | Probar la app y el reparto sin la API                                | Datos de prueba adentro (`EXPO_PUBLIC_DEMO=1`)  | `au.com.truckconnect.driver.demo`, TruckConnect DEMO |
+| `demo-street-testflight` | Probar en la calle con un iPhone contra la API real de la demo local | La API de `EXPO_PUBLIC_API_URL`, de EAS         | `au.com.truckconnect.driver.demo`, TruckConnect DEMO |
+| `production`             | La app de los conductores                                            | La API real (`EXPO_PUBLIC_API_URL`)             | `au.com.truckconnect.driver`, TruckConnect Driver    |
 
 - El demo es otra app: tiene otro paquete y otro nombre, y muestra una marca
   DEMO fija en todas las pantallas. Puede convivir con la app real en el
@@ -106,11 +106,11 @@ EAS sube el código, arma el APK en la nube (10 a 20 minutos) y da el link
 nuevo. Actualiza la sección "El build demo actual" y `factory.json` →
 `distribution` con ese link.
 
-## Probar en la calle con un iPhone (`street-testflight`)
+## Probar en la calle con un iPhone (`demo-street-testflight`)
 
 `demo-testflight` lleva los datos de prueba y no usa ninguna API. Para probar
 en la calle contra la API real de la demo local (túnel de Cloudflare) se usa
-`street-testflight`: es la misma app de App Store Connect (bundle `.demo`,
+`demo-street-testflight`: es la misma app de App Store Connect (bundle `.demo`,
 `ascAppId` 6844850630), pero sin `EXPO_PUBLIC_DEMO`.
 
 La URL del túnel cambia cada vez que se reinicia la demo, así que no está en
@@ -130,12 +130,12 @@ Con la demo reiniciada (URL nueva) y para lanzar el build:
 ```bash
 eas env:update --environment preview --variable-name EXPO_PUBLIC_API_URL \
   --value https://<url-nueva>.trycloudflare.com
-eas build -p ios --profile street-testflight --auto-submit
+eas build -p ios --profile demo-street-testflight --auto-submit
 ```
 
 `EXPO_PUBLIC_API_URL` queda dentro de la app: es una URL, nunca un secreto.
 `fabrica-eas-check` todavía pide esa URL dentro de `eas.json` y por eso
-rechaza este perfil; no lo corras para `street-testflight`.
+rechaza este perfil; no lo corras para `demo-street-testflight`.
 
 ## La clave de firma
 

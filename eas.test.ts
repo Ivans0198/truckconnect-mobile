@@ -34,8 +34,8 @@ describe("eas.json", () => {
     });
   });
 
-  it("has a street-testflight profile that uses the real API", () => {
-    const street = build["street-testflight"] as {
+  it("has a demo-street-testflight profile that uses the real API", () => {
+    const street = build["demo-street-testflight"] as {
       distribution?: string;
       autoIncrement?: boolean;
       environment?: string;
@@ -53,10 +53,10 @@ describe("eas.json", () => {
     expect(street.env).not.toHaveProperty("EXPO_PUBLIC_API_URL");
   });
 
-  it("submits street-testflight to the same App Store Connect app", () => {
+  it("submits demo-street-testflight to the same App Store Connect app", () => {
     const submit = (easJson as { submit?: Record<string, { ios?: object }> })
       .submit;
-    expect(submit?.["street-testflight"]?.ios).toHaveProperty(
+    expect(submit?.["demo-street-testflight"]?.ios).toHaveProperty(
       "ascAppId",
       "6844850630",
     );
