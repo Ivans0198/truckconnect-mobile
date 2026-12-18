@@ -144,6 +144,11 @@ export function PastOrdersScreen(): React.JSX.Element {
             <EmptyState
               message={EMPTY_MESSAGE}
               description={EMPTY_DESCRIPTION}
+              action={{
+                label: "Refresh",
+                onPress: () => void refetch(),
+                variant: "secondary",
+              }}
             />
           }
           ListFooterComponent={
