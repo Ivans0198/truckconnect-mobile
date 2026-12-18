@@ -86,6 +86,18 @@ export function resolveAppConfig(env: Env): ExpoConfig {
       "EXPO_PUBLIC_DEMO=1 needs APP_VARIANT=demo: a build with test data cannot use the production package.",
     );
   }
+  // Un perfil que arma contra la API real exige su URL antes de compilar. La
+  // URL cambia cada vez que se reinicia la demo, así que vive en una variable
+  // de entorno de EAS y no en eas.json. `eas submit` evalúa esta config sin el
+  // env del perfil, por eso la exigencia va tras una bandera y no tras la
+  // variante.
+  if (env.REQUIRE_API_URL === "1" && !env.EXPO_PUBLIC_API_URL?.trim()) {
+    throw new Error(
+      "EXPO_PUBLIC_API_URL is not defined for this build profile. Define it in EAS with " +
+        "`eas env:create --environment preview --name EXPO_PUBLIC_API_URL --value <https url> --visibility plaintext`, " +
+        "or change it with `eas env:update --environment preview`.",
+    );
+  }
   if (variant !== "demo") return baseConfig;
   return {
     ...baseConfig,
