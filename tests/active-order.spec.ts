@@ -220,6 +220,40 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
     });
 
+    test("fatigue card when the day was never closed", async ({ page }) => {
+      await page.route("**/fatigue/status", (route) =>
+        route.fulfill(
+          fulfillJson({
+            state: "working",
+            driverId: driverAccount.id,
+            hoursWorked: 59.35,
+            breakMinutes: 45,
+            dayStartedAt: new Date(
+              FIXED_NOW.getTime() - 59.35 * 3_600_000,
+            ).toISOString(),
+            lastBreakEndAt: null,
+            nextBreakDueAt: null,
+            hoursRemaining: 0,
+          }),
+        ),
+      );
+      await serveOrder(
+        page,
+        activeOrder("IN_TRANSIT", { events: inTransitEvents }),
+        true,
+      );
+      await openActive(page, "o1");
+
+      await page.getByText("Fatigue status").scrollIntoViewIfNeeded();
+      await expect(page.getByText("Day not closed")).toBeVisible();
+      await expect(page.getByText(/of 12h/)).toHaveCount(0);
+      await expectFullPageScreenshot(
+        page,
+        `active-order-day-not-closed-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
     test("cargo card below the stop, summary pinned on top", async ({
       page,
     }) => {

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 
+import { isDayNotClosed } from "@/fatigue/day-not-closed";
 import { fatigueTone, type FatigueTone } from "@/fatigue/fatigue-tone";
 import { nextBreakFor, type NextBreak } from "@/fatigue/next-break";
 import { useFatigueStatus } from "@/fatigue/queries";
@@ -93,6 +94,17 @@ function FatigueSummary({
   status: FatigueStatus;
   now: Date;
 }): React.JSX.Element {
+  if (isDayNotClosed(status, now)) {
+    return (
+      <View accessibilityLiveRegion="polite" style={styles.summary}>
+        <Text style={styles.unclosedTitle}>Day not closed</Text>
+        <Text style={styles.muted}>
+          Your day started more than 24 hours ago and was never ended. End your
+          day in Fatigue to see your hours again.
+        </Text>
+      </View>
+    );
+  }
   const tone = fatigueTone(status.hoursWorked);
   const share = Math.min(status.hoursWorked / DAILY_LIMIT_HOURS, 1) * PERCENT;
   return (
@@ -144,6 +156,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   hours: { fontFamily: fontFamily.bold, fontSize: fontSize.lead },
+  unclosedTitle: {
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.lead,
+    color: semantic.warning.text,
+  },
   lastBreak: { alignItems: "flex-end" },
   muted: {
     fontFamily: fontFamily.regular,

@@ -489,6 +489,40 @@ describe("ActiveOrderScreen: fatigue", () => {
     expect(screen.getByText("Near the daily limit")).toBeOnTheScreen();
   });
 
+  it("says the day was not closed instead of the hours after 24 hours", async () => {
+    server.use(
+      http.get(apiUrl("/fatigue/status"), () =>
+        HttpResponse.json({
+          ...fatigueStatusFixture,
+          hoursWorked: 59.35,
+          dayStartedAt: new Date(Date.now() - 25 * 3_600_000).toISOString(),
+        }),
+      ),
+    );
+    await renderActive(inTransitOrder);
+
+    expect(await screen.findByText("Day not closed")).toBeOnTheScreen();
+    expect(screen.getByText("Fatigue status")).toBeOnTheScreen();
+    expect(screen.queryByText(/of 12h/)).not.toBeOnTheScreen();
+    expect(screen.queryByText("Last break")).not.toBeOnTheScreen();
+    expect(screen.queryByText(/to next break/)).not.toBeOnTheScreen();
+  });
+
+  it("keeps the hours when the day started 24 hours ago or less", async () => {
+    server.use(
+      http.get(apiUrl("/fatigue/status"), () =>
+        HttpResponse.json({
+          ...fatigueStatusFixture,
+          dayStartedAt: new Date(Date.now() - 23 * 3_600_000).toISOString(),
+        }),
+      ),
+    );
+    await renderActive(inTransitOrder);
+
+    expect(await screen.findByText("5h 30m of 12h")).toBeOnTheScreen();
+    expect(screen.queryByText("Day not closed")).not.toBeOnTheScreen();
+  });
+
   it("offers Try again when the fatigue status fails and keeps the rest of the screen", async () => {
     server.use(
       http.get(apiUrl("/fatigue/status"), () =>
