@@ -36,7 +36,10 @@ function tripTimesOf(order: Order): { label: string; time: string }[] {
       latest.set(event.toStatus, event.createdAt);
     }
   }
-  if (!latest.has("DELIVERED") && order.deliveredAt !== null) {
+  if (!latest.has("ACCEPTED") && order.acceptedAt != null) {
+    latest.set("ACCEPTED", order.acceptedAt);
+  }
+  if (!latest.has("DELIVERED") && order.deliveredAt != null) {
     latest.set("DELIVERED", order.deliveredAt);
   }
   return [...latest.entries()]
@@ -61,6 +64,11 @@ function StatusCard({ order }: { order: Order }): React.JSX.Element {
       <Text style={[styles.statusTitle, { color: look.text }]}>
         {statusLabelOf(order.status)}
       </Text>
+      {!isCancelled && order.deliveredAt != null && (
+        <Text style={[styles.statusDetail, { color: look.text }]}>
+          {`Delivered at ${formatMelbourneTime(order.deliveredAt)}`}
+        </Text>
+      )}
       {isCancelled && (
         <Text style={[styles.statusDetail, { color: look.text }]}>
           {reason
@@ -200,6 +208,8 @@ const styles = StyleSheet.create({
   signature: {
     height: SIGNATURE_HEIGHT,
     borderRadius: radius.md,
-    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
 });

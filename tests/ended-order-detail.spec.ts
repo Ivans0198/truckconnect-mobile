@@ -127,7 +127,24 @@ async function serveFatigue(page: Page): Promise<void> {
   });
 }
 
-async function serve(page: Page, order: { id: string }): Promise<void> {
+const NOTE = "Left at the rear dock.";
+
+// El contenido hace scroll por dentro: la captura de página completa lo
+// devolvería al inicio.
+async function scrollToBottom(page: Page): Promise<void> {
+  await page.getByTestId("ended-order-scroll").evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+}
+
+// Con `listAsInProgress` la lista de Home aún la ve en curso (la tarjeta abre
+// la orden activa) y el detalle ya la devuelve entregada.
+async function serve(
+  page: Page,
+  order: { id: string } & Record<string, unknown>,
+  { listAsInProgress = false }: { listAsInProgress?: boolean } = {},
+): Promise<void> {
+  const listed = listAsInProgress ? { ...order, status: "IN_TRANSIT" } : order;
   await serveFatigue(page);
   await page.route("**/orders**", (route) => {
     const url = new URL(route.request().url());
@@ -137,8 +154,8 @@ async function serve(page: Page, order: { id: string }): Promise<void> {
     const isInProgress = url.searchParams.has("status");
     return route.fulfill(
       fulfillJson({
-        items: isInProgress ? [] : [order],
-        total: isInProgress ? 0 : 1,
+        items: isInProgress && !listAsInProgress ? [] : [listed],
+        total: isInProgress && !listAsInProgress ? 0 : 1,
         page: 1,
         limit: 100,
         totalPages: 1,
@@ -174,18 +191,52 @@ for (const vp of viewports) {
     });
 
     test("delivered, proof of delivery", async ({ page }) => {
-      await serve(page, base);
+      await serve(page, { ...base, pod: { ...base.pod, notes: NOTE } });
+      await signInAsDriver(page);
+      await page.getByTestId(`order-card-${base.id}`).click();
+      await expect(page.getByText("Trip times")).toBeVisible();
+
+      await scrollToBottom(page);
+
+      await expect(
+        page.getByText("Received by Pat Receiving (Warehouse manager)"),
+      ).toBeInViewport();
+      await expect(page.getByText(/^Signed /)).toBeInViewport();
+      await expect(page.getByText(NOTE)).toBeInViewport();
+      await expectFullPageScreenshot(page, `ended-order-pod-${vp.name}.png`, {
+        fullPage: false,
+      });
+    });
+
+    test("delivered, from the active order screen", async ({ page }) => {
+      await serve(page, base, { listAsInProgress: true });
       await signInAsDriver(page);
       await page.getByTestId(`order-card-${base.id}`).click();
 
-      const pod = page.getByText("Proof of delivery");
-      await pod.scrollIntoViewIfNeeded();
-      await expect(
-        page.getByText("Received by Pat Receiving (Warehouse manager)"),
-      ).toBeVisible();
-      await expect(page).toHaveScreenshot(`ended-order-pod-${vp.name}.png`, {
-        animations: "disabled",
-      });
+      await expect(page.getByText("This order was delivered")).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-delivered-${vp.name}.png`,
+      );
+      await page.getByRole("button", { name: "View details" }).click();
+      await expect(page.getByText("Trip times")).toBeVisible();
+    });
+
+    test("cancelled, bottom", async ({ page }) => {
+      await serve(page, cancelled);
+      await signInAsDriver(page);
+      await page.getByTestId(`order-card-${cancelled.id}`).click();
+      await expect(page.getByText("Your earnings")).toBeVisible();
+
+      await scrollToBottom(page);
+
+      await expect(page.getByText("Ref: PC-89734")).toBeInViewport();
+      await expect(page.getByText("$336.00")).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `ended-order-cancelled-bottom-${vp.name}.png`,
+        { fullPage: false },
+      );
     });
 
     test("cancelled", async ({ page }) => {

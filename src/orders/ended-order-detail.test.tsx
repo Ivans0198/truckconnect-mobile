@@ -78,6 +78,17 @@ describe("read-only detail of a delivered order", () => {
     expect(screen.getByText("1:05 PM")).toBeOnTheScreen();
   });
 
+  it("shows when it was delivered and when it was accepted", async () => {
+    await renderDetail({
+      ...deliveredWithPod,
+      acceptedAt: "2026-11-26T21:30:00.000Z",
+    });
+
+    expect(await screen.findByText("Delivered at 1:05 PM")).toBeOnTheScreen();
+    expect(screen.getByText("Accepted")).toBeOnTheScreen();
+    expect(screen.getByText("8:30 AM")).toBeOnTheScreen();
+  });
+
   it("shows the proof of delivery with who received it", async () => {
     await renderDetail(deliveredWithPod);
 
