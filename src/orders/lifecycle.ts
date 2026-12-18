@@ -109,3 +109,9 @@ export function isAtOrAfter(
   if (actualIndex === -1 || requestedIndex === -1) return false;
   return actualIndex >= requestedIndex;
 }
+
+// El estado inmediatamente anterior a `status` en el ciclo, o null.
+export function previousStatusOf(status: OrderStatus): OrderStatus | null {
+  const index = LIFECYCLE_ORDER.indexOf(status);
+  return index > 0 ? (LIFECYCLE_ORDER[index - 1] ?? null) : null;
+}

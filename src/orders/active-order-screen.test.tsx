@@ -621,7 +621,7 @@ describe("ActiveOrderScreen: without signal", () => {
     await swipeNextStep(await nextButton(/Arrived at Pickup/));
 
     expect(
-      await screen.findByText(/Your last changes were not sent/),
+      await screen.findByText(/the change was not saved. Try again/),
     ).toBeOnTheScreen();
     expect(screen.queryAllByText("Pending sync")).toHaveLength(0);
     expect(await screen.findByText("En route to pickup")).toBeOnTheScreen();
@@ -640,11 +640,11 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
     await swipeNextStep(await nextButton(/Arrived at Pickup/));
-    await screen.findByText(/Your last changes were not sent/);
+    await screen.findByText(/the change was not saved. Try again/);
 
     await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
 
-    expect(screen.queryByText(/Your last changes were not sent/)).toBeNull();
+    expect(screen.queryByText(/the change was not saved. Try again/)).toBeNull();
   });
 
   it("goes back to Home when the back says the order was cancelled", async () => {

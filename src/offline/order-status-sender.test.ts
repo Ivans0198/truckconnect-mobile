@@ -150,6 +150,27 @@ describe("order status sender", () => {
     });
   });
 
+  it("says the change was not saved when a 400 left the order in the previous status", async () => {
+    serveStatus(() =>
+      HttpResponse.json({ message: "location must be ..." }, { status: 400 }),
+    );
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+    );
+
+    const result = await setup().send(action("AT_PICKUP"));
+
+    expect(result).toMatchObject({
+      kind: "rejected",
+      notice: {
+        message: `Order ${enRoutePickupOrder.orderNumber} could not be updated: the change was not saved. Try again.`,
+      },
+      order: enRoutePickupOrder,
+    });
+  });
+
   it("asks to retry when the real status cannot be read after a rejection", async () => {
     serveStatus(() =>
       HttpResponse.json({ message: "Invalid transition" }, { status: 400 }),

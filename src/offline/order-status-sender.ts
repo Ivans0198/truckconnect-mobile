@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
-import { isAtOrAfter, tripStepOf } from "@/orders/lifecycle";
+import { isAtOrAfter, previousStatusOf, tripStepOf } from "@/orders/lifecycle";
 import { fetchOrder, OrderUnavailableError, orderKey } from "@/orders/queries";
 import type { Order } from "@/orders/types";
 import { lastKnownLocation } from "@/tracking/tracking";
@@ -20,6 +20,16 @@ function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
       orderNumber: action.orderId,
       message:
         "This order is no longer available. Your last changes were not sent.",
+    };
+  }
+  // La orden no avanzó: el servidor rechazó el cambio por otra causa (p. ej.
+  // un 400 de validación), no es un conflicto de estado.
+  if (order.status === previousStatusOf(action.status)) {
+    return {
+      subject: "order",
+      orderId: action.orderId,
+      orderNumber: order.orderNumber,
+      message: `Order ${order.orderNumber} could not be updated: the change was not saved. Try again.`,
     };
   }
   const reason =
