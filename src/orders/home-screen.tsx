@@ -1,6 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from "react-native";
 import { Text } from "@/ui/text";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
@@ -11,7 +17,14 @@ import { HomeHeader } from "@/home/home-header";
 import { IncidentNotices } from "@/incidents/incident-notice";
 import { ReportIncidentButton } from "@/incidents/report-incident-button";
 import { usePendingActions } from "@/offline/queue-store";
-import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";
+import {
+  colors,
+  fontFamily,
+  fontSize,
+  radius,
+  spacing,
+  TOUCH_TARGET_MIN,
+} from "@/theme/tokens";
 import { EmptyState } from "@/ui/states/empty-state";
 import { LoadError } from "@/ui/states/load-error";
 import { EMPTY_ORDERS_MESSAGE, loadingLabel } from "@/ui/states/messages";
@@ -25,6 +38,7 @@ import { buildTodayList, dayCardFor } from "./today";
 import type { TodayOrder } from "./today";
 
 const ORDERS_SUBJECT = "your orders";
+const PAST_ORDERS_LABEL = "Past orders";
 const SKELETON_BLOCKS = [140, 140];
 // Dos toques seguidos en "Try again" comparten el mismo pedido.
 const NO_CANCEL = { cancelRefetch: false } as const;
@@ -173,6 +187,21 @@ export function HomeScreen(): React.JSX.Element {
       keyExtractor={(entry) => entry.order.id}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
+      ListFooterComponent={
+        <View style={styles.pastLinkBox}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={PAST_ORDERS_LABEL}
+            onPress={() => router.push("/orders/past")}
+            style={({ pressed }) => [
+              styles.pastLink,
+              pressed && styles.pastLinkPressed,
+            ]}
+          >
+            <Text style={styles.pastLinkText}>{PAST_ORDERS_LABEL}</Text>
+          </Pressable>
+        </View>
+      }
       renderItem={({ item }) => (
         <View style={styles.item}>
           <OrderCard entry={item} onPress={() => openEntry(item)} />
@@ -213,4 +242,19 @@ const styles = StyleSheet.create({
   },
   item: { paddingTop: spacing.md, paddingHorizontal: spacing.xl },
   listTop: { paddingTop: spacing.md },
+  pastLinkBox: { paddingTop: spacing.xl, paddingHorizontal: spacing.xl },
+  pastLink: {
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: colors.primary,
+  },
+  pastLinkPressed: { opacity: 0.6 },
+  pastLinkText: {
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.lead,
+    color: colors.primary,
+  },
 });
