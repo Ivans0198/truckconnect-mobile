@@ -808,6 +808,19 @@ describe("ActiveOrderScreen: other order states", () => {
     expect(await screen.findByText(message)).toBeOnTheScreen();
   });
 
+  it.each([[cancelledOrder], [deliveredOrder]])(
+    "offers the read-only detail of an ended order %#",
+    async (order) => {
+      await renderActive(order);
+
+      await fireEvent.press(
+        await screen.findByRole("button", { name: "View details" }),
+      );
+
+      expect(mockPush).toHaveBeenCalledWith(`/orders/${order.id}`);
+    },
+  );
+
   it("does not navigate while another screen is on top of it", async () => {
     mockIsFocused = false;
     await renderActive(cancelledOrder);

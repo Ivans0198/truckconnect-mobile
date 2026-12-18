@@ -22,10 +22,13 @@ export function MessageScreen({
   message,
   isAnnounced = false,
   notice = null,
+  detailsOrderId,
 }: {
   message: string;
   isAnnounced?: boolean;
   notice?: React.ReactNode;
+  // Con una orden, ofrece su detalle de solo lectura.
+  detailsOrderId?: string;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
@@ -38,9 +41,16 @@ export function MessageScreen({
       >
         {message}
       </Text>
+      {detailsOrderId !== undefined && (
+        <FormButton
+          label="View details"
+          variant="primary"
+          onPress={() => router.push(`/orders/${detailsOrderId}`)}
+        />
+      )}
       <FormButton
         label="Back to Home"
-        variant="primary"
+        variant={detailsOrderId === undefined ? "primary" : "secondary"}
         onPress={() => router.replace("/")}
       />
     </View>

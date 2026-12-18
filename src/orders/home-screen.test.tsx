@@ -325,6 +325,22 @@ describe("HomeScreen: today's orders", () => {
     expect(within(card).getByText("View →")).toBeOnTheScreen();
   });
 
+  it.each([
+    ["done", deliveredOrder],
+    ["gone", cancelledOrder],
+  ])(
+    "opens the read-only detail when the %s order is tapped",
+    async (id, base) => {
+      serveDay("working");
+      serveOrders([{ ...base, id }]);
+      await renderWithQuery(<HomeScreen />);
+
+      await fireEvent.press(await screen.findByTestId(`order-card-${id}`));
+
+      expect(mockPush).toHaveBeenCalledWith(`/orders/${id}`);
+    },
+  );
+
   it("sorts by pickup start and tags Next up, Scheduled, Delivered and Cancelled", async () => {
     serveDay("working");
     serveOrders([
