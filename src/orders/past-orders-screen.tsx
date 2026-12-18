@@ -199,6 +199,8 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.sm,
     paddingRight: spacing.xl,
     backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   iconButton: {
     width: TOUCH_TARGET_MIN,
@@ -217,7 +219,7 @@ const styles = StyleSheet.create({
   padded: { padding: spacing.xl },
   listContent: { flexGrow: 1, padding: spacing.xl },
   dayHeading: {
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xl,
     paddingBottom: spacing.md,
     fontFamily: fontFamily.semibold,
     fontSize: fontSize.lead,

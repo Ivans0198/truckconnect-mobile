@@ -147,6 +147,7 @@ for (const vp of viewports) {
       await openPastOrders(page);
 
       await expect(page.getByText("No past orders")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
       await expectFullPageScreenshot(page, `past-orders-empty-${vp.name}.png`, {
         fullPage: false,
       });

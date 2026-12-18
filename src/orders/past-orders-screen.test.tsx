@@ -142,6 +142,7 @@ describe("PastOrdersScreen", () => {
     await renderWithQuery(<PastOrdersScreen />);
 
     expect(await screen.findByText("No past orders")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeOnTheScreen();
   });
 
   it("shows a loading state while the first page loads", async () => {
