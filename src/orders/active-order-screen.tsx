@@ -9,7 +9,7 @@ import { useCurrentAccount } from "@/auth/use-current-account";
 import { ReportIncidentButton } from "@/incidents/report-incident-button";
 import { applyPendingChanges, type PendingStep } from "@/offline/pending";
 import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
-import { noticeKeyOf } from "@/offline/types";
+import { noticeKeyOf, type QueueNotice } from "@/offline/types";
 
 import { LocationNotice } from "@/tracking/location-notice";
 import { useBackgroundPermission } from "@/tracking/use-background-permission";
@@ -60,6 +60,21 @@ const COMPLETE_DELIVERY_LABEL = "Complete delivery";
 
 // Solo mientras va hacia una parada hay ETA que mostrar.
 const ETA_STATUSES: readonly OrderStatus[] = ["EN_ROUTE_PICKUP", "IN_TRANSIT"];
+
+// Cada aviso de rechazo recibe un número la primera vez que se ve: el control
+// de siguiente paso se remonta con él y vuelve a "Swipe to confirm" en vez de
+// quedarse en "Done" de un cambio que el back no guardó.
+const noticeIds = new WeakMap<object, number>();
+let lastNoticeId = 0;
+function noticeIdOf(notice: QueueNotice): string {
+  let id = noticeIds.get(notice);
+  if (id === undefined) {
+    lastNoticeId += 1;
+    id = lastNoticeId;
+    noticeIds.set(notice, id);
+  }
+  return `rejected-${id}`;
+}
 
 type ActiveOrderScreenProps = { orderId: string };
 
@@ -212,6 +227,11 @@ function TripScreen({
   const permission = useBackgroundPermission();
   const isLocationOff =
     permission === "denied" || permission === "undetermined";
+  const { notices } = useQueueNotices();
+  const rejection = notices.find(
+    (candidate) =>
+      candidate.subject === "order" && candidate.orderId === order.id,
+  );
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -241,6 +261,7 @@ function TripScreen({
           </Text>
         )}
         <NextStepButton
+          key={rejection === undefined ? "idle" : noticeIdOf(rejection)}
           label={isPod ? COMPLETE_DELIVERY_LABEL : step.nextAction.label}
           onPress={() =>
             isPod ? router.push(`/orders/${order.id}/pod`) : advance.advance()

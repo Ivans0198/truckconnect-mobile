@@ -628,6 +628,28 @@ describe("ActiveOrderScreen: without signal", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it("puts the slider back to Swipe to confirm on the same step after a rejection", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+      http.post(apiUrl("/orders/:id/status"), () =>
+        HttpResponse.json({ message: "Invalid transition" }, { status: 400 }),
+      ),
+    );
+    serveEta(null);
+    await renderScreen("order-1");
+
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await screen.findByText(/the change was not saved. Try again/);
+
+    expect(screen.queryByText(/^Done:/)).toBeNull();
+    expect(screen.getByText("Swipe to confirm")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: /Arrived at Pickup/ }),
+    ).not.toBeDisabled();
+  });
+
   it("lets the driver dismiss the notice", async () => {
     server.use(
       http.get(apiUrl("/orders/:id"), () =>
@@ -644,7 +666,9 @@ describe("ActiveOrderScreen: without signal", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
 
-    expect(screen.queryByText(/the change was not saved. Try again/)).toBeNull();
+    expect(
+      screen.queryByText(/the change was not saved. Try again/),
+    ).toBeNull();
   });
 
   it("goes back to Home when the back says the order was cancelled", async () => {
