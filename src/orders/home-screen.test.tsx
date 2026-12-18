@@ -657,6 +657,30 @@ describe("HomeScreen: changes waiting to sync", () => {
   });
 });
 
+describe("HomeScreen: the Past orders link", () => {
+  it("opens the past orders list from below today's orders", async () => {
+    serveDay("working");
+    serveOrders(threeOrders);
+
+    await renderWithQuery(<HomeScreen />);
+    await screen.findByTestId("order-card-o1");
+    await fireEvent.press(screen.getByRole("button", { name: "Past orders" }));
+
+    expect(mockPush).toHaveBeenCalledWith("/orders/past");
+  });
+
+  it("is there when today has no orders", async () => {
+    serveDay("working");
+    serveOrders([]);
+
+    await renderWithQuery(<HomeScreen />);
+
+    expect(
+      await screen.findByRole("button", { name: "Past orders" }),
+    ).toBeOnTheScreen();
+  });
+});
+
 describe("HomeScreen: the Report incident button", () => {
   it("opens the report form without an order in progress", async () => {
     serveDay("working");

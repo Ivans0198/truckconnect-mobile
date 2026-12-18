@@ -83,6 +83,7 @@ export default function RootLayout(): React.JSX.Element | null {
             <Stack.Screen name="incidents/index" />
             <Stack.Screen name="incidents/[id]" />
             <Stack.Screen name="notifications" />
+            <Stack.Screen name="orders/past" />
             <Stack.Screen name="orders/[id]/index" />
             <Stack.Screen
               name="orders/[id]/reject"
