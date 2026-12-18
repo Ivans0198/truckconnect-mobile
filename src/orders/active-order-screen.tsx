@@ -166,6 +166,7 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
     return (
       <MessageScreen
         isAnnounced
+        detailsOrderId={order.id}
         notice={<RejectionNotice orderId={order.id} />}
         message={cancelledMessageOf(order)}
       />
@@ -174,6 +175,7 @@ function EndedOrder({ order }: { order: Order }): React.JSX.Element {
   if (order.status === "DELIVERED") {
     return (
       <MessageScreen
+        detailsOrderId={order.id}
         notice={<RejectionNotice orderId={order.id} />}
         message="This order was delivered"
       />

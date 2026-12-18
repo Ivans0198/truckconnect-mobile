@@ -7,6 +7,7 @@ import { useNow } from "@/fatigue/use-now";
 import { colors, spacing } from "@/theme/tokens";
 
 import { AcceptBar } from "./accept-bar";
+import { EndedOrderDetail } from "./ended-order-detail";
 import { isInProgress } from "./lifecycle";
 import {
   CargoCard,
@@ -53,8 +54,7 @@ export function OrderDetailScreen({
 // acepta o se rechaza aquí; una aceptada o en curso vive en la orden activa.
 function OrderDetailBody({ order }: { order: Order }): React.JSX.Element {
   const isAssigned = order.status === "ASSIGNED";
-  const isActive =
-    !isAssigned && (isInProgress(order.status) || order.status === "DELIVERED");
+  const isActive = !isAssigned && isInProgress(order.status);
 
   useEffect(() => {
     if (isActive) router.replace(`/active/${order.id}`);
@@ -62,6 +62,9 @@ function OrderDetailBody({ order }: { order: Order }): React.JSX.Element {
 
   if (isAssigned) return <AssignedOrder order={order} />;
   if (isActive) return <OrderSkeleton />;
+  if (order.status === "DELIVERED" || order.status === "CANCELLED") {
+    return <EndedOrderDetail order={order} />;
+  }
   if (!isKnownStatus(order.status)) return <UnknownStatus />;
   return <Unavailable />;
 }
