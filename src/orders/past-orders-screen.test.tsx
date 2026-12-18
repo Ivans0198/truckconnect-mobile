@@ -101,7 +101,7 @@ describe("PastOrdersScreen", () => {
     servePages(pagesOf([deliveredYesterday, cancelledSameDay]));
     await renderWithQuery(<PastOrdersScreen />);
 
-    const row = await screen.findByTestId("past-order-d1");
+    const row = await screen.findByRole("button", { name: /TC-D1/ });
     expect(row).toHaveAccessibleName(
       "TC-D1, Delivered, 26 Nov 2026, Laverton North to Mulgrave, earnings $336.00",
     );
@@ -115,7 +115,7 @@ describe("PastOrdersScreen", () => {
     servePages(pagesOf([deliveredYesterday]));
     await renderWithQuery(<PastOrdersScreen />);
 
-    await fireEvent.press(await screen.findByTestId("past-order-d1"));
+    await fireEvent.press(await screen.findByRole("button", { name: /TC-D1/ }));
 
     expect(mockPush).toHaveBeenCalledWith("/orders/d1");
   });

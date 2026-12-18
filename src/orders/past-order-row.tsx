@@ -36,7 +36,6 @@ export function PastOrderRow({
   const look = badgeColors(order.status);
   return (
     <Pressable
-      testID={`past-order-${order.id}`}
       accessibilityRole="button"
       accessibilityLabel={`${order.orderNumber}, ${label}, ${date}, ${order.pickupSuburb} to ${order.deliverySuburb}, earnings ${earnings}`}
       onPress={() => onPress(order.id)}
