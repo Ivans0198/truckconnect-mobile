@@ -155,6 +155,17 @@ describe("dayCardFor", () => {
     expect(dayCardFor("working", list)).toEqual({
       kind: "in-progress",
       order: atPickupOrder,
+      isDayStarted: true,
+    });
+  });
+
+  it("puts the in-progress order first even when the day has not started", () => {
+    const list = buildTodayList([atPickupOrder, order("p1", 3)], []);
+
+    expect(dayCardFor("off_duty", list)).toEqual({
+      kind: "in-progress",
+      order: atPickupOrder,
+      isDayStarted: false,
     });
   });
 

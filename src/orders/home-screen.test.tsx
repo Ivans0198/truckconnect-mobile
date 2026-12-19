@@ -237,10 +237,77 @@ describe("HomeScreen: the day card", () => {
     expect(within(card).getByText("At pickup")).toBeOnTheScreen();
 
     await fireEvent.press(
-      within(card).getByRole("button", { name: "Open active order" }),
+      within(card).getByRole("button", { name: "Continue order" }),
     );
 
     expect(mockPush).toHaveBeenCalledWith(`/active/${atPickupOrder.id}`);
+  });
+
+  it("puts the order in progress before Start Day when the day has not started", async () => {
+    serveDay("off_duty");
+    serveOrders([atPickupOrder, threeOrders[1] as Order]);
+    await renderWithQuery(<HomeScreen />);
+
+    const card = within(await screen.findByTestId("day-card"));
+
+    expect(card.getByText(atPickupOrder.orderNumber)).toBeOnTheScreen();
+    expect(
+      card.getByRole("button", { name: "Continue order" }),
+    ).toBeOnTheScreen();
+    expect(card.queryByRole("button", { name: "Start Day" })).toBeNull();
+    expect(screen.queryByText("Ready to start")).toBeNull();
+  });
+
+  it("warns apart that the day has not started and lets the driver start it", async () => {
+    serveDay("off_duty");
+    serveOrders([atPickupOrder]);
+    const startDay = serveStartDay();
+    await renderWithQuery(<HomeScreen />);
+    const notice = within(await screen.findByTestId("day-not-started-notice"));
+    expect(
+      notice.getByText("Your fatigue day has not started."),
+    ).toBeOnTheScreen();
+    serveDay("working");
+
+    await fireEvent.press(notice.getByRole("button", { name: "Start Day" }));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("day-not-started-notice")).toBeNull(),
+    );
+    expect(startDay.calls()).toBe(1);
+    expect(
+      screen.getByRole("button", { name: "Continue order" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("explains a failed start from the notice and keeps the order open to continue", async () => {
+    serveDay("off_duty");
+    serveOrders([atPickupOrder]);
+    server.use(
+      http.post(apiUrl("/fatigue/start-day"), () => HttpResponse.error()),
+    );
+    await renderWithQuery(<HomeScreen />);
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Start Day" }),
+    );
+
+    expect(
+      await screen.findByText("Could not start your day. No connection."),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Continue order" }),
+    ).toBeEnabled();
+  });
+
+  it("has no day notice when the day has started", async () => {
+    serveDay("working");
+    serveOrders([atPickupOrder]);
+    await renderWithQuery(<HomeScreen />);
+
+    await screen.findByRole("button", { name: "Continue order" });
+
+    expect(screen.queryByTestId("day-not-started-notice")).toBeNull();
   });
 
   it("shows the next order and opens its detail", async () => {

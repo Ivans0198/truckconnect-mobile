@@ -83,6 +83,17 @@ const LIFECYCLE_ORDER: readonly OrderStatus[] = [
   "DELIVERED",
 ];
 
+// Llegó a la parada y todavía no sale de ella.
+const AT_SITE_STATUSES: readonly OrderStatus[] = [
+  "AT_PICKUP",
+  "LOADING",
+  "AT_DELIVERY",
+];
+
+export function isAtSite(status: OrderStatus): boolean {
+  return AT_SITE_STATUSES.includes(status);
+}
+
 export function tripStepOf(status: OrderStatus): TripStep | null {
   return STEPS.find((step) => step.status === status) ?? null;
 }

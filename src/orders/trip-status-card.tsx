@@ -16,6 +16,8 @@ import type { Eta } from "./types";
 type TripStatusCardProps = {
   statusLabel: string;
   destination: string;
+  // La parada en la que ya está; null mientras va de camino.
+  siteStop: "pickup" | "delivery" | null;
   // null: el back no tiene ETA (la orden va a una parada sin seguimiento).
   eta: Eta | null;
 };
@@ -27,6 +29,7 @@ const KM_DECIMALS = 1;
 export function TripStatusCard({
   statusLabel,
   destination,
+  siteStop,
   eta,
 }: TripStatusCardProps): React.JSX.Element {
   return (
@@ -36,10 +39,15 @@ export function TripStatusCard({
       style={styles.card}
     >
       <Text style={styles.status}>{statusLabel}</Text>
+      {siteStop !== null && (
+        <Text style={styles.site}>{`At the ${siteStop} site`}</Text>
+      )}
       {eta !== null && (
         <Text style={styles.minutes}>{formatCountdown(eta.etaMinutes)}</Text>
       )}
-      <Text style={styles.destination}>{`to ${destination}`}</Text>
+      <Text style={styles.destination}>
+        {siteStop === null ? `to ${destination}` : destination}
+      </Text>
       {eta !== null && (
         <View style={styles.facts}>
           <Text style={styles.fact}>
@@ -70,6 +78,11 @@ const styles = StyleSheet.create({
   minutes: {
     fontFamily: fontFamily.bold,
     fontSize: fontSize.display,
+    color: colors.onPrimary,
+  },
+  site: {
+    fontFamily: fontFamily.bold,
+    fontSize: fontSize.title,
     color: colors.onPrimary,
   },
   destination: {

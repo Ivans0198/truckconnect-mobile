@@ -13,7 +13,9 @@ export const ORDERS_KEY = ["orders"] as const;
 export const ORDERS_TODAY_KEY = ["orders", "today"] as const;
 export const ORDERS_IN_PROGRESS_KEY = ["orders", "in-progress"] as const;
 export const orderKey = (id: string) => ["orders", id] as const;
-export const orderEtaKey = (id: string) => ["orders", id, "eta"] as const;
+// Por tramo: la cuenta regresiva al pickup no puede pasar por la de la entrega.
+export const orderEtaKey = (id: string, stop: "pickup" | "delivery") =>
+  ["orders", id, "eta", stop] as const;
 
 export const ORDERS_PAGE_LIMIT = 100;
 export const ETA_REFRESH_MS = 60_000;
@@ -141,11 +143,11 @@ export function useOrder(id: string): UseQueryResult<Order> {
 // va hacia una parada (research R13).
 export function useOrderEta(
   id: string,
-  enabled: boolean,
+  { stop, enabled }: { stop: "pickup" | "delivery"; enabled: boolean },
 ): UseQueryResult<Eta | null> {
   const focused = useIsFocused();
   return useQuery({
-    queryKey: orderEtaKey(id),
+    queryKey: orderEtaKey(id, stop),
     queryFn: () => fetchEta(id),
     enabled,
     refetchInterval: focused ? ETA_REFRESH_MS : false,

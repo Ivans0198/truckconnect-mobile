@@ -30,9 +30,11 @@ type StopName = "pickup" | "delivery";
 export function ActiveStopCard({
   order,
   stop,
+  hasNavigation,
 }: {
   order: Order;
   stop: StopName;
+  hasNavigation: boolean;
 }): React.JSX.Element {
   const details = stopOf(order, stop);
   const target =
@@ -43,12 +45,14 @@ export function ActiveStopCard({
   const phone = details.contactPhone;
   return (
     <>
-      <ActionButton
-        label={
-          stop === "pickup" ? "Navigate to pickup" : "Navigate to delivery"
-        }
-        onPress={() => void openNavigation(target)}
-      />
+      {hasNavigation && (
+        <ActionButton
+          label={
+            stop === "pickup" ? "Navigate to pickup" : "Navigate to delivery"
+          }
+          onPress={() => void openNavigation(target)}
+        />
+      )}
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.kicker}>
           {stop === "pickup" ? "Pick up at" : "Drop off at"}

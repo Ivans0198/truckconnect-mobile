@@ -300,8 +300,56 @@ describe("ActiveOrderScreen: the status card ETA", () => {
   });
 });
 
+describe("ActiveOrderScreen: the status card at the site", () => {
+  it.each([
+    [atPickupOrder, "At the pickup site", "12 Dohertys Rd"],
+    [loadingOrder, "At the pickup site", "12 Dohertys Rd"],
+    [atDeliveryOrder, "At the delivery site", "88 Swanston St"],
+  ])(
+    "says the driver is at the site, with no countdown, when %#",
+    async (order, message, address) => {
+      await renderActive(order, etaFixture);
+
+      const card = within(await screen.findByTestId("trip-status-card"));
+
+      expect(card.getByText(message)).toBeOnTheScreen();
+      expect(card.getByText(address)).toBeOnTheScreen();
+      expect(card.queryByText(/min$|km left|ETA/)).toBeNull();
+    },
+  );
+
+  it("drops the countdown to the pickup when the driver arrives", async () => {
+    await renderActive(enRoutePickupOrder, etaFixture);
+    await screen.findByText("18 min");
+
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+
+    expect(await screen.findByText("At the pickup site")).toBeOnTheScreen();
+    expect(screen.queryByText("18 min")).toBeNull();
+    expect(screen.queryByText(/km left/)).toBeNull();
+  });
+
+  it("does not reuse the pickup countdown for the delivery leg", async () => {
+    await renderActive(enRoutePickupOrder, etaFixture);
+    await screen.findByText("18 min");
+    onlineManager.setOnline(false);
+
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await restButton();
+    await swipeNextStep(await nextButton("Start Loading"));
+    await restButton();
+    await swipeNextStep(await nextButton("Depart to Delivery"));
+
+    expect(await screen.findByText("to 88 Swanston St")).toBeOnTheScreen();
+    expect(screen.queryByText("18 min")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Navigate to delivery" }),
+    ).toBeOnTheScreen();
+  });
+});
+
 describe("ActiveOrderScreen: the stop", () => {
-  it.each([[enRoutePickupOrder], [atPickupOrder], [loadingOrder]])(
+  it.each([[acceptedOrder], [enRoutePickupOrder]])(
     "shows the pickup with Navigate to pickup when %#",
     async (order) => {
       await renderActive(order);
@@ -314,13 +362,26 @@ describe("ActiveOrderScreen: the stop", () => {
     },
   );
 
+  it.each([[atPickupOrder], [loadingOrder]])(
+    "shows the pickup without Navigate to pickup once there, when %#",
+    async (order) => {
+      await renderActive(order);
+
+      expect(await screen.findByText("Pick up at")).toBeOnTheScreen();
+      expect(
+        screen.queryByRole("button", { name: "Navigate to pickup" }),
+      ).toBeNull();
+    },
+  );
+
   it.each([[inTransitOrder], [atDeliveryOrder]])(
     "shows the delivery with Navigate to delivery when %#",
     async (order) => {
       await renderActive(order);
 
       expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
-      expect(screen.getByText("88 Swanston St")).toBeOnTheScreen();
+      // En AT_DELIVERY la dirección sale también en la tarjeta de estado.
+      expect(screen.getAllByText("88 Swanston St")).not.toHaveLength(0);
       expect(
         screen.getByRole("button", { name: "Navigate to delivery" }),
       ).toBeOnTheScreen();

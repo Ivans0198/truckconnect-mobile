@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 import Svg, { Path } from "react-native-svg";
 
-import { actionErrorOf, useFatigueAction } from "@/fatigue/mutations";
+import { useFatigueAction } from "@/fatigue/mutations";
 import { formatMelbourneTime } from "@/format/time";
 import {
   colors,
@@ -19,6 +19,11 @@ import {
 import { RETRY_LABEL } from "@/ui/states/messages";
 
 import { tripStepOf } from "./lifecycle";
+import {
+  SAVING_LABEL,
+  START_DAY_LABEL,
+  startFailureMessage,
+} from "./start-day-texts";
 import type { DayCard as DayCardData } from "./today";
 
 type DayCardProps = {
@@ -29,8 +34,6 @@ type DayCardProps = {
   onOpenActive: (orderId: string) => void;
 };
 
-const START_LABEL = "Start Day";
-const PENDING_LABEL = "Saving...";
 const GRADIENT = [palette.emerald600, palette.emerald700] as const;
 const GRADIENT_START = { x: 0, y: 0 } as const;
 const GRADIENT_END = { x: 1, y: 1 } as const;
@@ -81,7 +84,6 @@ export function DayCard({
   const startDay = useFatigueAction("start-day");
 
   if (card.kind === "ready") {
-    const failure = actionErrorOf(startDay.error);
     return (
       <LinearGradient
         testID="day-card"
@@ -107,7 +109,9 @@ export function DayCard({
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={startDay.isPending ? PENDING_LABEL : START_LABEL}
+          accessibilityLabel={
+            startDay.isPending ? SAVING_LABEL : START_DAY_LABEL
+          }
           accessibilityState={{
             disabled: startDay.isPending,
             busy: startDay.isPending,
@@ -121,12 +125,14 @@ export function DayCard({
         >
           <Icon paths={EYE_PATHS} size={20} color={palette.emerald700} />
           <Text style={styles.ctaText}>
-            {startDay.isPending ? PENDING_LABEL : START_LABEL}
+            {startDay.isPending ? SAVING_LABEL : START_DAY_LABEL}
           </Text>
         </Pressable>
         {startDay.isError ? (
           <View style={styles.error}>
-            <Text style={styles.errorText}>{startFailureMessage(failure)}</Text>
+            <Text style={styles.errorText}>
+              {startFailureMessage(startDay.error)}
+            </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={RETRY_LABEL}
@@ -184,7 +190,7 @@ export function DayCard({
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={isActive ? "Open active order" : "View order"}
+        accessibilityLabel={isActive ? "Continue order" : "View order"}
         onPress={() =>
           isActive ? onOpenActive(order.id) : onOpenOrder(order.id)
         }
@@ -194,23 +200,11 @@ export function DayCard({
         ]}
       >
         <Text style={styles.ctaPrimaryText}>
-          {isActive ? "Open active order" : "View order"}
+          {isActive ? "Continue order" : "View order"}
         </Text>
       </Pressable>
     </View>
   );
-}
-
-function startFailureMessage(
-  failure: ReturnType<typeof actionErrorOf>,
-): string {
-  const prefix = "Could not start your day.";
-  if (failure?.kind === "offline") return `${prefix} No connection.`;
-  if (failure?.kind === "rate-limited") {
-    return `${prefix} Too many attempts, try again in a moment.`;
-  }
-  if (failure?.kind === "rejected") return `${prefix} ${failure.message}`;
-  return `${prefix} Try again.`;
 }
 
 const DIM_OPACITY = 0.7;
