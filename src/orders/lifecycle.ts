@@ -10,13 +10,15 @@ export const TRIP_STEPS = [
 
 export type TripStatus = (typeof TRIP_STEPS)[number];
 
+export type StopName = "pickup" | "delivery";
+
 export type TripStep = {
   status: OrderStatus; // ACCEPTED o un TripStatus
   label: string;
   nextAction:
     | { kind: "advance"; to: TripStatus; label: string }
     | { kind: "pod"; label: string };
-  stop: "pickup" | "delivery";
+  stop: StopName;
 };
 
 // La tabla de data-model.md, una fila por estado en que la orden va en curso.

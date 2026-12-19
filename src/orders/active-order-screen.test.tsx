@@ -348,6 +348,36 @@ describe("ActiveOrderScreen: the status card at the site", () => {
   });
 });
 
+describe("ActiveOrderScreen: the ETA with a step the back has not taken", () => {
+  it("does not ask for the delivery ETA until the departure is sent", async () => {
+    let asked = false;
+    let sends = 0;
+    server.use(
+      http.post(apiUrl("/orders/:id/status"), () => {
+        sends += 1;
+        return HttpResponse.json(
+          { statusCode: 500, message: "Boom", error: "Internal Server Error" },
+          { status: 500 },
+        );
+      }),
+    );
+    await renderActive(loadingOrder);
+    server.use(
+      http.get(apiUrl("/tracking/order/:id/eta"), () => {
+        asked = true;
+        return HttpResponse.json(etaFixture);
+      }),
+    );
+
+    await swipeNextStep(await nextButton("Depart to Delivery"));
+    await waitFor(() => expect(sends).toBeGreaterThan(0));
+
+    expect(screen.getByText("to 88 Swanston St")).toBeOnTheScreen();
+    expect(asked).toBe(false);
+    expect(screen.queryByText("18 min")).toBeNull();
+  });
+});
+
 describe("ActiveOrderScreen: the stop", () => {
   it.each([[acceptedOrder], [enRoutePickupOrder]])(
     "shows the pickup with Navigate to pickup when %#",
@@ -374,14 +404,17 @@ describe("ActiveOrderScreen: the stop", () => {
     },
   );
 
-  it.each([[inTransitOrder], [atDeliveryOrder]])(
+  it.each([
+    [inTransitOrder, 1],
+    // En AT_DELIVERY la dirección sale también en la tarjeta de estado.
+    [atDeliveryOrder, 2],
+  ])(
     "shows the delivery with Navigate to delivery when %#",
-    async (order) => {
+    async (order, addressCount) => {
       await renderActive(order);
 
       expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
-      // En AT_DELIVERY la dirección sale también en la tarjeta de estado.
-      expect(screen.getAllByText("88 Swanston St")).not.toHaveLength(0);
+      expect(screen.getAllByText("88 Swanston St")).toHaveLength(addressCount);
       expect(
         screen.getByRole("button", { name: "Navigate to delivery" }),
       ).toBeOnTheScreen();

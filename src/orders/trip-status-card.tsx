@@ -11,13 +11,14 @@ import {
   spacing,
 } from "@/theme/tokens";
 
+import type { StopName } from "./lifecycle";
 import type { Eta } from "./types";
 
 type TripStatusCardProps = {
   statusLabel: string;
   destination: string;
   // La parada en la que ya está; null mientras va de camino.
-  siteStop: "pickup" | "delivery" | null;
+  siteStop: StopName | null;
   // null: el back no tiene ETA (la orden va a una parada sin seguimiento).
   eta: Eta | null;
 };

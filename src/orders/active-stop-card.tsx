@@ -13,6 +13,7 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
+import type { StopName } from "./lifecycle";
 import { callContact, openNavigation } from "./open-links";
 import { stopOf } from "./stop-details";
 import type { Order } from "./types";
@@ -22,8 +23,6 @@ const NOTE_ICON =
   "M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z";
 const NOTE_ICON_SIZE = 20;
 const TAIL_LIFT_TEXT = "Tail-lift required";
-
-type StopName = "pickup" | "delivery";
 
 // La parada que toca en la orden activa, como el mockup 03: navegar, la
 // dirección, contacto y ventana en dos columnas, la nota y llamar al contacto.
