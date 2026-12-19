@@ -104,7 +104,14 @@ function stopTitle(order: Order, stop: "pickup" | "delivery"): string {
   return window === null ? name : `${name} · ${window}`;
 }
 
-export function StopsCard({ order }: { order: Order }): React.JSX.Element {
+export function StopsCard({
+  order,
+  showNavigate = true,
+}: {
+  order: Order;
+  // Una orden que ya terminó no se navega.
+  showNavigate?: boolean;
+}): React.JSX.Element {
   return (
     <View style={[styles.card, styles.stopsCard]}>
       <View style={styles.rail}>
@@ -123,21 +130,23 @@ export function StopsCard({ order }: { order: Order }): React.JSX.Element {
             showWindow={false}
             showTailLift={false}
             action={
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  void openNavigation({
-                    lat: order.pickupLat,
-                    lng: order.pickupLng,
-                  })
-                }
-                style={({ pressed }) => [
-                  styles.link,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.linkText}>Navigate →</Text>
-              </Pressable>
+              !showNavigate ? undefined : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    void openNavigation({
+                      lat: order.pickupLat,
+                      lng: order.pickupLng,
+                    })
+                  }
+                  style={({ pressed }) => [
+                    styles.link,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.linkText}>Navigate →</Text>
+                </Pressable>
+              )
             }
           />
         </View>

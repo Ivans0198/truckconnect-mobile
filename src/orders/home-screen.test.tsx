@@ -325,6 +325,22 @@ describe("HomeScreen: today's orders", () => {
     expect(within(card).getByText("View →")).toBeOnTheScreen();
   });
 
+  it.each([
+    ["done", deliveredOrder],
+    ["gone", cancelledOrder],
+  ])(
+    "opens the read-only detail when the %s order is tapped",
+    async (id, base) => {
+      serveDay("working");
+      serveOrders([{ ...base, id }]);
+      await renderWithQuery(<HomeScreen />);
+
+      await fireEvent.press(await screen.findByTestId(`order-card-${id}`));
+
+      expect(mockPush).toHaveBeenCalledWith(`/orders/${id}`);
+    },
+  );
+
   it("sorts by pickup start and tags Next up, Scheduled, Delivered and Cancelled", async () => {
     serveDay("working");
     serveOrders([
@@ -654,6 +670,30 @@ describe("HomeScreen: changes waiting to sync", () => {
     );
     expect(within(card).getByText("En route to pickup")).toBeOnTheScreen();
     expect(screen.queryByText("Pending sync")).toBeNull();
+  });
+});
+
+describe("HomeScreen: the Past orders link", () => {
+  it("opens the past orders list from below today's orders", async () => {
+    serveDay("working");
+    serveOrders(threeOrders);
+
+    await renderWithQuery(<HomeScreen />);
+    await screen.findByTestId("order-card-o1");
+    await fireEvent.press(screen.getByRole("button", { name: "Past orders" }));
+
+    expect(mockPush).toHaveBeenCalledWith("/orders/past");
+  });
+
+  it("is there when today has no orders", async () => {
+    serveDay("working");
+    serveOrders([]);
+
+    await renderWithQuery(<HomeScreen />);
+
+    expect(
+      await screen.findByRole("button", { name: "Past orders" }),
+    ).toBeOnTheScreen();
   });
 });
 

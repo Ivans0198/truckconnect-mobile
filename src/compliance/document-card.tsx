@@ -41,6 +41,7 @@ type ComplianceDocumentCardProps = {
 const ICON_SIZE = 20;
 const BADGE_ICON_SIZE = 16;
 const TILE_SIZE = 44;
+const TITLE_MIN_WIDTH = 180;
 const UNKNOWN_STATUS_LABEL = "Status unknown";
 const OWN_STATUS_LABELS: Readonly<Record<string, string>> = {
   PENDING_REVIEW: "Under review",
@@ -250,6 +251,7 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: spacing.sm,
@@ -290,8 +292,12 @@ const styles = StyleSheet.create({
   },
   action: { fontFamily: fontFamily.semibold, fontSize: fontSize.body },
   reason: { fontFamily: fontFamily.regular, fontSize: fontSize.body },
+  // La base evita que el título se encoja hasta quedar bajo el badge: si no
+  // cabe junto a él, el badge baja a su propia línea.
   title: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: TITLE_MIN_WIDTH,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,

@@ -11,7 +11,6 @@ import { setLocationPermission } from "@/test/native-doubles";
 import {
   acceptedOrder,
   assignedOrder,
-  cancelledOrder,
   enRoutePickupOrder,
   minimalOrder,
   orderFixture,
@@ -503,18 +502,6 @@ describe("OrderDetailScreen: orders that are no longer for this screen", () => {
       ).toBeNull();
     },
   );
-
-  it("says the order is no longer assigned when it was cancelled", async () => {
-    await renderDetail(cancelledOrder);
-
-    expect(
-      await screen.findByText("This order is no longer assigned to you"),
-    ).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByRole("button", { name: "Back to Home" }));
-
-    expect(mockReplace).toHaveBeenCalledWith("/");
-  });
 
   it.each([403, 404])(
     "says the same when the back answers %d",
