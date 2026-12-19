@@ -413,6 +413,9 @@ for (const vp of viewports) {
       await expect(
         page.getByRole("button", { name: "Complete delivery" }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Navigate to delivery" }),
+      ).toHaveCount(0);
       await expectFullPageScreenshot(
         page,
         `active-order-at-delivery-${vp.name}.png`,

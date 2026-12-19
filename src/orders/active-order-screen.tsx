@@ -281,8 +281,8 @@ function TripScreen({
         <ActiveStopCard
           order={order}
           stop={step.stop}
-          // En la entrega se conserva: el ticket solo la quita en el pickup.
-          hasNavigation={!(isArrived && step.stop === "pickup")}
+          // Ya en el sitio no hay a dónde navegar.
+          hasNavigation={!isArrived}
         />
         <CargoCard order={order} />
         <ReportIncidentButton orderId={order.id} />

@@ -404,22 +404,24 @@ describe("ActiveOrderScreen: the stop", () => {
     },
   );
 
-  it.each([
-    [inTransitOrder, 1],
-    // En AT_DELIVERY la dirección sale también en la tarjeta de estado.
-    [atDeliveryOrder, 2],
-  ])(
-    "shows the delivery with Navigate to delivery when %#",
-    async (order, addressCount) => {
-      await renderActive(order);
+  it("shows the delivery with Navigate to delivery when in transit", async () => {
+    await renderActive(inTransitOrder);
 
-      expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
-      expect(screen.getAllByText("88 Swanston St")).toHaveLength(addressCount);
-      expect(
-        screen.getByRole("button", { name: "Navigate to delivery" }),
-      ).toBeOnTheScreen();
-    },
-  );
+    expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
+    expect(screen.getByText("88 Swanston St")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Navigate to delivery" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the delivery without Navigate to delivery once there", async () => {
+    await renderActive(atDeliveryOrder);
+
+    expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
+    expect(
+      screen.queryByRole("button", { name: "Navigate to delivery" }),
+    ).toBeNull();
+  });
 
   it("opens the navigation to the stop coordinates", async () => {
     const open = jest.spyOn(links, "openNavigation").mockResolvedValue(true);
