@@ -31,6 +31,10 @@ export type Fix = {
 export type LocationPayload = components["schemas"]["CreateLocationDto"];
 
 const MAX_HEADING = 360;
+const DECIMALS = 100; // la API acepta como máximo 2 decimales
+
+const round2 = (value: number): number =>
+  Math.round(value * DECIMALS) / DECIMALS;
 const MAX_BATTERY = 100;
 const EARTH_RADIUS_M = 6_371_000;
 
@@ -53,10 +57,10 @@ export function toLocationPayload(
 ): LocationPayload {
   const { latitude, longitude, accuracy, speed, heading } = fix.coords;
   const payload: LocationPayload = { lat: latitude, lng: longitude };
-  if (accuracy !== null) payload.accuracy = accuracy;
-  if (speed !== null) payload.speed = Math.max(speed, 0);
+  if (accuracy !== null) payload.accuracy = round2(accuracy);
+  if (speed !== null) payload.speed = round2(Math.max(speed, 0));
   if (heading !== null && heading >= 0) {
-    payload.heading = Math.min(heading, MAX_HEADING);
+    payload.heading = round2(Math.min(heading, MAX_HEADING));
   }
   if (
     batteryLevel !== null &&

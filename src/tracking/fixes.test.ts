@@ -58,6 +58,23 @@ describe("toLocationPayload", () => {
     });
   });
 
+  it("rounds accuracy, speed and heading to 2 decimals (iOS values)", () => {
+    const payload = toLocationPayload(
+      at(T0, -37.8, 144.9, {
+        accuracy: 35.18374,
+        speed: 12.34567,
+        heading: 271.98765,
+      }),
+      null,
+    );
+
+    expect(payload).toMatchObject({
+      accuracy: 35.18,
+      speed: 12.35,
+      heading: 271.99,
+    });
+  });
+
   it("leaves out every field the phone did not give", () => {
     const payload = toLocationPayload(
       at(T0, -37.8, 144.9, { accuracy: null, speed: null, heading: null }),

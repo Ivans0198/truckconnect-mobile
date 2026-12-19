@@ -191,6 +191,10 @@ for (const vp of viewports) {
       await openActiveAndTapArrived(page);
 
       await expect(page.getByRole("button", { name: "Dismiss" })).toBeVisible();
+      // The change was not saved: the slider is back on the same step, ready
+      // to retry, not stuck on "Done".
+      await expect(page.getByText("Swipe to confirm")).toBeVisible();
+      await expect(page.getByText(/^Done:/)).toHaveCount(0);
       await expectFullPageScreenshot(
         page,
         `offline-rejection-notice-${vp.name}.png`,

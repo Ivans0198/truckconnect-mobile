@@ -655,11 +655,33 @@ describe("ActiveOrderScreen: without signal", () => {
     await swipeNextStep(await nextButton(/Arrived at Pickup/));
 
     expect(
-      await screen.findByText(/Your last changes were not sent/),
+      await screen.findByText(/the change was not saved. Try again/),
     ).toBeOnTheScreen();
     expect(screen.queryAllByText("Pending sync")).toHaveLength(0);
     expect(await screen.findByText("En route to pickup")).toBeOnTheScreen();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("puts the slider back to Swipe to confirm on the same step after a rejection", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+      http.post(apiUrl("/orders/:id/status"), () =>
+        HttpResponse.json({ message: "Invalid transition" }, { status: 400 }),
+      ),
+    );
+    serveEta(null);
+    await renderScreen("order-1");
+
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await screen.findByText(/the change was not saved. Try again/);
+
+    expect(screen.queryByText(/^Done:/)).toBeNull();
+    expect(screen.getByText("Swipe to confirm")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: /Arrived at Pickup/ }),
+    ).not.toBeDisabled();
   });
 
   it("lets the driver dismiss the notice", async () => {
@@ -674,11 +696,13 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
     await swipeNextStep(await nextButton(/Arrived at Pickup/));
-    await screen.findByText(/Your last changes were not sent/);
+    await screen.findByText(/the change was not saved. Try again/);
 
     await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
 
-    expect(screen.queryByText(/Your last changes were not sent/)).toBeNull();
+    expect(
+      screen.queryByText(/the change was not saved. Try again/),
+    ).toBeNull();
   });
 
   it("goes back to Home when the back says the order was cancelled", async () => {
