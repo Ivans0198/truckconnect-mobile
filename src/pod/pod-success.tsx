@@ -22,6 +22,9 @@ const CHECK_SIZE = 56;
 const CHECK_STROKE = 3;
 
 export const QUEUED_MESSAGE = "Saved. It will sync when you're back online";
+// Con red, el POD solo espera a que terminen de subir los archivos extra (o su
+// reintento).
+export const SENDING_MESSAGE = "Saved. It will be sent shortly";
 
 // Sin confeti: una confirmación clara y un botón grande para volver a Home
 // (research R12). Con el POD en la cola la entrega no se registró todavía: el
@@ -29,9 +32,11 @@ export const QUEUED_MESSAGE = "Saved. It will sync when you're back online";
 export function PodSuccess({
   orderNumber,
   isQueued = false,
+  isSendingNow = false,
 }: {
   orderNumber: string;
   isQueued?: boolean;
+  isSendingNow?: boolean;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
@@ -82,7 +87,11 @@ export function PodSuccess({
           accessibilityLiveRegion="polite"
           style={styles.title}
         >
-          {isQueued ? QUEUED_MESSAGE : "Delivery complete"}
+          {isQueued
+            ? isSendingNow
+              ? SENDING_MESSAGE
+              : QUEUED_MESSAGE
+            : "Delivery complete"}
         </Text>
         <Text style={styles.order}>{orderNumber}</Text>
       </View>

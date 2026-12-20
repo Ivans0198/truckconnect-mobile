@@ -4,6 +4,7 @@
 // `resetFileSystemDouble` lo vacía.
 
 const DOCUMENTS_URI = "file:///documents/";
+const CACHE_URI = "file:///cache/";
 
 export const files = new Map<string, string>();
 export const directories = new Set<string>();
@@ -123,5 +124,9 @@ export function createFileSystemDouble() {
     }
   }
 
-  return { File, Directory, Paths: { document: { uri: DOCUMENTS_URI } } };
+  return {
+    File,
+    Directory,
+    Paths: { document: { uri: DOCUMENTS_URI }, cache: { uri: CACHE_URI } },
+  };
 }

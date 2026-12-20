@@ -44,7 +44,10 @@ export function applyPendingChanges(
   return {
     ...order,
     status,
-    hasPendingSync: pendingSteps.length > 0 || pendingDelivery !== null,
+    hasPendingSync:
+      pendingSteps.length > 0 ||
+      pendingDelivery !== null ||
+      own.some((action) => action.kind === "evidence"),
     pendingSteps,
     pendingDelivery,
   };

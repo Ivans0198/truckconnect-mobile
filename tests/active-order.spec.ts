@@ -15,6 +15,7 @@ import {
   standAtSite,
   viewports,
 } from "./support/app";
+import { mockEvidence } from "./support/evidence";
 import {
   expectScreenChecks,
   hang,
@@ -137,6 +138,7 @@ async function serveOrder(
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(withEta ? eta : null)),
   );
+  await mockEvidence(page);
 }
 
 async function openActive(page: Page, id: string): Promise<void> {

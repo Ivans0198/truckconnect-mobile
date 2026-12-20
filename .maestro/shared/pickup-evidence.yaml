@@ -1,0 +1,23 @@
+# En "Loading", "Depart to Delivery" está bloqueado hasta adjuntar una foto o
+# un documento de la carga. Aquí se adjuntan los dos. El build
+# con mocks (sin EXPO_PUBLIC_API_URL) devuelve archivos de prueba en vez de abrir la galería y
+# los documentos del sistema, que cambian con la versión de Android.
+appId: au.com.truckconnect.driver
+---
+- extendedWaitUntil:
+    visible: "Add a photo or document of the load to continue"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Choose from gallery"
+- tapOn: "Choose from gallery"
+- scrollUntilVisible:
+    element: "Remove photo 1"
+- scrollUntilVisible:
+    element: "Attach document"
+- tapOn: "Attach document"
+- scrollUntilVisible:
+    element: "Remove document 1"
+- scrollUntilVisible:
+    element:
+      id: "next-step-thumb"
+    direction: UP

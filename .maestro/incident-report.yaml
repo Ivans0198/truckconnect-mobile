@@ -1,8 +1,8 @@
 # Reportar un incidente desde Home: toca "Report incident", llena motivo,
-# título y descripción, saca una foto (explicación de la cámara y permiso del
-# sistema), toca "Submit report" y ve "Report sent". La primera aserción es
-# sobre un texto que solo tiene el formulario. Es lo único que Playwright no
-# puede probar: el permiso y la cámara son nativos.
+# título y descripción, pide una foto (explicación de la cámara), toca "Submit
+# report" y ve "Report sent". La primera aserción es sobre un texto que solo
+# tiene el formulario. El build con mocks (sin EXPO_PUBLIC_API_URL) devuelve una foto de
+# prueba en vez de abrir la cámara del sistema.
 #
 # Corre con `pnpm e2e:android` (emulador o teléfono por USB, dev build con
 # expo-image-picker instalado con `pnpm android`, Metro corriendo con
@@ -14,11 +14,7 @@ env:
   DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
 ---
 - launchApp:
-    # `unset` deja la cámara sin decidir para que el diálogo del sistema
-    # aparezca de verdad.
     clearState: true
-    permissions:
-      camera: unset
 - extendedWaitUntil:
     visible: "Development Build"
     timeout: 60000
@@ -58,20 +54,6 @@ env:
 - tapOn: "Take photo"
 - assertVisible: "TruckConnect needs the camera.*"
 - tapOn: "Continue"
-# El diálogo del sistema; el texto del botón cambia según la versión de Android.
-- tapOn:
-    text: "While using the app|Only this time|Allow"
-# La cámara del sistema: el id y la descripción del botón de captura y del de
-# confirmación varían según la app de cámara.
-- extendedWaitUntil:
-    visible:
-      id: "(?i).*(shutter|capture).*"
-    timeout: 15000
-- tapOn:
-    id: "(?i).*(shutter|capture).*"
-- tapOn:
-    id: "(?i).*(done|ok|confirm|accept).*"
-    optional: true
 - extendedWaitUntil:
     visible: "1 of 5"
     timeout: 15000

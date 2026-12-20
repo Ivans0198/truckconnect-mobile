@@ -37,7 +37,7 @@ describe("USED_ENDPOINTS against docs/openapi.json", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("matches the api.GET/POST/PATCH calls in the code", () => {
+  it("matches the api.GET/POST/PATCH/DELETE calls in the code", () => {
     const found = new Set<string>();
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -50,7 +50,7 @@ describe("USED_ENDPOINTS against docs/openapi.json", () => {
         ) {
           const source = fs.readFileSync(full, "utf8");
           for (const m of source.matchAll(
-            /\b(?:api|authApi)\s*\.\s*(GET|POST|PATCH)\(\s*"([^"]+)"/g,
+            /\b(?:api|authApi)\s*\.\s*(GET|POST|PATCH|DELETE)\(\s*"([^"]+)"/g,
           )) {
             found.add(`${m[1]} ${m[2]}`);
           }

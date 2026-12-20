@@ -96,6 +96,7 @@ env:
       - extendedWaitUntil:
           visible: "Depart to Delivery"
           timeout: 8000
+- runFlow: shared/pickup-evidence.yaml
 # Desliza el pulgar de "Depart to Delivery": un toque suelto no avanza.
 # Si el gesto no prendió (el paso no cambió), se reintenta: el paso nuevo
 # solo aparece cuando el deslizamiento sí avanzó, así que no hay doble avance.

@@ -74,3 +74,26 @@ export function queuedIncident(
     ...overrides,
   };
 }
+
+// Una evidencia en la cola, sin subir.
+export function queuedEvidence(
+  overrides: Partial<Extract<QueuedAction, { kind: "evidence" }>> = {},
+): Extract<QueuedAction, { kind: "evidence" }> {
+  counter += 1;
+  return {
+    id: `evidence-action-${counter}`,
+    driverId: DRIVER_ID,
+    createdAt: new Date(Date.UTC(2026, 10, 26, 22, 40, counter)).toISOString(),
+    attempts: 0,
+    kind: "evidence",
+    orderId: "order-LOADING",
+    stage: "PICKUP",
+    file: {
+      uri: "file:///documents/evidence/driver/e1.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 1024,
+    },
+    fileKey: null,
+    ...overrides,
+  };
+}

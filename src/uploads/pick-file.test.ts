@@ -1,12 +1,15 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 
-import { chooseFile, takePhoto } from "./pick-file";
+import { chooseFile, pickFromGallery, takePhoto } from "./pick-file";
 
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("expo-image-picker", () => ({
   requestCameraPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
+  requestMediaLibraryPermissionsAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+  UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" },
 }));
 
 const mockFileSize = jest.fn();
@@ -144,5 +147,31 @@ describe("takePhoto", () => {
     mockCamera.mockResolvedValue({ canceled: true, assets: null });
 
     expect(await takePhoto()).toEqual({ kind: "cancelled" });
+  });
+});
+
+describe("pickFromGallery", () => {
+  const permission = jest.mocked(
+    ImagePicker.requestMediaLibraryPermissionsAsync,
+  );
+  const library = jest.mocked(ImagePicker.launchImageLibraryAsync);
+
+  it("is permission-denied without opening the gallery", async () => {
+    permission.mockResolvedValue(denied);
+
+    expect(await pickFromGallery()).toEqual({ kind: "permission-denied" });
+    expect(library).not.toHaveBeenCalled();
+  });
+
+  it("asks iOS for a compatible format, so a HEIC photo arrives as JPEG", async () => {
+    permission.mockResolvedValue(granted);
+    library.mockResolvedValue({ canceled: true, assets: null });
+
+    expect(await pickFromGallery()).toEqual({ kind: "cancelled" });
+    expect(library).toHaveBeenCalledWith(
+      expect.objectContaining({
+        preferredAssetRepresentationMode: "compatible",
+      }),
+    );
   });
 });

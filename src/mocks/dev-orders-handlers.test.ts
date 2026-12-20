@@ -309,4 +309,23 @@ describe("dev orders handlers", () => {
       expect(incomplete.status).toBe(400);
     });
   });
+
+  it("keeps the evidence of an order until it is removed", async () => {
+    const fetch = createFetch();
+    const [first] = (await listOrders(fetch)).items;
+    const url = `${TEST_API_URL}/orders/${first!.id}/evidence`;
+    const target = await (
+      await fetch(`${url}/upload-url`, post({ stage: "PICKUP" }))
+    ).json();
+    expect((await fetch(target.uploadUrl, { method: "PUT" })).status).toBe(200);
+
+    const added = await (
+      await fetch(url, post({ stage: "PICKUP", fileKey: target.fileKey }))
+    ).json();
+    expect(await (await fetch(url)).json()).toEqual([added]);
+    const removed = await fetch(`${url}/${added.id}`, { method: "DELETE" });
+
+    expect(removed.status).toBe(204);
+    expect(await (await fetch(url)).json()).toEqual([]);
+  });
 });

@@ -1,5 +1,10 @@
 import { cancelledOrder } from "@/test/order-fixtures";
-import { queuedIncident, queuedPod, queuedStatus } from "@/test/queue-fixtures";
+import {
+  queuedEvidence,
+  queuedIncident,
+  queuedPod,
+  queuedStatus,
+} from "@/test/queue-fixtures";
 
 import {
   cancelDrain,
@@ -30,7 +35,12 @@ function sendersReturning(
     sent.push(action);
     return respond(action);
   };
-  return { "order-status": send, pod: send, incident: send };
+  return {
+    "order-status": send,
+    pod: send,
+    incident: send,
+    evidence: send,
+  };
 }
 
 afterEach(() => {
@@ -198,7 +208,10 @@ describe("drainQueue", () => {
       const times = useQueueStore
         .getState()
         .actions.map(
-          (action) => action.kind !== "incident" && action.occurredAt,
+          (action) =>
+            action.kind !== "incident" &&
+            action.kind !== "evidence" &&
+            action.occurredAt,
         );
       expect(times).toEqual(
         hasTime ? [first.createdAt, second.createdAt] : [undefined, undefined],
@@ -503,5 +516,67 @@ describe("drainQueue: lanes", () => {
     });
 
     expect(remainingIds()).toEqual([second.id]);
+  });
+});
+
+describe("drainQueue with evidence", () => {
+  const notice = {
+    subject: "order",
+    orderId: "order-1",
+    orderNumber: "TC-1",
+    message: "Not sent.",
+  } as const;
+
+  it("drops only the rejected file and goes on with its order", async () => {
+    const file = queuedEvidence({ driverId: DRIVER, orderId: "order-1" });
+    const step = queuedStatus({
+      driverId: DRIVER,
+      status: "IN_TRANSIT",
+      createdAt: "2026-11-26T23:00:00.000Z",
+    });
+    seed(file, step);
+    const sent: QueuedAction[] = [];
+    const senders = sendersReturning(
+      (action) =>
+        action.kind === "evidence"
+          ? { kind: "rejected", notice, order: null, onlyThis: true }
+          : DONE,
+      sent,
+    );
+
+    await drainQueue({ driverId: DRIVER, senders, isOnline: () => true });
+
+    expect(sent.map((action) => action.id)).toEqual([file.id, step.id]);
+    expect(remainingIds()).toEqual([]);
+  });
+
+  it("says in the notice that the files behind a rejected step were not sent", async () => {
+    const step = queuedStatus({
+      driverId: DRIVER,
+      createdAt: "2026-11-26T22:00:00.000Z",
+    });
+    const file = queuedEvidence({ driverId: DRIVER, orderId: "order-1" });
+    seed(step, file);
+    const onDropped = jest.fn();
+    const senders = sendersReturning(() => ({
+      kind: "rejected",
+      notice,
+      order: null,
+    }));
+
+    await drainQueue({
+      driverId: DRIVER,
+      senders,
+      isOnline: () => true,
+      onDropped,
+    });
+
+    expect(useQueueStore.getState().notices).toEqual([
+      {
+        ...notice,
+        message: "Not sent. The photos or documents you added were not sent.",
+      },
+    ]);
+    expect(onDropped.mock.calls[0]?.[0]).toHaveLength(2);
   });
 });

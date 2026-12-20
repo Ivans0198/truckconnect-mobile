@@ -4,6 +4,7 @@ import { laneOf } from "./lane";
 import { useQueueStore } from "./queue-store";
 import type {
   QueuedAction,
+  QueueNotice,
   ResultClass,
   SendOutcome,
   SendResult,
@@ -18,6 +19,7 @@ const LAST_SUCCESS_STATUS = 299;
 // Estos 4xx dicen "ahora no", no "nunca": el cambio se queda.
 const RETRYABLE_STATUSES: readonly number[] = [401, 429];
 const FIRST_SERVER_ERROR = 500;
+const LOST_FILES_NOTICE = "The photos or documents you added were not sent.";
 
 // Función pura: qué hacer con la respuesta de un envío. El 401 se reintenta
 // porque el middleware ya renueva la sesión; si la sesión termina, el drenado
@@ -104,15 +106,37 @@ async function sendAction(
   }
 }
 
-function dropRejected(rejected: QueuedAction): QueuedAction[] {
+function dropRejected(
+  rejected: QueuedAction,
+  onlyThis: boolean,
+): QueuedAction[] {
   const { actions } = useQueueStore.getState();
-  const dropped = actions.filter(
-    (action) =>
-      action.driverId === rejected.driverId &&
-      laneOf(action) === laneOf(rejected),
+  const dropped = actions.filter((action) =>
+    onlyThis
+      ? action.id === rejected.id
+      : action.driverId === rejected.driverId &&
+        laneOf(action) === laneOf(rejected),
   );
   useQueueStore.getState().remove(dropped.map((action) => action.id));
   return dropped;
+}
+
+// Los archivos que iban detrás de un paso rechazado tampoco salen: el aviso
+// lo dice, para que el conductor los vuelva a agregar.
+function noticeWithLostFiles(
+  notice: QueueNotice,
+  rejected: QueuedAction,
+  dropped: readonly QueuedAction[],
+): QueueNotice {
+  const hasLostFiles = dropped.some(
+    (action) =>
+      action.kind === "evidence" &&
+      action.id !== rejected.id &&
+      action.isRemoved !== true,
+  );
+  return hasLostFiles
+    ? { ...notice, message: `${notice.message} ${LOST_FILES_NOTICE}` }
+    : notice;
 }
 
 function scheduleRetry(deps: DrainDeps, attempts: number): void {
@@ -149,8 +173,10 @@ async function runPass(
       continue;
     }
     if (result.kind === "rejected") {
-      const dropped = dropRejected(action);
-      useQueueStore.getState().addNotice(result.notice);
+      const dropped = dropRejected(action, result.onlyThis === true);
+      useQueueStore
+        .getState()
+        .addNotice(noticeWithLostFiles(result.notice, action, dropped));
       deps.onDropped?.(dropped, result.order, result.message);
     } else {
       useQueueStore.getState().remove([action.id]);

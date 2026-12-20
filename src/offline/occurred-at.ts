@@ -12,6 +12,7 @@ function wasAnswered(action: QueuedAction): boolean {
 function withTapTime(action: QueuedAction): QueuedAction {
   if (
     action.kind === "incident" ||
+    action.kind === "evidence" ||
     action.occurredAt !== undefined ||
     wasAnswered(action)
   ) {

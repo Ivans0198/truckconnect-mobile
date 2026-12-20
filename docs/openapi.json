@@ -2673,6 +2673,268 @@
         ]
       }
     },
+    "/tracking/location": {
+      "post": {
+        "operationId": "TrackingController_recordLocation",
+        "summary": "Report a GPS fix; broadcast live (driver)",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracking"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracking/order/{id}": {
+      "get": {
+        "operationId": "TrackingController_getHistory",
+        "summary": "Full location history for an order",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocationResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracking"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/tracking/order/{id}/eta": {
+      "get": {
+        "operationId": "TrackingController_getEta",
+        "summary": "Live ETA + remaining distance (null if untrackable)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtaResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tracking"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/fatigue/start-day": {
       "post": {
         "operationId": "FatigueController_startDay",
@@ -3085,6 +3347,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
               "type": "string"
             }
           },
@@ -3093,6 +3356,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
               "type": "string"
             }
           }
@@ -3180,6 +3444,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
               "type": "string"
             }
           },
@@ -3188,6 +3453,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
               "type": "string"
             }
           }
@@ -3281,6 +3547,102 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FatigueStatusResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "drivers"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/drivers/{id}/fatigue/end-day": {
+      "post": {
+        "operationId": "DriverFatigueController_endDay",
+        "summary": "Admin closes a fatigue day the driver left open, at endedAt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminEndDayDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -3555,11 +3917,30 @@
             }
           },
           {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
+              "type": "string"
+            }
+          },
+          {
             "name": "deliveredFrom",
             "required": false,
             "in": "query",
             "description": "Filter by deliveredAt >= this instant. Independent of `from`/`to`, which window `pickupWindowStart`; both may be sent together. Selects orders that have arrived — DELIVERED, and anything DISPUTED after it was delivered — and excludes everything still in flight or cancelled.",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
               "type": "string"
             }
           },
@@ -3569,6 +3950,7 @@
             "in": "query",
             "description": "Filter by deliveredAt <= this instant. See `deliveredFrom` for how it relates to `from`/`to`.",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
               "type": "string"
             }
           },
@@ -3582,22 +3964,6 @@
           },
           {
             "name": "driverId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
             "required": false,
             "in": "query",
             "schema": {
@@ -4295,6 +4661,102 @@
         ]
       }
     },
+    "/orders/{id}/dispute": {
+      "post": {
+        "operationId": "OrdersController_dispute",
+        "summary": "Mark an order as disputed with a reason (admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "orders"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/orders/{id}/tracking-token": {
       "post": {
         "operationId": "OrdersController_generateTrackingToken",
@@ -4716,7 +5178,7 @@
             }
           },
           "422": {
-            "description": "AT_PICKUP and AT_DELIVERY only: LOCATION_REQUIRED without a location, TOO_FAR_FROM_SITE when its distance to the site minus its accuracy (at most 100 m) exceeds the arrival radius",
+            "description": "AT_PICKUP and AT_DELIVERY: LOCATION_REQUIRED without a location, TOO_FAR_FROM_SITE when its distance to the site minus its accuracy (at most 100 m) exceeds the arrival radius. IN_TRANSIT: PICKUP_EVIDENCE_REQUIRED without any PICKUP evidence",
             "content": {
               "application/json": {
                 "schema": {
@@ -4938,17 +5400,26 @@
         ]
       }
     },
-    "/tracking/location": {
+    "/orders/{id}/evidence/upload-url": {
       "post": {
-        "operationId": "TrackingController_recordLocation",
-        "summary": "Report a GPS fix; broadcast live (driver)",
-        "parameters": [],
+        "operationId": "OrderEvidenceController_requestUploadUrl",
+        "summary": "Presigned R2 PUT URL for order evidence (driver)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateLocationDto"
+                "$ref": "#/components/schemas/RequestOrderEvidenceUploadUrlDto"
               }
             }
           }
@@ -4959,7 +5430,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LocationResponseDto"
+                  "$ref": "#/components/schemas/UploadUrlResponseDto"
                 }
               }
             }
@@ -5016,7 +5487,7 @@
           }
         },
         "tags": [
-          "tracking"
+          "orders"
         ],
         "security": [
           {
@@ -5025,10 +5496,104 @@
         ]
       }
     },
-    "/tracking/order/{id}": {
+    "/orders/{id}/evidence": {
+      "post": {
+        "operationId": "OrderEvidenceController_add",
+        "summary": "Register an uploaded pickup or delivery file (driver)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddOrderEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEvidenceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "orders"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
       "get": {
-        "operationId": "TrackingController_getHistory",
-        "summary": "Full location history for an order",
+        "operationId": "OrderEvidenceController_list",
+        "summary": "Order evidence with presigned URLs (admin, assigned driver)",
         "parameters": [
           {
             "name": "id",
@@ -5047,7 +5612,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/LocationResponseDto"
+                    "$ref": "#/components/schemas/OrderEvidenceResponseDto"
                   }
                 }
               }
@@ -5105,7 +5670,7 @@
           }
         },
         "tags": [
-          "tracking"
+          "orders"
         ],
         "security": [
           {
@@ -5114,10 +5679,10 @@
         ]
       }
     },
-    "/tracking/order/{id}/eta": {
-      "get": {
-        "operationId": "TrackingController_getEta",
-        "summary": "Live ETA + remaining distance (null if untrackable)",
+    "/orders/{id}/evidence/{evidenceId}": {
+      "delete": {
+        "operationId": "OrderEvidenceController_remove",
+        "summary": "Delete own evidence while still at that site (driver)",
         "parameters": [
           {
             "name": "id",
@@ -5126,87 +5691,9 @@
             "schema": {
               "type": "string"
             }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EtaResponseDto"
-                }
-              }
-            }
           },
-          "400": {
-            "description": "Malformed payload or query — one message per invalid field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or malformed bearer token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Authenticated but the role may not perform this action",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No record with that id",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded — retry after the window resets",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "tracking"
-        ],
-        "security": [
           {
-            "bearer": []
-          }
-        ]
-      }
-    },
-    "/public/tracking/{token}": {
-      "get": {
-        "operationId": "PublicTrackingController_getByToken",
-        "summary": "Public order tracking by share token (no auth, safe fields only)",
-        "parameters": [
-          {
-            "name": "token",
+            "name": "evidenceId",
             "required": true,
             "in": "path",
             "schema": {
@@ -5215,124 +5702,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublicTrackingResponseDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed payload or query — one message per invalid field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No record with that id",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded — retry after the window resets",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "public-tracking"
-        ]
-      }
-    },
-    "/notifications": {
-      "get": {
-        "operationId": "NotificationsController_findAll",
-        "summary": "List my in-app notifications (paginated)",
-        "parameters": [
-          {
-            "name": "page",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "unread",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/NotificationResponseDto"
-                      }
-                    },
-                    "total": {
-                      "type": "number"
-                    },
-                    "page": {
-                      "type": "number"
-                    },
-                    "limit": {
-                      "type": "number"
-                    },
-                    "totalPages": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "items",
-                    "total",
-                    "page",
-                    "limit",
-                    "totalPages"
-                  ]
-                }
-              }
-            }
+          "204": {
+            "description": ""
           },
           "400": {
             "description": "Malformed payload or query — one message per invalid field",
@@ -5386,174 +5757,7 @@
           }
         },
         "tags": [
-          "notifications"
-        ],
-        "security": [
-          {
-            "bearer": []
-          }
-        ]
-      }
-    },
-    "/notifications/read-all": {
-      "patch": {
-        "operationId": "NotificationsController_markAllRead",
-        "summary": "Mark all my in-app notifications read",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "updated": {
-                      "type": "number"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed payload or query — one message per invalid field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or malformed bearer token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Authenticated but the role may not perform this action",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No record with that id",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded — retry after the window resets",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "notifications"
-        ],
-        "security": [
-          {
-            "bearer": []
-          }
-        ]
-      }
-    },
-    "/notifications/{id}/read": {
-      "patch": {
-        "operationId": "NotificationsController_markRead",
-        "summary": "Mark one of my in-app notifications read",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotificationResponseDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed payload or query — one message per invalid field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing, expired or malformed bearer token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Authenticated but the role may not perform this action",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No record with that id",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded — retry after the window resets",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "notifications"
+          "orders"
         ],
         "security": [
           {
@@ -6142,6 +6346,368 @@
         ]
       }
     },
+    "/public/tracking/{token}": {
+      "get": {
+        "operationId": "PublicTrackingController_getByToken",
+        "summary": "Public order tracking by share token (no auth, safe fields only)",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTrackingResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public-tracking"
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "NotificationsController_findAll",
+        "summary": "List my in-app notifications (paginated)",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "unread",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NotificationResponseDto"
+                      }
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "page": {
+                      "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "totalPages": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "limit",
+                    "totalPages"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications/read-all": {
+      "patch": {
+        "operationId": "NotificationsController_markAllRead",
+        "summary": "Mark all my in-app notifications read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "updated": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/notifications/{id}/read": {
+      "patch": {
+        "operationId": "NotificationsController_markRead",
+        "summary": "Mark one of my in-app notifications read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/payouts": {
       "get": {
         "operationId": "PayoutsController_findAll",
@@ -6313,7 +6879,10 @@
             "name": "from",
             "required": false,
             "in": "query",
+            "description": "Earliest periodStart. A date (YYYY-MM-DD) means that Melbourne day at 00:00.",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
+              "example": "2026-07-06",
               "type": "string"
             }
           },
@@ -6321,7 +6890,10 @@
             "name": "to",
             "required": false,
             "in": "query",
+            "description": "A date (YYYY-MM-DD) is the last included day: the Sunday shown as period_end in the CSV. A full ISO instant bounds periodEnd inclusively.",
             "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$",
+              "example": "2026-07-12",
               "type": "string"
             }
           }
@@ -9309,6 +9881,133 @@
           "reason"
         ]
       },
+      "CreateLocationDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "accuracy": {
+            "type": "number",
+            "minimum": 0
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0
+          },
+          "heading": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 360
+          },
+          "batteryLevel": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "LocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "driverId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "accuracy": {
+            "type": "number",
+            "nullable": true
+          },
+          "speed": {
+            "type": "number",
+            "nullable": true
+          },
+          "heading": {
+            "type": "number",
+            "nullable": true
+          },
+          "batteryLevel": {
+            "type": "number",
+            "nullable": true
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "driverId",
+          "orderId",
+          "latitude",
+          "longitude",
+          "accuracy",
+          "speed",
+          "heading",
+          "batteryLevel",
+          "timestamp"
+        ]
+      },
+      "RouteSource": {
+        "type": "string",
+        "enum": [
+          "directions",
+          "haversine"
+        ]
+      },
+      "EtaResponseDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/RouteSource"
+          },
+          "etaMinutes": {
+            "type": "number"
+          },
+          "etaAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "distanceRemainingKm": {
+            "type": "number"
+          },
+          "currentSpeed": {
+            "type": "number",
+            "nullable": true
+          },
+          "lastUpdateAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "etaMinutes",
+          "etaAt",
+          "distanceRemainingKm",
+          "currentSpeed",
+          "lastUpdateAt"
+        ]
+      },
       "FatigueState": {
         "type": "string",
         "enum": [
@@ -9432,6 +10131,20 @@
           "timestamp"
         ]
       },
+      "AdminEndDayDto": {
+        "type": "object",
+        "properties": {
+          "endedAt": {
+            "type": "string",
+            "pattern": "(Z|[+-]\\d{2}:?\\d{2})$",
+            "description": "When the driver really stopped working, ISO 8601 with Z or an offset",
+            "example": "2026-07-06T18:30:00+10:00"
+          }
+        },
+        "required": [
+          "endedAt"
+        ]
+      },
       "DriverStatsResponseDto": {
         "type": "object",
         "properties": {
@@ -9481,6 +10194,26 @@
               "SCHEDULED",
               "EXPRESS"
             ]
+          },
+          "pickupWindowStart": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "pickupWindowEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "deliveryWindowStart": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "deliveryWindowEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
           },
           "truckTypeRequired": {
             "type": "string",
@@ -9556,18 +10289,6 @@
             "type": "string",
             "maxLength": 500
           },
-          "pickupWindowStart": {
-            "type": "string"
-          },
-          "pickupWindowEnd": {
-            "type": "string"
-          },
-          "deliveryWindowStart": {
-            "type": "string"
-          },
-          "deliveryWindowEnd": {
-            "type": "string"
-          },
           "totalPallets": {
             "type": "number",
             "minimum": 1
@@ -9619,6 +10340,8 @@
           }
         },
         "required": [
+          "pickupWindowStart",
+          "pickupWindowEnd",
           "truckTypeRequired",
           "clientId",
           "pickupAddress",
@@ -9631,8 +10354,6 @@
           "deliveryPostcode",
           "deliveryLat",
           "deliveryLng",
-          "pickupWindowStart",
-          "pickupWindowEnd",
           "totalPallets",
           "totalSpaces",
           "maxHeightM",
@@ -10129,12 +10850,15 @@
       "UpdateOrderDto": {
         "type": "object",
         "properties": {
-          "orderType": {
+          "pickupWindowStart": {
             "type": "string",
-            "enum": [
-              "SCHEDULED",
-              "EXPRESS"
-            ]
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "pickupWindowEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
           },
           "truckTypeRequired": {
             "type": "string",
@@ -10143,9 +10867,25 @@
               "SEMI_TRAILER"
             ]
           },
-          "externalReference": {
+          "deliveryWindowStart": {
             "type": "string",
-            "maxLength": 100
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "deliveryWindowEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "orderType": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "EXPRESS"
+            ]
+          },
+          "requiresTailLift": {
+            "type": "boolean"
           },
           "pickupAddress": {
             "type": "string",
@@ -10165,18 +10905,6 @@
           "pickupLng": {
             "type": "number"
           },
-          "pickupContactName": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "pickupContactPhone": {
-            "type": "string",
-            "maxLength": 30
-          },
-          "pickupInstructions": {
-            "type": "string",
-            "maxLength": 500
-          },
           "deliveryAddress": {
             "type": "string",
             "maxLength": 255
@@ -10194,30 +10922,6 @@
           },
           "deliveryLng": {
             "type": "number"
-          },
-          "deliveryContactName": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "deliveryContactPhone": {
-            "type": "string",
-            "maxLength": 30
-          },
-          "deliveryInstructions": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "pickupWindowStart": {
-            "type": "string"
-          },
-          "pickupWindowEnd": {
-            "type": "string"
-          },
-          "deliveryWindowStart": {
-            "type": "string"
-          },
-          "deliveryWindowEnd": {
-            "type": "string"
           },
           "totalPallets": {
             "type": "number",
@@ -10241,24 +10945,49 @@
             "type": "string",
             "maxLength": 500
           },
-          "specialInstructions": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "requiresTailLift": {
-            "type": "boolean"
-          },
           "priceTotalCents": {
             "type": "number",
             "minimum": 0,
             "maximum": 1000000000
           },
-          "pricePerSpaceCents": {
+          "driverPayoutCents": {
             "type": "number",
             "minimum": 0,
             "maximum": 1000000000
           },
-          "driverPayoutCents": {
+          "externalReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupContactName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupContactPhone": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "pickupInstructions": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "deliveryContactName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "deliveryContactPhone": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "deliveryInstructions": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "specialInstructions": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "pricePerSpaceCents": {
             "type": "number",
             "minimum": 0,
             "maximum": 1000000000
@@ -10320,6 +11049,19 @@
         },
         "required": [
           "cause",
+          "reason"
+        ]
+      },
+      "DisputeOrderDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
           "reason"
         ]
       },
@@ -10416,6 +11158,51 @@
           "status"
         ]
       },
+      "ArrivalErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 422
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": "A location is required to move the order to AT_PICKUP"
+          },
+          "error": {
+            "type": "string",
+            "example": "Unprocessable Entity"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "LOCATION_REQUIRED",
+              "TOO_FAR_FROM_SITE",
+              "PICKUP_EVIDENCE_REQUIRED"
+            ]
+          },
+          "distanceMeters": {
+            "type": "number",
+            "description": "Straight-line metres from the fix to the site. Sent with TOO_FAR_FROM_SITE.",
+            "example": 12500
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "code"
+        ]
+      },
       "RequestPodUploadUrlDto": {
         "type": "object",
         "properties": {
@@ -10504,253 +11291,111 @@
           "signedByName"
         ]
       },
-      "CreateLocationDto": {
+      "OrderEvidenceStage": {
+        "type": "string",
+        "enum": [
+          "PICKUP",
+          "DELIVERY"
+        ]
+      },
+      "RequestOrderEvidenceUploadUrlDto": {
         "type": "object",
         "properties": {
-          "lat": {
-            "type": "number"
+          "stage": {
+            "$ref": "#/components/schemas/OrderEvidenceStage"
           },
-          "lng": {
-            "type": "number"
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf",
+              "image/heic"
+            ]
           },
-          "accuracy": {
+          "fileSizeBytes": {
             "type": "number",
-            "minimum": 0
-          },
-          "speed": {
-            "type": "number",
-            "minimum": 0
-          },
-          "heading": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 360
-          },
-          "batteryLevel": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
+            "minimum": 1,
+            "maximum": 10485760
           }
         },
         "required": [
-          "lat",
-          "lng"
+          "stage",
+          "mimeType",
+          "fileSizeBytes"
         ]
       },
-      "LocationResponseDto": {
+      "AddOrderEvidenceDto": {
         "type": "object",
         "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/OrderEvidenceStage"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          },
+          "fileKey": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "fileMimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf",
+              "image/heic"
+            ]
+          },
+          "fileSizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10485760
+          }
+        },
+        "required": [
+          "stage",
+          "fileKey",
+          "fileMimeType",
+          "fileSizeBytes"
+        ]
+      },
+      "OrderEvidenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/OrderEvidenceStage"
+          },
           "id": {
+            "type": "string"
+          },
+          "orderId": {
             "type": "string"
           },
           "driverId": {
             "type": "string"
           },
-          "orderId": {
-            "type": "string",
-            "nullable": true
+          "fileKey": {
+            "type": "string"
+          },
+          "fileMimeType": {
+            "type": "string"
+          },
+          "fileSizeBytes": {
+            "type": "number"
           },
           "latitude": {
-            "type": "number"
+            "type": "number",
+            "nullable": true
           },
           "longitude": {
-            "type": "number"
-          },
-          "accuracy": {
             "type": "number",
             "nullable": true
           },
-          "speed": {
-            "type": "number",
-            "nullable": true
-          },
-          "heading": {
-            "type": "number",
-            "nullable": true
-          },
-          "batteryLevel": {
-            "type": "number",
-            "nullable": true
-          },
-          "timestamp": {
-            "format": "date-time",
+          "downloadUrl": {
             "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "driverId",
-          "orderId",
-          "latitude",
-          "longitude",
-          "accuracy",
-          "speed",
-          "heading",
-          "batteryLevel",
-          "timestamp"
-        ]
-      },
-      "RouteSource": {
-        "type": "string",
-        "enum": [
-          "directions",
-          "haversine"
-        ]
-      },
-      "EtaResponseDto": {
-        "type": "object",
-        "properties": {
-          "source": {
-            "$ref": "#/components/schemas/RouteSource"
-          },
-          "etaMinutes": {
-            "type": "number"
-          },
-          "etaAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "distanceRemainingKm": {
-            "type": "number"
-          },
-          "currentSpeed": {
-            "type": "number",
-            "nullable": true
-          },
-          "lastUpdateAt": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source",
-          "etaMinutes",
-          "etaAt",
-          "distanceRemainingKm",
-          "currentSpeed",
-          "lastUpdateAt"
-        ]
-      },
-      "PublicLocation": {
-        "type": "object",
-        "properties": {
-          "lat": {
-            "type": "number"
-          },
-          "lng": {
-            "type": "number"
-          },
-          "speed": {
-            "type": "number",
-            "nullable": true
-          },
-          "heading": {
-            "type": "number",
-            "nullable": true
-          },
-          "timestamp": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "lat",
-          "lng",
-          "speed",
-          "heading",
-          "timestamp"
-        ]
-      },
-      "PublicTrackingResponseDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/OrderStatus"
-          },
-          "currentLocation": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PublicLocation"
-              }
-            ]
-          },
-          "orderNumber": {
-            "type": "string"
-          },
-          "pickupSuburb": {
-            "type": "string"
-          },
-          "deliverySuburb": {
-            "type": "string"
-          },
-          "driverInitials": {
-            "type": "string",
-            "nullable": true
-          },
-          "eta": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EtaResponseDto"
-              }
-            ]
-          },
-          "estimatedDistanceKm": {
-            "type": "number",
-            "nullable": true
-          }
-        },
-        "required": [
-          "status",
-          "currentLocation",
-          "orderNumber",
-          "pickupSuburb",
-          "deliverySuburb",
-          "driverInitials",
-          "eta",
-          "estimatedDistanceKm"
-        ]
-      },
-      "NotificationChannel": {
-        "type": "string",
-        "enum": [
-          "EMAIL",
-          "SMS",
-          "PUSH",
-          "IN_APP"
-        ]
-      },
-      "NotificationResponseDto": {
-        "type": "object",
-        "properties": {
-          "channel": {
-            "$ref": "#/components/schemas/NotificationChannel"
-          },
-          "metadata": {
-            "type": "object",
-            "additionalProperties": true,
-            "nullable": true
-          },
-          "id": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": "string"
-          },
-          "read": {
-            "type": "boolean"
-          },
-          "sentAt": {
-            "format": "date-time",
-            "type": "string",
-            "nullable": true
           },
           "createdAt": {
             "format": "date-time",
@@ -10758,34 +11403,38 @@
           }
         },
         "required": [
-          "channel",
-          "metadata",
+          "stage",
           "id",
-          "type",
-          "title",
-          "body",
-          "read",
-          "sentAt",
+          "orderId",
+          "driverId",
+          "fileKey",
+          "fileMimeType",
+          "fileSizeBytes",
+          "latitude",
+          "longitude",
+          "downloadUrl",
           "createdAt"
         ]
       },
       "GenerateInvoiceDto": {
         "type": "object",
         "properties": {
-          "clientId": {
-            "type": "string"
-          },
           "periodStart": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$"
           },
           "periodEnd": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$"
+          },
+          "clientId": {
             "type": "string"
           }
         },
         "required": [
-          "clientId",
           "periodStart",
-          "periodEnd"
+          "periodEnd",
+          "clientId"
         ]
       },
       "InvoiceStatus": {
@@ -10929,6 +11578,144 @@
           "expiresInSeconds"
         ]
       },
+      "PublicLocation": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "speed": {
+            "type": "number",
+            "nullable": true
+          },
+          "heading": {
+            "type": "number",
+            "nullable": true
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lat",
+          "lng",
+          "speed",
+          "heading",
+          "timestamp"
+        ]
+      },
+      "PublicTrackingResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "currentLocation": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicLocation"
+              }
+            ]
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "pickupSuburb": {
+            "type": "string"
+          },
+          "deliverySuburb": {
+            "type": "string"
+          },
+          "driverInitials": {
+            "type": "string",
+            "nullable": true
+          },
+          "eta": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EtaResponseDto"
+              }
+            ]
+          },
+          "estimatedDistanceKm": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "currentLocation",
+          "orderNumber",
+          "pickupSuburb",
+          "deliverySuburb",
+          "driverInitials",
+          "eta",
+          "estimatedDistanceKm"
+        ]
+      },
+      "NotificationChannel": {
+        "type": "string",
+        "enum": [
+          "EMAIL",
+          "SMS",
+          "PUSH",
+          "IN_APP"
+        ]
+      },
+      "NotificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/NotificationChannel"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "metadata",
+          "id",
+          "type",
+          "title",
+          "body",
+          "read",
+          "sentAt",
+          "createdAt"
+        ]
+      },
       "PayoutStatus": {
         "type": "string",
         "enum": [
@@ -11050,20 +11837,22 @@
       "ReconcilePayoutsDto": {
         "type": "object",
         "properties": {
-          "driverId": {
-            "type": "string"
-          },
           "periodStart": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$"
           },
           "periodEnd": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2}))?$"
+          },
+          "driverId": {
             "type": "string"
           }
         },
         "required": [
-          "driverId",
           "periodStart",
-          "periodEnd"
+          "periodEnd",
+          "driverId"
         ]
       },
       "PayPayoutDto": {
@@ -11929,7 +12718,8 @@
           "compliance_expiring",
           "reconciliation_pending",
           "invoice_draft_ready",
-          "payout_on_hold"
+          "payout_on_hold",
+          "fatigue_day_open"
         ]
       },
       "DashboardAlertEntityType": {
@@ -12101,50 +12891,6 @@
           "driver",
           "client",
           "updatedAt"
-        ]
-      },
-      "ArrivalErrorDto": {
-        "type": "object",
-        "properties": {
-          "statusCode": {
-            "type": "number",
-            "example": 422
-          },
-          "message": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            ],
-            "example": "A location is required to move the order to AT_PICKUP"
-          },
-          "error": {
-            "type": "string",
-            "example": "Unprocessable Entity"
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "LOCATION_REQUIRED",
-              "TOO_FAR_FROM_SITE"
-            ]
-          },
-          "distanceMeters": {
-            "type": "number",
-            "description": "Straight-line metres from the fix to the site. Sent with TOO_FAR_FROM_SITE.",
-            "example": 12500
-          }
-        },
-        "required": [
-          "statusCode",
-          "message",
-          "code"
         ]
       }
     }

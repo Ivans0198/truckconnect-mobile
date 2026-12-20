@@ -24,6 +24,7 @@ import {
   ProofOfDelivery,
 } from "./confirm-summary";
 import { draftKeyOf, usePodDraftStore } from "./draft-store";
+import { ExtraEvidence } from "./extra-evidence";
 import type { PodOrder } from "./pod-files";
 import { PodStepFrame } from "./pod-step-frame";
 import { PodSuccess } from "./pod-success";
@@ -41,11 +42,10 @@ export function PodConfirmScreen({
   const [done, setDone] = useState<{
     orderNumber: string;
     isQueued: boolean;
+    isSendingNow?: boolean;
   } | null>(null);
   if (done !== null) {
-    return (
-      <PodSuccess orderNumber={done.orderNumber} isQueued={done.isQueued} />
-    );
+    return <PodSuccess {...done} />;
   }
   return (
     <PodStepFrame orderId={orderId} step="confirm">
@@ -56,7 +56,9 @@ export function PodConfirmScreen({
           onDelivered={(orderNumber) =>
             setDone({ orderNumber, isQueued: false })
           }
-          onQueued={(orderNumber) => setDone({ orderNumber, isQueued: true })}
+          onQueued={(orderNumber, isSendingNow) =>
+            setDone({ orderNumber, isQueued: true, isSendingNow })
+          }
         />
       )}
     </PodStepFrame>
@@ -67,7 +69,7 @@ type ConfirmStepProps = {
   order: OrderWithPending;
   podOrder: PodOrder;
   onDelivered: (orderNumber: string) => void;
-  onQueued: (orderNumber: string) => void;
+  onQueued: (orderNumber: string, isSendingNow: boolean) => void;
 };
 
 function isComplete(draft: PodDraft | undefined): draft is CompletePodDraft {
@@ -150,6 +152,7 @@ function ConfirmForm({
           signature={draft.signature}
           onOpenPhoto={() => setIsPhotoOpen(true)}
         />
+        <ExtraEvidence order={podOrder} />
         <NotesField
           value={draft.notes}
           onChange={(notes) =>

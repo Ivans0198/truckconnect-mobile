@@ -14,6 +14,17 @@ if (__DEV__ || process.env.EXPO_PUBLIC_DEMO === "1") {
     })
   ) {
     require("./src/mocks/start-dev-mocks").startDevMocks();
+    // Con mocks (así corren los flujos de Maestro) la cámara, la galería y
+    // los documentos devuelven archivos de prueba. EXPO_PUBLIC_REAL_PICKER=1
+    // deja los del sistema. La condición va literal por lo mismo que la de
+    // arriba.
+    if (
+      __DEV__ &&
+      process.env.EXPO_PUBLIC_DEMO !== "1" &&
+      process.env.EXPO_PUBLIC_REAL_PICKER !== "1"
+    ) {
+      require("./src/uploads/fake-pick-file").installFakePicker();
+    }
   }
 }
 

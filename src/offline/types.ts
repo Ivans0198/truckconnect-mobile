@@ -1,3 +1,4 @@
+import type { EvidencePayload } from "@/evidence/types";
 import type { IncidentBody, EvidenceMimeType } from "@/incidents/types";
 import type { TripStatus } from "@/orders/lifecycle";
 import type { Order } from "@/orders/types";
@@ -35,6 +36,7 @@ export type QueuedPayload =
       location?: LocationPayload;
     }
   | PodPayload
+  | EvidencePayload
   | IncidentPayload;
 
 export type QueuedAction = {
@@ -48,14 +50,24 @@ export type QueuedAction = {
 
 // Aviso que el conductor lee cuando el back rechaza un cambio de la cola.
 export type QueueNotice =
-  | { subject: "order"; orderId: string; orderNumber: string; message: string }
+  | {
+      subject: "order";
+      orderId: string;
+      orderNumber: string;
+      message: string;
+      // Solo en un aviso de archivos: de qué conductor es. Se guarda en disco
+      // y se lee también en Home, porque la orden puede ya estar entregada.
+      filesDriverId?: string;
+    }
   | { subject: "incident"; draftId: string; message: string };
 
 // Un aviso reemplaza al de su misma clave.
 export function noticeKeyOf(notice: QueueNotice): string {
-  return notice.subject === "order"
+  if (notice.subject === "incident") return `incident:${notice.draftId}`;
+  // Un aviso de archivos no lo pisa uno de la orden.
+  return notice.filesDriverId === undefined
     ? `order:${notice.orderId}`
-    : `incident:${notice.draftId}`;
+    : `files:${notice.orderId}`;
 }
 
 // Lo que el drenador entiende de cada envío.
@@ -70,6 +82,8 @@ export type SendResult =
       notice: QueueNotice;
       order: Order | null;
       message?: string;
+      // Solo sale de la cola este cambio, no lo que va detrás en su carril.
+      onlyThis?: true;
     };
 
 export type Sender<K extends QueuedPayload["kind"]> = (

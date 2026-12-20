@@ -12,6 +12,7 @@ import { Linking, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { driverAccountFixture } from "@/test/auth-fixtures";
 import { fatigueStatusFixture } from "@/test/fatigue-fixtures";
 import { swipeNextStep } from "@/test/swipe-next-step";
 import {
@@ -34,6 +35,7 @@ import {
   orderEvent,
 } from "@/test/order-fixtures";
 import { QueueDrainHost } from "@/test/queue-drain-host";
+import { queuedEvidence } from "@/test/queue-fixtures";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
 import { ApiFailure } from "@/api/api-failure";
@@ -355,6 +357,18 @@ describe("ActiveOrderScreen: the status card at the site", () => {
     await restButton();
     await swipeNextStep(await nextButton("Start Loading"));
     await restButton();
+    // La salida pide una foto de la carga; sin red, espera en la cola.
+    await act(() =>
+      useQueueStore.setState(({ actions }) => ({
+        actions: [
+          ...actions,
+          queuedEvidence({
+            orderId: enRoutePickupOrder.id,
+            driverId: driverAccountFixture.id,
+          }),
+        ],
+      })),
+    );
     await swipeNextStep(await nextButton("Depart to Delivery"));
 
     expect(await screen.findByText("to 88 Swanston St")).toBeOnTheScreen();
