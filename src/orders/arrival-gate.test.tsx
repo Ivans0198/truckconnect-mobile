@@ -1,5 +1,6 @@
 import { onlineManager } from "@tanstack/react-query";
-import { screen, waitFor, act } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
+import * as Location from "expo-location";
 import { http, HttpResponse } from "msw";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -9,6 +10,7 @@ import {
   movePosition,
   setLastKnownPosition,
   setLocationPermission,
+  setLocationServices,
 } from "@/test/native-doubles";
 import { enRoutePickupOrder, inTransitOrder } from "@/test/order-fixtures";
 import { QueueDrainHost } from "@/test/queue-drain-host";
@@ -94,6 +96,7 @@ describe.each([
   });
 
   it(`disables ${label} without a position`, async () => {
+    setLocationServices(false);
     await renderActive(order);
 
     expect(await screen.findByText(TURN_ON)).toBeOnTheScreen();
@@ -138,5 +141,29 @@ describe("arrival gate while driving and offline", () => {
     expect(sent[0]).toMatchObject({
       location: { lat: -37.8, lng: 144.78 },
     });
+  });
+});
+
+describe("arrival gate before the permission was asked", () => {
+  it("explains it, asks for it and enables the slider on site", async () => {
+    setLocationPermission("undetermined");
+    setLastKnownPosition(AT_PICKUP_SITE);
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockImplementationOnce(async () => {
+        setLocationPermission("granted");
+        return Location.getForegroundPermissionsAsync();
+      });
+    await renderActive(enRoutePickupOrder);
+
+    expect(await slider("Arrived at Pickup")).toBeDisabled();
+    await userEvent.press(
+      await screen.findByRole("button", { name: "Continue" }),
+    );
+
+    await waitFor(async () =>
+      expect(await slider("Arrived at Pickup")).toBeEnabled(),
+    );
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
   });
 });

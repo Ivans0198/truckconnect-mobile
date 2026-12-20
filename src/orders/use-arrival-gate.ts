@@ -1,4 +1,5 @@
 import type { LocationPayload } from "@/tracking/fixes";
+import { requestLocationPermissions } from "@/tracking/permissions";
 import { usePosition } from "@/tracking/use-position";
 
 import { arrivalBlockedReason, arrivalCheckOf, type Site } from "./arrival";
@@ -10,18 +11,28 @@ export type ArrivalGate = {
   reason: string | null;
   // La posición con la que se juzga el toque.
   position: LocationPayload | null;
+  // Nunca se pidió el permiso: hay que explicarlo y pedirlo aquí.
+  needsPermission: boolean;
+  askPermission: () => void;
 };
-
-const OPEN: ArrivalGate = { isBlocked: false, reason: null, position: null };
 
 // `site` es null cuando el paso siguiente no es una llegada.
 export function useArrivalGate(site: Site | null): ArrivalGate {
-  const position = usePosition(site !== null);
-  if (site === null) return OPEN;
-  if (position === undefined) {
-    return { isBlocked: true, reason: null, position: null };
+  const { reading, refresh } = usePosition(site !== null);
+  const askPermission = (): void => {
+    void requestLocationPermissions().then(refresh);
+  };
+  const position = reading === "undetermined" ? null : (reading ?? null);
+  const gate = {
+    position,
+    needsPermission: reading === "undetermined",
+    askPermission,
+  };
+  if (site === null) return { ...gate, isBlocked: false, reason: null };
+  if (reading === undefined) {
+    return { ...gate, isBlocked: true, reason: null };
   }
   const check = arrivalCheckOf(position, site, ARRIVAL_RADIUS_METERS);
   const reason = arrivalBlockedReason(check, site);
-  return { isBlocked: reason !== null, reason, position };
+  return { ...gate, isBlocked: reason !== null, reason };
 }

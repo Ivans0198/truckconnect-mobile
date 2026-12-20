@@ -374,6 +374,28 @@ for (const vp of viewports) {
       });
     }
 
+    test("asks for the location before the arrival", async ({ page }) => {
+      await setWebTracking(page, {
+        following: false,
+        permission: "undetermined",
+      });
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await openActive(page, "o1");
+
+      await expect(
+        page.getByRole("button", { name: "Continue" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Arrived at Pickup" }),
+      ).toBeDisabled();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-location-ask-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
     test("next step slider at rest, a tap does not advance", async ({
       page,
     }) => {

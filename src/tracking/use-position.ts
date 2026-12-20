@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 
-import type { LocationPayload } from "./fixes";
-import { watchPosition } from "./watch-position";
+import { watchPosition, type PositionReading } from "./watch-position";
 
-// La posición actual mientras `enabled`: undefined hasta la primera lectura,
-// null sin permiso o sin posición. Al volver al frente se vuelve a mirar: el
-// conductor pudo activar la ubicación en los ajustes.
-export function usePosition(
-  enabled: boolean,
-): LocationPayload | null | undefined {
-  const [position, setPosition] = useState<LocationPayload | null>();
+// La posición actual mientras `enabled`: undefined hasta saber algo. Al volver
+// al frente se vuelve a mirar (el conductor pudo cambiar los ajustes), y
+// `refresh` lo hace tras pedir el permiso.
+export function usePosition(enabled: boolean): {
+  reading: PositionReading | undefined;
+  refresh: () => void;
+} {
+  const [reading, setReading] = useState<PositionReading>();
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -24,7 +25,7 @@ export function usePosition(
       const mine = generation;
       const isStale = (): boolean => !isCurrent || mine !== generation;
       void watchPosition((next) => {
-        if (!isStale()) setPosition(next);
+        if (!isStale()) setReading(next);
       }).then((remove) => {
         if (isStale()) remove();
         else stop = remove;
@@ -39,7 +40,16 @@ export function usePosition(
       stop?.();
       subscription.remove();
     };
+  }, [enabled, attempt]);
+
+  // Al dejar de mirar, la lectura envejece: la siguiente llegada es a otro
+  // sitio y no puede juzgarse con la de este.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    return () => setReading(undefined);
   }, [enabled]);
 
-  return enabled ? position : undefined;
+  const refresh = useCallback(() => setAttempt((count) => count + 1), []);
+
+  return { reading: enabled ? reading : undefined, refresh };
 }

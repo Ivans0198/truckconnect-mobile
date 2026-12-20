@@ -108,7 +108,10 @@ async function serveOrderRejectingStatus(page: Page): Promise<void> {
 }
 
 // El back dice que el teléfono está lejos, aunque la app lo dio por llegado.
-async function serveOrderRejectingArrival(page: Page): Promise<void> {
+async function serveOrderRejectingArrival(
+  page: Page,
+  code: "TOO_FAR_FROM_SITE" | "LOCATION_REQUIRED" = "TOO_FAR_FROM_SITE",
+): Promise<void> {
   await serveOrderRejectingStatus(page);
   await page.route("**/orders/o1/status", (route) =>
     route.fulfill(
@@ -116,7 +119,7 @@ async function serveOrderRejectingArrival(page: Page): Promise<void> {
         {
           statusCode: 422,
           message: "Too far from the site",
-          code: "TOO_FAR_FROM_SITE",
+          code,
           distanceMeters: 12_500,
         },
         422,
@@ -203,6 +206,25 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(
         page,
         `offline-home-pending-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("explains an arrival the back rejects without a location", async ({
+      page,
+    }) => {
+      await serveOrderRejectingArrival(page, "LOCATION_REQUIRED");
+      await openActiveAndTapArrived(page);
+
+      await expect(
+        page.getByText("Your location is required to confirm the arrival."),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Arrived at Pickup" }),
+      ).toContainText("Swipe to confirm");
+      await expectFullPageScreenshot(
+        page,
+        `offline-arrival-location-required-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
     });

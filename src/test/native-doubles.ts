@@ -47,6 +47,7 @@ export const state = {
   foreground: "granted" as PermissionStatus,
   background: "granted" as PermissionStatus,
   lastKnown: null as FakeFix | null,
+  servicesEnabled: true,
   updatesRunning: false,
   updatesOptions: null as unknown,
   positionWatchers: new Set<(position: FakeFix) => void>(),
@@ -91,6 +92,10 @@ export function movePosition(position: FakeFix): void {
   for (const watcher of state.positionWatchers) watcher(position);
 }
 
+export function setLocationServices(enabled: boolean): void {
+  state.servicesEnabled = enabled;
+}
+
 export function setBatteryLevel(level: number): void {
   state.batteryLevel = level;
 }
@@ -122,6 +127,7 @@ export function resetNativeDoubles(): void {
   state.foreground = "granted";
   state.background = "granted";
   state.lastKnown = null;
+  state.servicesEnabled = true;
   state.updatesRunning = false;
   state.updatesOptions = null;
   state.positionWatchers.clear();
@@ -150,6 +156,7 @@ export function createLocationDouble() {
       permission(state.background),
     ),
     getLastKnownPositionAsync: jest.fn(async () => state.lastKnown),
+    hasServicesEnabledAsync: jest.fn(async () => state.servicesEnabled),
     watchPositionAsync: jest.fn(
       async (_options: unknown, onPosition: (position: FakeFix) => void) => {
         state.positionWatchers.add(onPosition);

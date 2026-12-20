@@ -12,6 +12,7 @@ import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
 import { noticeKeyOf, type QueueNotice } from "@/offline/types";
 
 import { LocationNotice } from "@/tracking/location-notice";
+import { LocationRationale } from "@/tracking/location-rationale";
 import { useBackgroundPermission } from "@/tracking/use-background-permission";
 import { TrackingStrip } from "@/tracking/tracking-strip";
 import { useTrackingState } from "@/tracking/tracking-state";
@@ -265,7 +266,11 @@ function TripScreen({
         ]}
       >
         <RejectionNotice orderId={order.id} />
-        {isLocationOff && <LocationNotice />}
+        {gate.needsPermission ? (
+          <LocationRationale onContinue={gate.askPermission} />
+        ) : (
+          isLocationOff && <LocationNotice />
+        )}
         <TripStatusCard
           statusLabel={step.label}
           destination={destinationOf(order, step)}
