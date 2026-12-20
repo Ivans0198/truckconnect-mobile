@@ -7,6 +7,7 @@ import { driverAccountFixture } from "./auth-fixtures";
 import type { DevRoute } from "./dev-auth-handlers";
 
 type ApiError = components["schemas"]["ApiErrorDto"];
+type Evidence = components["schemas"]["OrderEvidenceResponseDto"];
 
 const HTTP_OK = 200;
 const HTTP_CREATED = 201;
@@ -22,6 +23,8 @@ const ETA_DISTANCE_KM = 9.2;
 const ETA_SPEED_KMH = 42;
 const UPLOAD_URL_LIFETIME_SECONDS = 900;
 const DEV_POD_UPLOADS_PATH = "__dev-pod-uploads";
+const DEV_EVIDENCE_PATH = "__dev-evidence";
+const HTTP_NO_CONTENT = 204;
 const RECEIVER_NAME_MIN = 2;
 const MAX_CLOCK_SKEW_MS = 2 * MS_PER_MINUTE;
 
@@ -391,6 +394,57 @@ export function createDevOrdersRoutes(
     );
   }
 
+  let evidence: Evidence[] = [];
+
+  async function issueEvidenceUrl(request: Request): Promise<Response> {
+    const order = find(idOf(request));
+    if (order === undefined) return notFound();
+    const { stage } = await readJsonObject(request);
+    uploadsIssued += 1;
+    const fileKey = `order-evidence/${order.id}/${String(stage)}/${uploadsIssued}`;
+    return jsonResponse(
+      {
+        uploadUrl: `${baseUrl}/${DEV_EVIDENCE_PATH}/${fileKey}`,
+        fileKey,
+        expiresInSeconds: UPLOAD_URL_LIFETIME_SECONDS,
+      },
+      HTTP_CREATED,
+    );
+  }
+
+  async function addEvidence(request: Request): Promise<Response> {
+    const order = find(idOf(request));
+    if (order === undefined) return notFound();
+    const body = await readJsonObject(request);
+    const row: Evidence = {
+      id: `dev-evidence-${uploadsIssued}`,
+      orderId: order.id,
+      stage: body.stage as Evidence["stage"],
+      driverId: driverAccountFixture.id,
+      fileKey: String(body.fileKey),
+      fileMimeType: String(body.fileMimeType),
+      fileSizeBytes: Number(body.fileSizeBytes),
+      latitude: null,
+      longitude: null,
+      downloadUrl: `${baseUrl}/${DEV_EVIDENCE_PATH}/${String(body.fileKey)}`,
+      createdAt: now().toISOString(),
+    };
+    evidence = [...evidence, row];
+    return jsonResponse(row, HTTP_CREATED);
+  }
+
+  function listEvidence(request: Request): Response {
+    return jsonResponse(
+      evidence.filter((row) => row.orderId === idOf(request)),
+    );
+  }
+
+  function removeEvidence(request: Request): Response {
+    const id = new URL(request.url).pathname.split("/").pop();
+    evidence = evidence.filter((row) => row.id !== id);
+    return new Response(null, { status: HTTP_NO_CONTENT });
+  }
+
   const escapedBase = escapeForRegExp(baseUrl);
   const orderPath = (suffix: string): RegExp =>
     new RegExp(`^${escapedBase}/orders/[^/]+${suffix}$`);
@@ -413,6 +467,23 @@ export function createDevOrdersRoutes(
       handle: issueUploadUrl,
     },
     { method: "POST", url: orderPath("/pod"), handle: registerPod },
+    { method: "GET", url: orderPath("/evidence"), handle: listEvidence },
+    { method: "POST", url: orderPath("/evidence"), handle: addEvidence },
+    {
+      method: "POST",
+      url: orderPath("/evidence/upload-url"),
+      handle: issueEvidenceUrl,
+    },
+    {
+      method: "DELETE",
+      url: orderPath("/evidence/[^/]+"),
+      handle: removeEvidence,
+    },
+    {
+      method: "PUT",
+      url: new RegExp(`^${escapedBase}/${DEV_EVIDENCE_PATH}/.+`),
+      handle: () => new Response(null, { status: HTTP_OK }),
+    },
     {
       method: "PUT",
       url: new RegExp(`^${escapedBase}/${DEV_POD_UPLOADS_PATH}/.+`),

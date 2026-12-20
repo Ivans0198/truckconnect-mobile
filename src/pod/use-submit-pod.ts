@@ -55,7 +55,7 @@ type Options = {
   // Se avisa antes de borrar el borrador, para que la pantalla ya no lo pida.
   onDelivered: (orderNumber: string) => void;
   // Lo mismo cuando el POD queda en la cola: los archivos siguen en el teléfono.
-  onQueued: (orderNumber: string) => void;
+  onQueued: (orderNumber: string, isSendingNow: boolean) => void;
 };
 
 // El borrador listo para enviar: sin foto o firma no hay nada que mandar.
@@ -95,14 +95,17 @@ async function clearDraft(order: PodOrder): Promise<void> {
   releaseDraft(order);
 }
 
-// Hay un cambio de estado de la orden en la cola: el POD va detrás de él, no
-// puede mandarse antes.
-function hasQueuedStatus(driverId: string, orderId: string): boolean {
+// Hay en la cola un cambio de estado o un archivo de la orden: el POD va
+// detrás, no puede mandarse antes.
+function hasQueued(
+  kind: "order-status" | "evidence",
+  { driverId, orderId }: PodOrder,
+): boolean {
   return useQueueStore
     .getState()
     .actions.some(
       (action) =>
-        action.kind === "order-status" &&
+        action.kind === kind &&
         action.driverId === driverId &&
         action.orderId === orderId,
     );
@@ -143,6 +146,7 @@ export function useSubmitPod({
   function queue(
     position: PodPayload["location"],
     time: Pick<PodPayload, "submittedAt" | "occurredAt" | "serverAnswered">,
+    isSendingNow = false,
   ): SubmitOutcome {
     const { kind: _kind, ...pod } = payloadOf(
       order,
@@ -155,7 +159,7 @@ export function useSubmitPod({
       console.error("The POD could not be queued", cause);
       return { kind: "not-saved", message: NOT_SAVED_MESSAGE };
     }
-    onQueued(orderView.orderNumber);
+    onQueued(orderView.orderNumber, isSendingNow);
     releaseDraft(order);
     return { kind: "queued", orderNumber: orderView.orderNumber };
   }
@@ -164,14 +168,16 @@ export function useSubmitPod({
     // Antes del GPS y de las subidas, que pueden tardar.
     const submittedAt = new Date().toISOString();
     const position = await podLocation();
-    if (
-      !onlineManager.isOnline() ||
-      hasQueuedStatus(order.driverId, order.orderId)
-    ) {
-      return queue(position, {
+    const hasQueuedStep = hasQueued("order-status", order);
+    const hasQueuedFile = hasQueued("evidence", order);
+    if (!onlineManager.isOnline() || hasQueuedStep || hasQueuedFile) {
+      const time = timeIfOffline(
+        order,
+        useQueueStore.getState().actions,
         submittedAt,
-        ...timeIfOffline(order, useQueueStore.getState().actions, submittedAt),
-      });
+      );
+      const isSendingNow = !hasQueuedStep && time.occurredAt === undefined;
+      return queue(position, { submittedAt, ...time }, isSendingNow);
     }
     const result = await sendPod(
       payloadOf(order, position, uploadedKeys.current),
