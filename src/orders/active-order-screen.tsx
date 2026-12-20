@@ -12,6 +12,7 @@ import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
 import { noticeKeyOf, type QueueNotice } from "@/offline/types";
 
 import { LocationNotice } from "@/tracking/location-notice";
+import { LocationRationale } from "@/tracking/location-rationale";
 import { useBackgroundPermission } from "@/tracking/use-background-permission";
 import { TrackingStrip } from "@/tracking/tracking-strip";
 import { useTrackingState } from "@/tracking/tracking-state";
@@ -20,8 +21,15 @@ import { ActiveStopCard } from "./active-stop-card";
 import { CargoSummary } from "./cargo-summary";
 import { CargoCard } from "./order-detail-sections";
 import { useAdvanceOrder } from "./advance-order";
-import { isAtSite, tripStepOf, type TripStep } from "./lifecycle";
+import {
+  isArrivalStatus,
+  isAtSite,
+  siteOf,
+  tripStepOf,
+  type TripStep,
+} from "./lifecycle";
 import { NextStepButton } from "./next-step-button";
+import { useArrivalGate } from "./use-arrival-gate";
 import { OrderHeader } from "./order-header";
 import { PendingSyncBadge } from "@/ui/states/pending-sync-badge";
 import { QueueNoticeBanner } from "./queue-notice-banner";
@@ -229,6 +237,10 @@ function TripScreen({
   });
   const isArrived = isAtSite(order.status);
   const advance = useAdvanceOrder(order);
+  const { nextAction } = step;
+  const isArrivalNext =
+    nextAction.kind === "advance" && isArrivalStatus(nextAction.to);
+  const gate = useArrivalGate(isArrivalNext ? siteOf(order, step.stop) : null);
   const isPod = step.nextAction.kind === "pod";
   const isTracking =
     useTrackingState((state) => state.orderNumber) === order.orderNumber;
@@ -254,7 +266,11 @@ function TripScreen({
         ]}
       >
         <RejectionNotice orderId={order.id} />
-        {isLocationOff && <LocationNotice />}
+        {gate.needsPermission ? (
+          <LocationRationale onContinue={gate.askPermission} />
+        ) : (
+          isLocationOff && <LocationNotice />
+        )}
         <TripStatusCard
           statusLabel={step.label}
           destination={destinationOf(order, step)}
@@ -274,8 +290,12 @@ function TripScreen({
         <NextStepButton
           key={rejection === undefined ? "idle" : noticeIdOf(rejection)}
           label={isPod ? COMPLETE_DELIVERY_LABEL : step.nextAction.label}
+          isDisabled={gate.isBlocked}
+          disabledReason={gate.reason}
           onPress={() =>
-            isPod ? router.push(`/orders/${order.id}/pod`) : advance.advance()
+            isPod
+              ? router.push(`/orders/${order.id}/pod`)
+              : advance.advance(gate.position)
           }
         />
         <ActiveStopCard

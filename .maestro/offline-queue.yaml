@@ -69,6 +69,10 @@ env:
     visible: "Arrived at Pickup"
     timeout: 30000
 - setAirplaneMode: enabled
+# La llegada solo se puede confirmar en el sitio de la parada.
+- setLocation:
+    latitude: -37.8
+    longitude: 144.78
 # Desliza el pulgar de "Arrived at Pickup": un toque suelto no avanza.
 - retry:
     maxRetries: 3

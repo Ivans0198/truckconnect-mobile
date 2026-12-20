@@ -1,4 +1,4 @@
-import type { OrderStatus } from "./types";
+import type { Order, OrderStatus } from "./types";
 
 export const TRIP_STEPS = [
   "EN_ROUTE_PICKUP",
@@ -121,6 +121,29 @@ export function isAtOrAfter(
   const requestedIndex = LIFECYCLE_ORDER.indexOf(requested);
   if (actualIndex === -1 || requestedIndex === -1) return false;
   return actualIndex >= requestedIndex;
+}
+
+// Los pasos que la API solo acepta en el sitio.
+export function isArrivalStatus(status: OrderStatus): boolean {
+  return status === "AT_PICKUP" || status === "AT_DELIVERY";
+}
+
+// El sitio de una parada de la orden.
+export function siteOf(
+  order: Order,
+  stop: StopName,
+): { lat: number; lng: number; address: string } {
+  return stop === "pickup"
+    ? {
+        lat: order.pickupLat,
+        lng: order.pickupLng,
+        address: order.pickupAddress,
+      }
+    : {
+        lat: order.deliveryLat,
+        lng: order.deliveryLng,
+        address: order.deliveryAddress,
+      };
 }
 
 // El estado inmediatamente anterior a `status` en el ciclo, o null.

@@ -85,6 +85,20 @@ env:
 - tapOn: "Arrived at Pickup"
 - assertVisible: "Arrived at Pickup"
 - assertNotVisible: "Start Loading"
+# Lejos del retiro el deslizable no responde y dice a qué distancia está.
+- setLocation:
+    latitude: -37.9124
+    longitude: 144.78
+- extendedWaitUntil:
+    visible: "You're .* from 12 Dohertys Rd"
+    timeout: 30000
+# La llegada solo se puede confirmar en el sitio de la parada.
+- setLocation:
+    latitude: -37.8
+    longitude: 144.78
+- extendedWaitUntil:
+    notVisible: "You're .* from 12 Dohertys Rd"
+    timeout: 30000
 # Avanza todos los pasos hasta el final.
 # Desliza el pulgar de "Arrived at Pickup": un toque suelto no avanza.
 # Si el gesto no prendió (el paso no cambió), se reintenta: el paso nuevo
@@ -137,6 +151,10 @@ env:
       - extendedWaitUntil:
           visible: "Arrived at Delivery"
           timeout: 8000
+# La llegada solo se puede confirmar en el sitio de la parada.
+- setLocation:
+    latitude: -37.81
+    longitude: 144.96
 # Desliza el pulgar de "Arrived at Delivery": un toque suelto no avanza.
 # Si el gesto no prendió (el paso no cambió), se reintenta: el paso nuevo
 # solo aparece cuando el deslizamiento sí avanzó, así que no hay doble avance.

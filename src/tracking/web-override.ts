@@ -7,7 +7,7 @@ export type WebTrackingOverride = {
   following?: boolean;
   permission?: LocationPermission;
   // La última posición conocida, para la fila de ubicación del POD.
-  position?: { lat: number; lng: number };
+  position?: { lat: number; lng: number } | null;
 };
 
 export function webTrackingOverride(): WebTrackingOverride {

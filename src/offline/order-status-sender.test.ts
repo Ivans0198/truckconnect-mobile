@@ -344,3 +344,45 @@ describe("order status sender and the time of the change (#215)", () => {
     },
   );
 });
+
+describe("order status sender: arrival rejected by the back", () => {
+  const rejectWith = (code: string) => {
+    serveStatus(() =>
+      HttpResponse.json(
+        { statusCode: 422, message: "no", code, distanceMeters: 12_500 },
+        { status: 422 },
+      ),
+    );
+    server.use(
+      http.get(apiUrl("/orders/:id"), () =>
+        HttpResponse.json(enRoutePickupOrder),
+      ),
+    );
+  };
+
+  it("says how far the driver is on TOO_FAR_FROM_SITE", async () => {
+    rejectWith("TOO_FAR_FROM_SITE");
+
+    const result = await setup().send(action());
+
+    expect(result).toMatchObject({
+      kind: "rejected",
+      notice: {
+        message: `Order ${enRoutePickupOrder.orderNumber} was not updated. You're 12.5 km from 12 Dohertys Rd, too far from the site.`,
+      },
+    });
+  });
+
+  it("asks for the location on LOCATION_REQUIRED", async () => {
+    rejectWith("LOCATION_REQUIRED");
+
+    const result = await setup().send(action());
+
+    expect(result).toMatchObject({
+      kind: "rejected",
+      notice: {
+        message: `Order ${enRoutePickupOrder.orderNumber} was not updated. Your location is required to confirm the arrival. Turn on location and try again.`,
+      },
+    });
+  });
+});

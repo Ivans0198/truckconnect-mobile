@@ -7,14 +7,16 @@ import {
   CURRENT_ACCOUNT_KEY,
   fetchCurrentAccount,
 } from "@/auth/use-current-account";
+import type { LocationPayload } from "@/tracking/fixes";
 
-import { nextStatusOf } from "./lifecycle";
+import { isArrivalStatus, nextStatusOf } from "./lifecycle";
 import type { Order } from "./types";
 
 export const NOT_SAVED_MESSAGE = "The change was not saved. Try again.";
 
 type AdvanceOrder = {
-  advance: () => void;
+  // `location`: la posición del momento del toque, para una llegada.
+  advance: (location?: LocationPayload | null) => void;
   // Solo si el cambio no pudo ni guardarse en el teléfono.
   failure: string | null;
 };
@@ -39,7 +41,7 @@ export function useAdvanceOrder(order: Order): AdvanceOrder {
   const queryClient = useQueryClient();
   const [failure, setFailure] = useState<string | null>(null);
 
-  const advance = async (): Promise<void> => {
+  const advance = async (location?: LocationPayload | null): Promise<void> => {
     const next = nextStatusOf(order.status);
     if (next === null || next === "POD") {
       throw new Error(`Order ${order.id} has no status to advance to`);
@@ -58,6 +60,7 @@ export function useAdvanceOrder(order: Order): AdvanceOrder {
           kind: "order-status",
           orderId: order.id,
           status: next,
+          ...(isArrivalStatus(next) && location ? { location } : {}),
           ...timeIfOffline(
             { driverId: account.id, orderId: order.id },
             useQueueStore.getState().actions,
@@ -73,5 +76,5 @@ export function useAdvanceOrder(order: Order): AdvanceOrder {
     }
   };
 
-  return { advance: () => void advance(), failure };
+  return { advance: (location) => void advance(location), failure };
 }

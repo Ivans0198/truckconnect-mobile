@@ -1,7 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
-import { isAtOrAfter, previousStatusOf, tripStepOf } from "@/orders/lifecycle";
+import type { components } from "@/api/schema";
+import { formatDistance } from "@/orders/arrival";
+import {
+  isAtOrAfter,
+  previousStatusOf,
+  siteOf,
+  tripStepOf,
+} from "@/orders/lifecycle";
 import { fetchOrder, OrderUnavailableError, orderKey } from "@/orders/queries";
 import type { Order } from "@/orders/types";
 import { lastKnownLocation } from "@/tracking/tracking";
@@ -11,6 +18,7 @@ import { sendWithOccurredAt } from "./occurred-at";
 import type { QueuedAction, QueueNotice, SendResult, Sender } from "./types";
 
 type StatusAction = Extract<QueuedAction, { kind: "order-status" }>;
+type ArrivalRejection = components["schemas"]["ArrivalErrorDto"];
 
 function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
   if (order === null) {
@@ -44,12 +52,46 @@ function noticeFor(action: StatusAction, order: Order | null): QueueNotice {
   };
 }
 
-// FR-019: el cambio lleva la última posición conocida, si hay una.
+// Una llegada lleva la posición del toque; el resto, la última conocida al
+// mandarse, si hay una (FR-019).
 function statusBody(action: StatusAction) {
-  const location = lastKnownLocation();
+  const location = action.location ?? lastKnownLocation();
   return location === null
     ? { status: action.status }
     : { status: action.status, location };
+}
+
+function arrivalNoticeFor(
+  action: StatusAction,
+  order: Order,
+  rejection: ArrivalRejection,
+): QueueNotice {
+  const site = siteOf(
+    order,
+    action.status === "AT_PICKUP" ? "pickup" : "delivery",
+  );
+  const reason =
+    rejection.code === "LOCATION_REQUIRED"
+      ? "Your location is required to confirm the arrival. Turn on location and try again."
+      : rejection.distanceMeters === undefined
+        ? "You're too far from the site."
+        : `You're ${formatDistance(rejection.distanceMeters)} from ${site.address}, too far from the site.`;
+  return {
+    subject: "order",
+    orderId: action.orderId,
+    orderNumber: order.orderNumber,
+    message: `Order ${order.orderNumber} was not updated. ${reason}`,
+  };
+}
+
+function arrivalRejectionOf(error: unknown): ArrivalRejection | null {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return null;
+  }
+  const { code } = error;
+  return code === "LOCATION_REQUIRED" || code === "TOO_FAR_FROM_SITE"
+    ? (error as ArrivalRejection)
+    : null;
 }
 
 // Sender de `kind: "order-status"`. Un 4xx definitivo no se descarta a ciegas:
@@ -81,13 +123,18 @@ export function createOrderStatusSender(
       status: response.response.status,
     });
     if (verdict !== "rejected") return { kind: verdict };
-    return resolveRejection(action, queryClient);
+    return resolveRejection(
+      action,
+      queryClient,
+      arrivalRejectionOf(response.error),
+    );
   };
 }
 
 async function resolveRejection(
   action: StatusAction,
   queryClient: QueryClient,
+  arrival: ArrivalRejection | null,
 ): Promise<SendResult> {
   let real: Order;
   try {
@@ -100,5 +147,11 @@ async function resolveRejection(
   }
   queryClient.setQueryData(orderKey(action.orderId), real);
   if (isAtOrAfter(real.status, action.status)) return { kind: "done" };
-  return { kind: "rejected", notice: noticeFor(action, real), order: real };
+  // El motivo de la llegada solo vale si la orden sigue donde estaba: si la
+  // oficina la canceló o la movió, eso es lo que el conductor debe leer.
+  const notice =
+    arrival !== null && real.status === previousStatusOf(action.status)
+      ? arrivalNoticeFor(action, real, arrival)
+      : noticeFor(action, real);
+  return { kind: "rejected", notice, order: real };
 }
