@@ -219,7 +219,8 @@ export function NextStepButton({
           isDisabled ? (disabledReason ?? undefined) : "Swipe right to confirm"
         }
         accessibilityState={{ disabled: isConfirmed || isDisabled }}
-        aria-disabled={isConfirmed || isDisabled}
+        // Para la web, y solo al bloquear: en el teléfono pisaría al de arriba.
+        aria-disabled={isDisabled ? true : undefined}
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === "activate") complete();
