@@ -32,6 +32,7 @@ import { Skeleton } from "@/ui/states/skeleton";
 import { viewStateOf } from "@/ui/states/view-state";
 
 import { DayCard } from "./day-card";
+import { FileNotices } from "./file-notices";
 import { DayNotStartedNotice } from "./day-not-started-notice";
 import { OrderCard } from "./order-card";
 import { useInProgressOrders, useTodayOrders } from "./queries";
@@ -123,6 +124,7 @@ export function HomeScreen(): React.JSX.Element {
         style={styles.notices}
         onOpen={(draftId) => router.push(`/incidents/new?draft=${draftId}`)}
       />
+      <FileNotices style={styles.fileNotices} />
       <View style={styles.reportButton}>
         <ReportIncidentButton />
       </View>
@@ -224,6 +226,7 @@ const styles = StyleSheet.create({
   header: { gap: spacing.sm },
   banner: { paddingHorizontal: spacing.xl },
   notices: { paddingHorizontal: spacing.xl },
+  fileNotices: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
   reportButton: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
   body: { gap: spacing.md, paddingHorizontal: spacing.xl },
   dateBlock: { gap: spacing.xs },

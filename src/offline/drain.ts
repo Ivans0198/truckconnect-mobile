@@ -129,7 +129,10 @@ function noticeWithLostFiles(
   dropped: readonly QueuedAction[],
 ): QueueNotice {
   const hasLostFiles = dropped.some(
-    (action) => action.kind === "evidence" && action.id !== rejected.id,
+    (action) =>
+      action.kind === "evidence" &&
+      action.id !== rejected.id &&
+      action.isRemoved !== true,
   );
   return hasLostFiles
     ? { ...notice, message: `${notice.message} ${LOST_FILES_NOTICE}` }

@@ -78,8 +78,15 @@ export const useQueueStore = create<QueueState & QueueMutations>()(
     {
       name: "offline-queue",
       storage: createJSONStorage(() => createFileStorage(QUEUE_FILE_NAME)),
-      // Los avisos viven hasta que el conductor los lee, no más allá.
-      partialize: (state) => ({ actions: state.actions }),
+      // Los avisos viven hasta que el conductor los lee, no más allá. Los de
+      // archivos se guardan: de una orden entregada no queda otra señal.
+      partialize: (state) => ({
+        actions: state.actions,
+        notices: state.notices.filter(
+          (notice) =>
+            notice.subject === "order" && notice.filesDriverId !== undefined,
+        ),
+      }),
     },
   ),
 );

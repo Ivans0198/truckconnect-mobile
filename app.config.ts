@@ -43,8 +43,8 @@ const baseConfig: ExpoConfig = {
       {
         cameraPermission:
           "TruckConnect uses the camera to photograph deliveries and your compliance documents.",
-        // La app solo usa launchCameraAsync, pero el módulo enlaza la API de
-        // fotos y App Store Connect exige el texto (ITMS-90683).
+        // La galería la usan las fotos de la carga y de la entrega; App Store
+        // Connect exige el texto (ITMS-90683).
         photosPermission:
           "TruckConnect only uses your photo library if you choose a photo for a delivery or a compliance document.",
         microphonePermission: false,

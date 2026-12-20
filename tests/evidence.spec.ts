@@ -21,6 +21,8 @@ import {
 import { swipeNextStep } from "./support/swipe";
 
 const BLOCKED = "Add a photo or document of the load to continue";
+// La cola reintenta sola a los pocos segundos.
+const QUEUE_RETRY_TIMEOUT_MS = 30_000;
 
 const order = {
   id: "o1",
@@ -62,6 +64,8 @@ type Options = {
   rows?: ReturnType<typeof evidenceRow>[];
   denied?: ("camera" | "gallery")[];
   listFails?: boolean;
+  status?: "AT_PICKUP" | "LOADING";
+  picked?: { mimeType?: string; sizeBytes?: number; fails?: boolean };
 };
 
 async function openPickup(page: Page, options: Options = {}): Promise<void> {
@@ -73,11 +77,19 @@ async function openPickup(page: Page, options: Options = {}): Promise<void> {
       ).__truckconnectDeniedMedia = value;
     }, options.denied);
   }
+  if (options.picked !== undefined) {
+    await page.addInitScript((value) => {
+      (
+        globalThis as unknown as { __truckconnectPickedFile?: object }
+      ).__truckconnectPickedFile = value;
+    }, options.picked);
+  }
+  const served = { ...order, status: options.status ?? order.status };
   await page.route("**/orders**", (route) => {
     const { pathname } = new URL(route.request().url());
     const body = pathname.endsWith(`/orders/${order.id}`)
-      ? order
-      : { items: [order], total: 1, page: 1, limit: 100, totalPages: 1 };
+      ? served
+      : { items: [served], total: 1, page: 1, limit: 100, totalPages: 1 };
     return route.fulfill(fulfillJson(body));
   });
   await mockEvidence(page, options.rows);
@@ -184,6 +196,106 @@ for (const vp of viewports) {
         await expectScreenChecks(page);
       });
     }
+
+    for (const [slug, picked, message] of [
+      [
+        "wrong-type",
+        { mimeType: "image/gif" },
+        "Use a JPEG, PNG, WebP, HEIC or PDF file.",
+      ],
+      [
+        "too-large",
+        { sizeBytes: 20_000_000 },
+        "That file is larger than 10 MB.",
+      ],
+      ["failed", { fails: true }, "Could not add that file. Try again."],
+    ] as const) {
+      test(`a file that is not added, ${slug}`, async ({ page }) => {
+        await openPickup(page, { picked });
+
+        await button(page, "Choose from gallery").click();
+
+        const problem = page.getByText(message);
+        await problem.scrollIntoViewIfNeeded();
+        await expect(problem).toBeInViewport();
+        // El fallo del selector se registra con console.error y Expo web pone
+        // encima su aviso de desarrollo, que no existe en la app.
+        if (slug === "failed") {
+          await page
+            .locator("#error-toast")
+            .evaluate((toast) => toast.remove());
+        }
+        await expectFullPageScreenshot(
+          page,
+          `evidence-${slug}-${vp.name}.png`,
+          { fullPage: false },
+        );
+        await expectScreenChecks(page);
+      });
+    }
+
+    test("a file the back does not accept", async ({ page }) => {
+      await openPickup(page);
+      await page.route("**/orders/*/evidence/upload-url", (route) =>
+        route.fulfill(fulfillJson({ message: "The file is too large" }, 400)),
+      );
+
+      await button(page, "Choose from gallery").click();
+
+      await expect(
+        page
+          .getByTestId("active-order-scroll")
+          .getByText("a pickup photo or document was not accepted", {
+            exact: false,
+          }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `evidence-not-accepted-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectScreenChecks(page);
+
+      await page.getByRole("tab", { name: /Home/ }).click();
+      await expect(
+        page
+          .getByTestId("home-list")
+          .getByText("was not accepted", { exact: false }),
+      ).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `evidence-notice-home-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("files lost behind a rejected step", async ({ page }) => {
+      await openPickup(page, { status: "AT_PICKUP" });
+      await page.route("**/orders/o1/status", noSignal);
+      await swipeNextStep(page, "Start Loading");
+      await button(page, "Choose from gallery").click();
+      await expect(
+        page.getByRole("button", { name: "Remove photo 1" }),
+      ).toBeVisible();
+
+      // Vuelve la señal y el back rechaza el paso que iba delante.
+      await page.route("**/orders/o1/status", (route) =>
+        route.fulfill(fulfillJson({ message: "no" }, 409)),
+      );
+
+      await expect(
+        page.getByText("The photos or documents you added were not sent.", {
+          exact: false,
+        }),
+      ).toBeVisible({ timeout: QUEUE_RETRY_TIMEOUT_MS });
+      await expectFullPageScreenshot(
+        page,
+        `evidence-lost-files-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectScreenChecks(page);
+    });
 
     test("the list cannot be loaded", async ({ page }) => {
       await openPickup(page, { listFails: true });

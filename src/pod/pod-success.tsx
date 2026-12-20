@@ -22,8 +22,9 @@ const CHECK_SIZE = 56;
 const CHECK_STROKE = 3;
 
 export const QUEUED_MESSAGE = "Saved. It will sync when you're back online";
-// Con red, el POD solo espera a que terminen de subir los archivos extra.
-export const SENDING_MESSAGE = "Saved. It is being sent now";
+// Con red, el POD solo espera a que terminen de subir los archivos extra (o su
+// reintento).
+export const SENDING_MESSAGE = "Saved. It will be sent shortly";
 
 // Sin confeti: una confirmación clara y un botón grande para volver a Home
 // (research R12). Con el POD en la cola la entrega no se registró todavía: el

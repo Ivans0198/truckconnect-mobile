@@ -30,6 +30,7 @@ const REMOVE_FAILED: Record<string, string> = {
 };
 const REMOVE_FALLBACK = "The file was not removed. Try again.";
 const HTTP_NOT_FOUND = 404;
+const HTTP_TOO_MANY_REQUESTS = 429;
 
 // Lo que ya está en el back y, detrás, lo que sigue en la cola del teléfono.
 export function useEvidence({
@@ -62,7 +63,9 @@ export function useEvidence({
       }
       if (!response.ok && response.status !== HTTP_NOT_FOUND) {
         throw new ApiFailure(
-          response.status === 429 ? "rate-limited" : "server",
+          response.status === HTTP_TOO_MANY_REQUESTS
+            ? "rate-limited"
+            : "server",
           response.status,
         );
       }
@@ -73,8 +76,20 @@ export function useEvidence({
       ),
   });
 
+  const own = pending.flatMap((action) =>
+    action.kind === "evidence" &&
+    action.orderId === orderId &&
+    action.stage === stage
+      ? [action]
+      : [],
+  );
+  // Quitados que el back quizá ya tiene: no se muestran mientras se borran.
+  const removedKeys = own.flatMap((action) =>
+    action.isRemoved ? [action.fileKey] : [],
+  );
+
   const sent: EvidenceItem[] = (list.data ?? [])
-    .filter((row) => row.stage === stage)
+    .filter((row) => row.stage === stage && !removedKeys.includes(row.fileKey))
     .map((row) => ({
       key: row.id,
       mimeType: row.fileMimeType,
@@ -82,24 +97,23 @@ export function useEvidence({
       isPending: false,
       remove: () => removal.mutate(row.id),
     }));
-  const queued: EvidenceItem[] = pending.flatMap((action) =>
-    action.kind === "evidence" &&
-    action.orderId === orderId &&
-    action.stage === stage
-      ? [
-          {
-            key: action.id,
-            mimeType: action.file.mimeType,
-            uri: action.file.uri,
-            isPending: true,
-            remove: () => {
-              useQueueStore.getState().remove([action.id]);
-              discardEvidenceFile(action.file.uri);
-            },
-          },
-        ]
-      : [],
-  );
+  const queued: EvidenceItem[] = own
+    .filter((action) => !action.isRemoved)
+    .map((action) => ({
+      key: action.id,
+      mimeType: action.file.mimeType,
+      uri: action.file.uri,
+      isPending: true,
+      // Sin clave todavía no se registró nada: sale de la cola sin más.
+      remove: () => {
+        if (action.fileKey !== null) {
+          useQueueStore.getState().patch(action.id, { isRemoved: true });
+          return;
+        }
+        useQueueStore.getState().remove([action.id]);
+        discardEvidenceFile(action.file.uri);
+      },
+    }));
 
   return {
     items: [...sent, ...queued],

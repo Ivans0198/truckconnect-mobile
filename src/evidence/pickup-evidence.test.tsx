@@ -342,3 +342,31 @@ describe("Pickup evidence: offline", () => {
     ).toEqual([]);
   });
 });
+
+describe("Pickup evidence: removing while it is being sent", () => {
+  it("hides it and keeps it queued until the back deletes it", async () => {
+    serveWorld(loadingOrder);
+    server.use(
+      http.post(apiUrl("/orders/:id/evidence"), () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    jest
+      .mocked(pickFromGallery)
+      .mockResolvedValue({ kind: "picked", file: PHOTO });
+    await renderOrder(loadingOrder);
+    await fireEvent.press(await button("Choose from gallery"));
+    await waitFor(() =>
+      expect(useQueueStore.getState().actions[0]).toMatchObject({
+        fileKey: "order-evidence/uploaded-key",
+      }),
+    );
+
+    await fireEvent.press(await button("Remove photo 1"));
+
+    expect(await screen.findByText(BLOCKED)).toBeOnTheScreen();
+    expect(useQueueStore.getState().actions).toMatchObject([
+      { kind: "evidence", isRemoved: true },
+    ]);
+  });
+});

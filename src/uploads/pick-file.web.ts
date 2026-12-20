@@ -17,6 +17,19 @@ function isDenied(source: "camera" | "gallery"): boolean {
   return scope.__truckconnectDeniedMedia?.includes(source) === true;
 }
 
+// Un test pide un archivo que la app rechaza, o un selector que falla:
+// `window.__truckconnectPickedFile = { mimeType?, sizeBytes?, fails? }`.
+type PickedOverride = {
+  mimeType?: string;
+  sizeBytes?: number;
+  fails?: boolean;
+};
+
+function pickedOverride(): PickedOverride {
+  const scope = globalThis as { __truckconnectPickedFile?: PickedOverride };
+  return scope.__truckconnectPickedFile ?? {};
+}
+
 async function testPhoto(): Promise<PickResult> {
   const { uri } = Asset.fromModule(TEST_PHOTO);
   const body = await (await fetch(uri)).blob();
@@ -36,7 +49,13 @@ export async function takePhoto(): Promise<PickResult> {
 }
 
 export async function pickFromGallery(): Promise<PickResult> {
-  return isDenied("gallery") ? { kind: "permission-denied" } : testPhoto();
+  if (isDenied("gallery")) return { kind: "permission-denied" };
+  const { fails, ...changes } = pickedOverride();
+  if (fails === true) throw new Error("The test picker failed");
+  const result = await testPhoto();
+  return result.kind === "picked"
+    ? { kind: "picked", file: { ...result.file, ...changes } }
+    : result;
 }
 
 export async function chooseFile(

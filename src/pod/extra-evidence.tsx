@@ -6,6 +6,7 @@ import { EvidenceCard } from "@/evidence/evidence-card";
 import { EvidenceList } from "@/evidence/evidence-list";
 import { EvidencePicker } from "@/evidence/evidence-picker";
 import { useEvidence } from "@/evidence/use-evidence";
+import { FileNotices } from "@/orders/file-notices";
 
 import type { PodOrder } from "./pod-files";
 
@@ -25,6 +26,7 @@ export function ExtraEvidence({
   });
   return (
     <EvidenceCard title="Extra photos or documents">
+      <FileNotices orderId={orderId} />
       <EvidenceList evidence={evidence} />
       {isAdding ? (
         <EvidencePicker

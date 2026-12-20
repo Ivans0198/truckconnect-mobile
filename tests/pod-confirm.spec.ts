@@ -315,9 +315,37 @@ for (const vp of viewports) {
 
       await submitButton(page).click();
 
-      await expect(page.getByText("Saved. It is being sent now")).toBeVisible();
+      await expect(
+        page.getByText("Saved. It will be sent shortly"),
+      ).toBeVisible();
       await expectFullPageScreenshot(page, `pod-sending-${vp.name}.png`);
       await expectScreenChecks(page);
+    });
+
+    test("says an extra file was not accepted", async ({ page }) => {
+      await openConfirmStep(page);
+      await page.route("**/orders/*/evidence/upload-url", (route) =>
+        route.fulfill(fulfillJson({ message: "The file is too large" }, 400)),
+      );
+      await page.getByRole("button", { name: "Add more" }).click();
+      await page.getByRole("button", { name: "Choose from gallery" }).click();
+
+      const notice = page
+        .getByTestId("confirm-scroll")
+        .getByText("a delivery photo or document was not accepted", {
+          exact: false,
+        });
+      await notice.scrollIntoViewIfNeeded();
+      await expect(notice).toBeInViewport();
+      await expectFullPageScreenshot(
+        page,
+        `pod-extra-rejected-${vp.name}.png`,
+        {
+          fullPage: false,
+        },
+      );
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
     });
 
     test("leaves the Role row out when there is no role", async ({ page }) => {

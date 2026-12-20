@@ -158,7 +158,7 @@ describe("POD extra files", () => {
     await fireEvent.press(await button("Submit & Mark Delivered"));
 
     expect(
-      await screen.findByText("Saved. It is being sent now"),
+      await screen.findByText("Saved. It will be sent shortly"),
     ).toBeOnTheScreen();
     expect(useQueueStore.getState().actions.map((a) => a.kind)).toEqual([
       "evidence",
@@ -173,5 +173,24 @@ describe("POD extra files", () => {
     await fireEvent.press(await button("Submit & Mark Delivered"));
 
     await waitFor(() => expect(delivered).toBe(1));
+  });
+
+  it("tells the driver when an extra file is not accepted", async () => {
+    await renderConfirm();
+    await act(() =>
+      useQueueStore.getState().addNotice({
+        subject: "order",
+        orderId: ORDER_ID,
+        orderNumber: atDeliveryOrder.orderNumber,
+        filesDriverId: DRIVER_ID,
+        message: "A delivery photo was not sent.",
+      }),
+    );
+
+    expect(
+      await screen.findByText("A delivery photo was not sent."),
+    ).toBeOnTheScreen();
+    await fireEvent.press(await button("Dismiss"));
+    expect(useQueueStore.getState().notices).toEqual([]);
   });
 });

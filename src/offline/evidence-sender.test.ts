@@ -176,4 +176,100 @@ describe("the evidence sender", () => {
     expect(await send(action)).toEqual({ kind: "done" });
     expect(registered).toEqual([]);
   });
+
+  it("keeps the notice apart, for this driver, so it is not replaced", async () => {
+    serveRegister(400);
+    serveOrder(loadingOrder);
+    const { send, action } = setup();
+
+    expect(await send(action)).toMatchObject({
+      notice: { filesDriverId: DRIVER_ID },
+    });
+  });
+});
+
+describe("a file removed after its upload started", () => {
+  const fileKey = "order-evidence/uploaded-key";
+  let deletes: number;
+
+  function serveStored(deleteStatus: number): void {
+    server.use(
+      http.get(apiUrl("/orders/:id/evidence"), () =>
+        HttpResponse.json([evidence({ id: "ev-9", fileKey })]),
+      ),
+      http.delete(apiUrl("/orders/:id/evidence/:evidenceId"), () => {
+        deletes += 1;
+        return new HttpResponse(null, { status: deleteStatus });
+      }),
+    );
+  }
+
+  beforeEach(() => {
+    deletes = 0;
+  });
+
+  it("deletes it from the back when removed while registering", async () => {
+    serveStored(204);
+    server.use(
+      http.post(apiUrl("/orders/:id/evidence"), () => {
+        const [queued] = useQueueStore.getState().actions;
+        useQueueStore.getState().patch(queued!.id, { isRemoved: true });
+        return HttpResponse.json(evidence({ id: "ev-9", fileKey }), {
+          status: 201,
+        });
+      }),
+    );
+    const { client, send, action } = setup();
+    client.setQueryData(evidenceKey(ORDER_ID), []);
+
+    expect(await send(action)).toEqual({ kind: "done" });
+    expect(deletes).toBe(1);
+    expect(client.getQueryData(evidenceKey(ORDER_ID))).toEqual([]);
+    expect(files.has(URI)).toBe(false);
+  });
+
+  it.each([429, 500])(
+    "keeps trying when the delete answers %i",
+    async (status) => {
+      serveStored(status);
+      const { send, action } = setup({ fileKey, isRemoved: true });
+
+      expect(await send(action)).toEqual({ kind: "retry" });
+      expect(registered).toEqual([]);
+    },
+  );
+
+  it("keeps trying when the delete has no network", async () => {
+    serveStored(204);
+    server.use(
+      http.delete(apiUrl("/orders/:id/evidence/:evidenceId"), () =>
+        HttpResponse.error(),
+      ),
+    );
+    const { send, action } = setup({ fileKey, isRemoved: true });
+
+    expect(await send(action)).toEqual({ kind: "retry", offline: true });
+  });
+
+  it("is done when the back never got it", async () => {
+    const { send, action } = setup({ fileKey, isRemoved: true });
+    server.use(
+      http.get(apiUrl("/orders/:id/evidence"), () => HttpResponse.json([])),
+    );
+
+    expect(await send(action)).toEqual({ kind: "done" });
+  });
+
+  it("tells the driver when the back no longer lets it be deleted", async () => {
+    serveStored(409);
+    serveOrder(inTransitOrder);
+    const { send, action } = setup({ fileKey, isRemoved: true });
+
+    expect(await send(action)).toMatchObject({
+      kind: "rejected",
+      notice: {
+        message: `Order ${inTransitOrder.orderNumber}: a photo or document you removed could not be deleted. It is still with the order.`,
+      },
+    });
+  });
 });

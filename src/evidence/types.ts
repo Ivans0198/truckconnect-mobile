@@ -19,4 +19,7 @@ export type EvidencePayload = {
   stage: EvidenceStage;
   file: EvidenceFile;
   fileKey: string | null; // se llena con `patch` apenas sube
+  // El conductor lo quitó con la subida ya hecha: falta asegurarse de que el
+  // back no lo tenga.
+  isRemoved?: true;
 };
