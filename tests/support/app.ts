@@ -316,7 +316,7 @@ export async function setWebTracking(
   state: {
     following?: boolean;
     permission?: string;
-    position?: { lat: number; lng: number };
+    position?: { lat: number; lng: number } | null;
   },
 ): Promise<void> {
   await page.addInitScript((value) => {
@@ -324,6 +324,22 @@ export async function setWebTracking(
       globalThis as unknown as { __truckconnectTracking: unknown }
     ).__truckconnectTracking = value;
   }, state);
+}
+
+// Pone el teléfono en la puerta de la parada a la que va la orden, sin pisar lo
+// que setWebTracking ya fijó: fuera de ella el deslizable de llegada no
+// responde. Va antes de cargar.
+export async function standAtSite(
+  page: Page,
+  position: { lat: number; lng: number },
+): Promise<void> {
+  await page.addInitScript((value) => {
+    const scope = globalThis as unknown as { __truckconnectTracking?: object };
+    scope.__truckconnectTracking = {
+      position: value,
+      ...scope.__truckconnectTracking,
+    };
+  }, position);
 }
 
 // La web no tiene permiso de cámara: fija el estado que vería el paso 1 del

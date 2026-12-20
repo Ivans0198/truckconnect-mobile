@@ -2,6 +2,7 @@ import type { IncidentBody, EvidenceMimeType } from "@/incidents/types";
 import type { TripStatus } from "@/orders/lifecycle";
 import type { Order } from "@/orders/types";
 import type { PodPayload } from "@/pod/types";
+import type { LocationPayload } from "@/tracking/fixes";
 
 // Un archivo de evidencia ya copiado a la carpeta del reporte.
 export type QueuedEvidence = {
@@ -30,6 +31,8 @@ export type QueuedPayload =
       status: TripStatus;
       // ISO, hora del toque. Solo en un cambio hecho sin red.
       occurredAt?: string;
+      // Solo en una llegada: dónde estaba el teléfono al tocar.
+      location?: LocationPayload;
     }
   | PodPayload
   | IncidentPayload;

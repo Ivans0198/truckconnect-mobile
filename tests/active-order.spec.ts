@@ -12,6 +12,7 @@ import {
   mockWorkingFatigue,
   setWebTracking,
   signInAsDriver,
+  standAtSite,
   viewports,
 } from "./support/app";
 import {
@@ -120,6 +121,12 @@ async function serveOrder(
   order: ReturnType<typeof activeOrder>,
   withEta: boolean,
 ): Promise<void> {
+  await standAtSite(
+    page,
+    order.status === "IN_TRANSIT"
+      ? { lat: order.deliveryLat, lng: order.deliveryLng }
+      : { lat: order.pickupLat, lng: order.pickupLng },
+  );
   await page.route("**/orders**", (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname.endsWith(`/orders/${order.id}`)) {
@@ -336,6 +343,36 @@ for (const vp of viewports) {
       await expectNoAxeViolations(page);
       await expectTargetsAtLeast60(page);
     });
+
+    for (const [slug, position, reason] of [
+      [
+        "far",
+        { lat: -37.9124, lng: 144.78 },
+        "You're 12.5 km from 42 Boundary Rd",
+      ],
+      ["no-location", null, "Turn on location to confirm your arrival"],
+    ] as const) {
+      test(`arrival slider disabled, ${slug}`, async ({ page }) => {
+        // Se fija antes de serveOrder, que no la pisa: null es sin posición.
+        await setWebTracking(page, {
+          following: false,
+          permission: "granted",
+          position,
+        });
+        await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+        await openActive(page, "o1");
+
+        await expect(page.getByText(reason)).toBeVisible();
+        const control = page.getByRole("button", { name: "Arrived at Pickup" });
+        await expect(control).toBeDisabled();
+        await expectFullPageScreenshot(
+          page,
+          `active-order-arrival-${slug}-${vp.name}.png`,
+        );
+        await expectNoAxeViolations(page);
+        await expectTargetsAtLeast60(page);
+      });
+    }
 
     test("next step slider at rest, a tap does not advance", async ({
       page,

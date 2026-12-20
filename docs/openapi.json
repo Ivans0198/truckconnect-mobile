@@ -4715,6 +4715,16 @@
               }
             }
           },
+          "422": {
+            "description": "AT_PICKUP and AT_DELIVERY only: LOCATION_REQUIRED without a location, TOO_FAR_FROM_SITE when its distance to the site minus its accuracy (at most 100 m) exceeds the arrival radius",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrivalErrorDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limit exceeded — retry after the window resets",
             "content": {
@@ -12091,6 +12101,50 @@
           "driver",
           "client",
           "updatedAt"
+        ]
+      },
+      "ArrivalErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 422
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": "A location is required to move the order to AT_PICKUP"
+          },
+          "error": {
+            "type": "string",
+            "example": "Unprocessable Entity"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "LOCATION_REQUIRED",
+              "TOO_FAR_FROM_SITE"
+            ]
+          },
+          "distanceMeters": {
+            "type": "number",
+            "description": "Straight-line metres from the fix to the site. Sent with TOO_FAR_FROM_SITE.",
+            "example": 12500
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "code"
         ]
       }
     }

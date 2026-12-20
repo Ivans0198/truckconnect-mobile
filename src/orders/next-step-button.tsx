@@ -65,6 +65,10 @@ export function swipeTravel(trackWidth: number): number {
 type NextStepButtonProps = {
   label: string;
   onPress: () => void;
+  // Todavía no se puede dar el paso: el control no responde y, si hay motivo,
+  // se lee debajo.
+  isDisabled?: boolean;
+  disabledReason?: string | null;
 };
 
 // El control verde grande del mockup 03, ahora un deslizador: el conductor
@@ -75,15 +79,17 @@ type NextStepButtonProps = {
 export function NextStepButton({
   label,
   onPress,
+  isDisabled = false,
+  disabledReason = null,
 }: NextStepButtonProps): React.JSX.Element {
   const reduceMotion = useReducedMotion();
   const [confirmedLabel, setConfirmedLabel] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // La etiqueta y onPress vigentes cuando el conductor suelta: el gesto vive
   // en el hilo de UI y no debe quedarse con los de un render anterior.
-  const latest = useRef({ label, onPress });
+  const latest = useRef({ label, onPress, isDisabled });
   useEffect(() => {
-    latest.current = { label, onPress };
+    latest.current = { label, onPress, isDisabled };
   });
   const isLocked = useRef(false);
 
@@ -108,7 +114,7 @@ export function NextStepButton({
   };
 
   const complete = (): void => {
-    if (isLocked.current) return;
+    if (isLocked.current || latest.current.isDisabled) return;
     isLocked.current = true;
     locked.value = true;
     const { label: doneLabel, onPress: advance } = latest.current;
@@ -132,6 +138,7 @@ export function NextStepButton({
 
   const pan = usePanGesture({
     testID: THUMB_GESTURE_ID,
+    enabled: !isDisabled,
     // No le roba el scroll vertical a la pantalla: solo activa con movimiento
     // horizontal claro y falla si el dedo sube o baja primero.
     activeOffsetX: [-12, 12],
@@ -166,6 +173,7 @@ export function NextStepButton({
 
   const tap = useTapGesture({
     testID: TAP_GESTURE_ID,
+    enabled: !isDisabled,
     onDeactivate: () => {
       "worklet";
       // Un toque suelto no avanza: solo sugiere el gesto con un rebote.
@@ -200,27 +208,36 @@ export function NextStepButton({
 
   const isConfirmed = confirmedLabel !== null;
 
-  return (
+  const slider = (
     <GestureDetector gesture={gesture}>
       <View
         testID="next-step-track"
         accessible
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint="Swipe right to confirm"
-        accessibilityState={{ disabled: isConfirmed }}
+        accessibilityHint={
+          isDisabled ? (disabledReason ?? undefined) : "Swipe right to confirm"
+        }
+        accessibilityState={{ disabled: isConfirmed || isDisabled }}
+        aria-disabled={isConfirmed || isDisabled}
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === "activate") complete();
         }}
         onLayout={onLayout}
-        style={styles.button}
+        style={[styles.button, isDisabled && styles.buttonDisabled]}
       >
         <Animated.View style={[styles.fill, fillStyle]} />
         <Animated.View style={[styles.texts, fadeStyle]}>
-          <Text style={styles.kicker}>Next step</Text>
-          <Text style={styles.label}>{label}</Text>
-          <Text style={styles.hint}>Swipe to confirm</Text>
+          <Text style={[styles.kicker, isDisabled && styles.textDisabled]}>
+            Next step
+          </Text>
+          <Text style={[styles.label, isDisabled && styles.textDisabled]}>
+            {label}
+          </Text>
+          <Text style={[styles.hint, isDisabled && styles.textDisabled]}>
+            {isDisabled ? "Not available yet" : "Swipe to confirm"}
+          </Text>
         </Animated.View>
         {/* Siempre montada y vacía en reposo: TalkBack anuncia el cambio de
             texto de una región viva, no un nodo que aparece ya escrito. */}
@@ -239,11 +256,27 @@ export function NextStepButton({
           {isConfirmed ? (
             <Icon path={CHECK_PATH} color={palette.emerald700} />
           ) : (
-            <Icon path={ARROW_PATH} color={palette.emerald700} />
+            <Icon
+              path={ARROW_PATH}
+              color={isDisabled ? palette.slate400 : palette.emerald700}
+            />
           )}
         </Animated.View>
       </View>
     </GestureDetector>
+  );
+
+  return (
+    <View style={styles.control}>
+      {slider}
+      {/* Siempre montada: TalkBack anuncia el cambio de una región viva. */}
+      <Text
+        accessibilityLiveRegion="polite"
+        style={disabledReason === null ? styles.noReason : styles.reason}
+      >
+        {disabledReason ?? ""}
+      </Text>
+    </View>
   );
 }
 
@@ -269,6 +302,17 @@ function Icon({
 }
 
 const styles = StyleSheet.create({
+  control: { gap: spacing.sm },
+  buttonDisabled: { backgroundColor: palette.slate200 },
+  textDisabled: { color: palette.slate700 },
+  reason: {
+    textAlign: "center",
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize.body,
+    color: semantic.warning.text,
+  },
+  // Sin motivo no ocupa lugar, ni el hueco que lo separa del control.
+  noReason: { position: "absolute", width: 0, height: 0 },
   button: {
     minHeight: TOUCH_TARGET_MIN,
     flexDirection: "row",

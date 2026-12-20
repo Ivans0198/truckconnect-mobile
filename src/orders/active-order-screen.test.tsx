@@ -14,7 +14,11 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { fatigueStatusFixture } from "@/test/fatigue-fixtures";
 import { swipeNextStep } from "@/test/swipe-next-step";
-import { setLocationPermission } from "@/test/native-doubles";
+import {
+  fix,
+  setLastKnownPosition,
+  setLocationPermission,
+} from "@/test/native-doubles";
 import {
   acceptedOrder,
   assignedOrder,
@@ -106,7 +110,20 @@ const restButton = () =>
 const nextButton = (name: string | RegExp) =>
   screen.findByRole("button", { name });
 
+// Un deslizable de llegada se habilita cuando ya leyó la posición.
+const arrivalButton = async (name: string | RegExp) => {
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name })).toBeEnabled(),
+  );
+  return screen.getByRole("button", { name });
+};
+
+// El teléfono está en la puerta del retiro; quien llega a la entrega lo dice.
+const standAt = (lat: number, lng: number) =>
+  setLastKnownPosition(fix(lat, lng));
+
 beforeEach(() => {
+  standAt(enRoutePickupOrder.pickupLat, enRoutePickupOrder.pickupLng);
   jest.clearAllMocks();
   mockIsFocused = true;
   jest.useFakeTimers({
@@ -169,7 +186,7 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
     serveEta(null);
     await renderScreen(current.id);
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     expect(await nextButton("Start Loading")).toBeOnTheScreen();
     await restButton();
     await swipeNextStep(await nextButton("Start Loading"));
@@ -191,7 +208,7 @@ describe("ActiveOrderScreen: the status card and the next step", () => {
     serveEta(null);
     await renderScreen(current.id);
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await act(async () => {
       jest.advanceTimersByTime(NEXT_STEP_LOCK_MS / 2);
     });
@@ -226,7 +243,7 @@ describe("ActiveOrderScreen: the rest after each step", () => {
   });
 
   it("queues one change when the button is tapped twice 300 ms apart", async () => {
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await act(async () => {
       jest.advanceTimersByTime(300);
     });
@@ -236,7 +253,7 @@ describe("ActiveOrderScreen: the rest after each step", () => {
   });
 
   it("shows the button as disabled during the rest, without a misleading label", async () => {
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
 
     const button = await nextButton("Start Loading");
     expect(button).toBeDisabled();
@@ -244,7 +261,7 @@ describe("ActiveOrderScreen: the rest after each step", () => {
   });
 
   it("queues the next change when the tap comes after the rest", async () => {
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await restButton();
     expect(await nextButton("Start Loading")).toBeEnabled();
     await swipeNextStep(await nextButton("Start Loading"));
@@ -322,7 +339,7 @@ describe("ActiveOrderScreen: the status card at the site", () => {
     await renderActive(enRoutePickupOrder, etaFixture);
     await screen.findByText("18 min");
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
 
     expect(await screen.findByText("At the pickup site")).toBeOnTheScreen();
     expect(screen.queryByText("18 min")).toBeNull();
@@ -334,7 +351,7 @@ describe("ActiveOrderScreen: the status card at the site", () => {
     await screen.findByText("18 min");
     onlineManager.setOnline(false);
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await restButton();
     await swipeNextStep(await nextButton("Start Loading"));
     await restButton();
@@ -673,7 +690,7 @@ describe("ActiveOrderScreen: without signal", () => {
     await nextButton(/Arrived at Pickup/);
     await goOffline();
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
 
     expect(await nextButton("Start Loading")).toBeOnTheScreen();
     expect(screen.getByText("At pickup")).toBeOnTheScreen();
@@ -690,7 +707,7 @@ describe("ActiveOrderScreen: without signal", () => {
     await renderScreen("order-1");
     await nextButton(/Arrived at Pickup/);
     await goOffline();
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await restButton();
     await swipeNextStep(await nextButton("Start Loading"));
     expect(sent).toEqual([]);
@@ -721,7 +738,7 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await waitFor(() => expect(sent).toEqual(["AT_PICKUP"]));
     expect(screen.getByLabelText("Pending sync, 1 change")).toBeOnTheScreen();
 
@@ -748,7 +765,7 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
 
     expect(
       await screen.findByText(/the change was not saved. Try again/),
@@ -770,7 +787,7 @@ describe("ActiveOrderScreen: without signal", () => {
     serveEta(null);
     await renderScreen("order-1");
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await screen.findByText(/the change was not saved. Try again/);
 
     expect(screen.queryByText(/^Done:/)).toBeNull();
@@ -791,7 +808,7 @@ describe("ActiveOrderScreen: without signal", () => {
     );
     serveEta(null);
     await renderScreen("order-1");
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
     await screen.findByText(/the change was not saved. Try again/);
 
     await fireEvent.press(screen.getByRole("button", { name: "Dismiss" }));
@@ -848,6 +865,7 @@ describe("ActiveOrderScreen: without signal", () => {
   });
 
   it("still goes to the proof of delivery at AT_DELIVERY without signal", async () => {
+    standAt(inTransitOrder.deliveryLat, inTransitOrder.deliveryLng);
     serveBack();
     server.use(
       http.get(apiUrl("/orders/:id"), () => HttpResponse.json(inTransitOrder)),
@@ -856,7 +874,7 @@ describe("ActiveOrderScreen: without signal", () => {
     await nextButton("Arrived at Delivery");
     await goOffline();
 
-    await swipeNextStep(await nextButton("Arrived at Delivery"));
+    await swipeNextStep(await arrivalButton("Arrived at Delivery"));
     await restButton();
     await swipeNextStep(await nextButton("Complete delivery"));
 
@@ -872,7 +890,7 @@ describe("ActiveOrderScreen: without signal", () => {
     // 9:15 AM en Melbourne.
     jest.setSystemTime(new Date("2026-11-26T22:15:00.000Z"));
 
-    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await swipeNextStep(await arrivalButton(/Arrived at Pickup/));
 
     expect(
       await screen.findByLabelText(

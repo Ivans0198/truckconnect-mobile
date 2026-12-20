@@ -49,6 +49,7 @@ export const state = {
   lastKnown: null as FakeFix | null,
   updatesRunning: false,
   updatesOptions: null as unknown,
+  positionWatchers: new Set<(position: FakeFix) => void>(),
   tasks: new Map<string, TaskExecutor>(),
   batteryLevel: 0.8 as number,
   network: { isConnected: true, isInternetReachable: true } as NetworkState,
@@ -84,6 +85,12 @@ export function setLastKnownPosition(position: FakeFix | null): void {
   state.lastKnown = position;
 }
 
+// El camión se mueve con la app abierta: lo recibe quien mira la posición.
+export function movePosition(position: FakeFix): void {
+  state.lastKnown = position;
+  for (const watcher of state.positionWatchers) watcher(position);
+}
+
 export function setBatteryLevel(level: number): void {
   state.batteryLevel = level;
 }
@@ -117,6 +124,7 @@ export function resetNativeDoubles(): void {
   state.lastKnown = null;
   state.updatesRunning = false;
   state.updatesOptions = null;
+  state.positionWatchers.clear();
   state.tasks.clear();
   state.batteryLevel = 0.8;
   state.network = { isConnected: true, isInternetReachable: true };
@@ -142,6 +150,14 @@ export function createLocationDouble() {
       permission(state.background),
     ),
     getLastKnownPositionAsync: jest.fn(async () => state.lastKnown),
+    watchPositionAsync: jest.fn(
+      async (_options: unknown, onPosition: (position: FakeFix) => void) => {
+        state.positionWatchers.add(onPosition);
+        return {
+          remove: () => void state.positionWatchers.delete(onPosition),
+        };
+      },
+    ),
     startLocationUpdatesAsync: jest.fn(
       async (_task: string, options: unknown) => {
         state.updatesRunning = true;

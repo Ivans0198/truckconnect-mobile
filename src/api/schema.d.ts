@@ -2286,6 +2286,21 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ArrivalErrorDto: {
+            /** @example 422 */
+            statusCode: number;
+            /** @example A location is required to move the order to AT_PICKUP */
+            message: string | string[];
+            /** @example Unprocessable Entity */
+            error?: string;
+            /** @enum {string} */
+            code: "LOCATION_REQUIRED" | "TOO_FAR_FROM_SITE";
+            /**
+             * @description Straight-line metres from the fix to the site. Sent with TOO_FAR_FROM_SITE.
+             * @example 12500
+             */
+            distanceMeters?: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -5635,6 +5650,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description AT_PICKUP and AT_DELIVERY only: LOCATION_REQUIRED without a location, TOO_FAR_FROM_SITE when its distance to the site minus its accuracy (at most 100 m) exceeds the arrival radius */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrivalErrorDto"];
                 };
             };
             /** @description Rate limit exceeded — retry after the window resets */

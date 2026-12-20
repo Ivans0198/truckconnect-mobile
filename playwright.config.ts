@@ -57,6 +57,7 @@ export default defineConfig({
         EXPO_NO_TELEMETRY: "1",
         BROWSER: "none",
         EXPO_PUBLIC_DEMO: "",
+        EXPO_PUBLIC_ARRIVAL_RADIUS_METERS: "",
         APP_VARIANT: "",
       },
     },
@@ -71,6 +72,7 @@ export default defineConfig({
         EXPO_NO_TELEMETRY: "1",
         BROWSER: "none",
         EXPO_PUBLIC_DEMO: "1",
+        EXPO_PUBLIC_ARRIVAL_RADIUS_METERS: "",
         // app.config.ts rechaza datos de prueba con el paquete de producción.
         APP_VARIANT: "demo",
       },

@@ -10,6 +10,7 @@ import {
   expectFullPageScreenshot,
   mockWorkingFatigue,
   signInAsDriver,
+  standAtSite,
   viewports,
 } from "./support/app";
 import { swipeNextStep } from "./support/swipe";
@@ -69,6 +70,7 @@ function page1(items: unknown[]) {
 // El back responde las lecturas y la red falla solo en los cambios de estado.
 async function serveOrderWithoutSignalOnStatus(page: Page): Promise<void> {
   const order = activeOrder("EN_ROUTE_PICKUP");
+  await standAtSite(page, { lat: order.pickupLat, lng: order.pickupLng });
   await page.route("**/orders**", (route) => {
     const { pathname } = new URL(route.request().url());
     if (route.request().method() === "POST" && pathname.endsWith("/status")) {
@@ -87,6 +89,7 @@ async function serveOrderWithoutSignalOnStatus(page: Page): Promise<void> {
 // El back rechaza el cambio para siempre (409): la cola lo suelta y avisa.
 async function serveOrderRejectingStatus(page: Page): Promise<void> {
   const order = activeOrder("EN_ROUTE_PICKUP");
+  await standAtSite(page, { lat: order.pickupLat, lng: order.pickupLng });
   await page.route("**/orders**", (route) => {
     const { pathname } = new URL(route.request().url());
     if (route.request().method() === "POST" && pathname.endsWith("/status")) {
@@ -101,6 +104,24 @@ async function serveOrderRejectingStatus(page: Page): Promise<void> {
   });
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
+  );
+}
+
+// El back dice que el teléfono está lejos, aunque la app lo dio por llegado.
+async function serveOrderRejectingArrival(page: Page): Promise<void> {
+  await serveOrderRejectingStatus(page);
+  await page.route("**/orders/o1/status", (route) =>
+    route.fulfill(
+      fulfillJson(
+        {
+          statusCode: 422,
+          message: "Too far from the site",
+          code: "TOO_FAR_FROM_SITE",
+          distanceMeters: 12_500,
+        },
+        422,
+      ),
+    ),
   );
 }
 
@@ -182,6 +203,27 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(
         page,
         `offline-home-pending-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("explains an arrival the back rejects as too far", async ({
+      page,
+    }) => {
+      await serveOrderRejectingArrival(page);
+      await openActiveAndTapArrived(page);
+
+      await expect(
+        page.getByText(
+          "Order TC-2026-00342 was not updated. You're 12.5 km from 42 Boundary Rd, too far from the site.",
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Arrived at Pickup" }),
+      ).toContainText("Swipe to confirm");
+      await expectFullPageScreenshot(
+        page,
+        `offline-arrival-too-far-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
     });
