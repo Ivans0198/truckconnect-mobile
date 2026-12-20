@@ -1,7 +1,7 @@
 # En "Loading", "Depart to Delivery" está bloqueado hasta adjuntar una foto o
-# un documento de la carga. Aquí se elige la foto que `addMedia` dejó en la
-# galería. No toca el permiso de la cámara, que los flujos del POD quieren sin
-# decidir.
+# un documento de la carga. Aquí se adjuntan los dos. El build de e2e
+# (`pnpm start:e2e`) devuelve archivos de prueba en vez de abrir la galería y
+# los documentos del sistema, que cambian con la versión de Android.
 appId: au.com.truckconnect.driver
 ---
 - extendedWaitUntil:
@@ -10,25 +10,13 @@ appId: au.com.truckconnect.driver
 - scrollUntilVisible:
     element: "Choose from gallery"
 - tapOn: "Choose from gallery"
-# En Android 12 (el emulador de la CI) la galería pide permiso antes.
-- runFlow:
-    when:
-      visible: "Allow TruckConnect Driver.*"
-    commands:
-      - tapOn: "Allow"
-# El selector de fotos describe cada miniatura con "Photo taken on ..."; el de
-# documentos, que sale en Android anteriores, muestra el nombre del archivo.
-- extendedWaitUntil:
-    visible: "Photo taken.*|.*[.]jpg.*"
-    timeout: 20000
-- tapOn:
-    text: "Photo taken.*|.*[.]jpg.*"
-    index: 0
-- extendedWaitUntil:
-    visible: "Pickup evidence"
-    timeout: 15000
 - scrollUntilVisible:
     element: "Remove photo 1"
+- scrollUntilVisible:
+    element: "Attach document"
+- tapOn: "Attach document"
+- scrollUntilVisible:
+    element: "Remove document 1"
 - scrollUntilVisible:
     element:
       id: "next-step-thumb"

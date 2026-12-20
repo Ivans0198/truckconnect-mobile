@@ -7,6 +7,7 @@
   "scripts": {
     "start": "expo start --dev-client",
     "web": "expo start --web --port 3741",
+    "start:e2e": "EXPO_PUBLIC_E2E_FAKE_PICKER=1 expo start --dev-client --port 8081",
     "android": "expo run:android",
     "gen:api": "openapi-typescript docs/openapi.json -o src/api/schema.d.ts",
     "lint": "eslint . --max-warnings 0",

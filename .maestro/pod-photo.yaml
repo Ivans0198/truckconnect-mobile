@@ -8,7 +8,7 @@
 #
 # Corre con `pnpm e2e:android` (emulador con la cámara trasera en
 # "VirtualScene" o "Webcam0", dev build instalado con `pnpm android` DESPUES
-# de sumar expo-camera, Metro corriendo con `pnpm start`). Sin
+# de sumar expo-camera, Metro corriendo con `pnpm start:e2e`). Sin
 # EXPO_PUBLIC_API_URL los mocks de src/mocks dan las órdenes de hoy y aceptan
 # los cambios de estado. Fuera del gate a propósito: ver CLAUDE.md → Testing
 # layers. No se ha corrido en un emulador desde esta rama.
@@ -16,9 +16,6 @@ appId: au.com.truckconnect.driver
 env:
   DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
 ---
-# La foto de la carga que se adjunta antes de salir del retiro.
-- addMedia:
-    - "media/pod-photo.jpg"
 - launchApp:
     clearState: true
     permissions:

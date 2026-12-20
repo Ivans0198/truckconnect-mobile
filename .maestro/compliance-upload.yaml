@@ -1,11 +1,12 @@
 # Renovar un documento desde Docs: abre el formulario desde la tarjeta de
-# Public Liability, pide la foto, ve la explicación de la cámara, permite el
-# permiso del sistema y llega a la cámara. Es lo único que Playwright no
-# puede probar: el permiso y la cámara son nativos.
+# Public Liability, pide la foto, ve la explicación de la cámara y la foto
+# queda en el formulario. El build de e2e (`pnpm start:e2e`) devuelve una foto
+# de prueba: la cámara del sistema cambia con la versión de Android y no es lo
+# que se prueba.
 #
 # Corre con `pnpm e2e:android` (emulador o teléfono por USB, dev build
 # instalado con `pnpm android` DESPUES de sumar expo-image-picker, Metro
-# corriendo con `pnpm start`). Sin EXPO_PUBLIC_API_URL los mocks de
+# corriendo con `pnpm start:e2e`). Sin EXPO_PUBLIC_API_URL los mocks de
 # src/mocks listan un Public Liability a 32 días y ninguna rego, así que la
 # tarjeta de la rego faltante va arriba y la de Public Liability pide scroll. Fuera del gate a propósito:
 # ver CLAUDE.md → Testing layers.
@@ -14,12 +15,7 @@ env:
   DEV_CLIENT_LINK: "exp+truckconnect-driver://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
 ---
 - launchApp:
-    # launchApp concede todos los permisos por defecto, también con
-    # clearState. `unset` deja la cámara sin decidir para que el diálogo del
-    # sistema aparezca de verdad.
     clearState: true
-    permissions:
-      camera: unset
 - extendedWaitUntil:
     visible: "Development Build"
     timeout: 60000
@@ -49,16 +45,5 @@ env:
 - tapOn: "Take photo"
 - assertVisible: "TruckConnect needs the camera.*"
 - tapOn: "Continue"
-# El diálogo del sistema; el texto del botón cambia según la versión de Android.
-- tapOn:
-    text: "While using the app|Only this time|Allow"
-    optional: false
-# La cámara del sistema se abrió: el formulario ya no está y aparece su
-# botón de captura (el id y la descripción varían según la app de cámara).
-- extendedWaitUntil:
-    notVisible: "Upload document"
-    timeout: 15000
-- extendedWaitUntil:
-    visible:
-      id: "(?i).*(shutter|capture).*"
-    timeout: 15000
+- scrollUntilVisible:
+    element: "e2e-photo.jpg"

@@ -17,6 +17,12 @@ if (__DEV__ || process.env.EXPO_PUBLIC_DEMO === "1") {
   }
 }
 
+// El build de e2e (pnpm start:e2e) cambia los selectores del sistema por
+// archivos de prueba. La condición va literal por lo mismo que la de arriba.
+if (__DEV__ && process.env.EXPO_PUBLIC_E2E_FAKE_PICKER === "1") {
+  require("./src/uploads/fake-pick-file").installFakePicker();
+}
+
 // La tarea de ubicación se define al cargar el bundle, antes del router: el
 // sistema puede despertarla sin que ninguna pantalla exista.
 require("./src/tracking/location-task");
