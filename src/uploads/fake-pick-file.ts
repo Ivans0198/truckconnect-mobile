@@ -4,7 +4,7 @@ import { File, Paths } from "expo-file-system";
 import type { PickResult } from "./pick-file";
 import { setPickerOverride } from "./picker-override";
 
-// Solo para el build de e2e: la galería y la cámara del sistema cambian con la
+// Solo para el build de desarrollo con mocks: la galería y la cámara del sistema cambian con la
 // versión de Android y los flujos de Maestro no las pueden manejar.
 const PHOTO = require("../../assets/test/pod-photo.jpg") as number;
 const PDF_TYPE = "application/pdf";

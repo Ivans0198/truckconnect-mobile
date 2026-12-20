@@ -1,12 +1,12 @@
 # Renovar un documento desde Docs: abre el formulario desde la tarjeta de
 # Public Liability, pide la foto, ve la explicación de la cámara y la foto
-# queda en el formulario. El build de e2e (`pnpm start:e2e`) devuelve una foto
+# queda en el formulario. El build con mocks (sin EXPO_PUBLIC_API_URL) devuelve una foto
 # de prueba: la cámara del sistema cambia con la versión de Android y no es lo
 # que se prueba.
 #
 # Corre con `pnpm e2e:android` (emulador o teléfono por USB, dev build
 # instalado con `pnpm android` DESPUES de sumar expo-image-picker, Metro
-# corriendo con `pnpm start:e2e`). Sin EXPO_PUBLIC_API_URL los mocks de
+# corriendo con `pnpm start`). Sin EXPO_PUBLIC_API_URL los mocks de
 # src/mocks listan un Public Liability a 32 días y ninguna rego, así que la
 # tarjeta de la rego faltante va arriba y la de Public Liability pide scroll. Fuera del gate a propósito:
 # ver CLAUDE.md → Testing layers.

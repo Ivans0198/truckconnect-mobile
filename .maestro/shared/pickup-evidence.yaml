@@ -1,6 +1,6 @@
 # En "Loading", "Depart to Delivery" está bloqueado hasta adjuntar una foto o
-# un documento de la carga. Aquí se adjuntan los dos. El build de e2e
-# (`pnpm start:e2e`) devuelve archivos de prueba en vez de abrir la galería y
+# un documento de la carga. Aquí se adjuntan los dos. El build
+# con mocks (sin EXPO_PUBLIC_API_URL) devuelve archivos de prueba en vez de abrir la galería y
 # los documentos del sistema, que cambian con la versión de Android.
 appId: au.com.truckconnect.driver
 ---

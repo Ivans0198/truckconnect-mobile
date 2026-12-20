@@ -14,13 +14,18 @@ if (__DEV__ || process.env.EXPO_PUBLIC_DEMO === "1") {
     })
   ) {
     require("./src/mocks/start-dev-mocks").startDevMocks();
+    // Con mocks (así corren los flujos de Maestro) la cámara, la galería y
+    // los documentos devuelven archivos de prueba. EXPO_PUBLIC_REAL_PICKER=1
+    // deja los del sistema. La condición va literal por lo mismo que la de
+    // arriba.
+    if (
+      __DEV__ &&
+      process.env.EXPO_PUBLIC_DEMO !== "1" &&
+      process.env.EXPO_PUBLIC_REAL_PICKER !== "1"
+    ) {
+      require("./src/uploads/fake-pick-file").installFakePicker();
+    }
   }
-}
-
-// El build de e2e (pnpm start:e2e) cambia los selectores del sistema por
-// archivos de prueba. La condición va literal por lo mismo que la de arriba.
-if (__DEV__ && process.env.EXPO_PUBLIC_E2E_FAKE_PICKER === "1") {
-  require("./src/uploads/fake-pick-file").installFakePicker();
 }
 
 // La tarea de ubicación se define al cargar el bundle, antes del router: el

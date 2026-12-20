@@ -1,12 +1,12 @@
 # Reportar un incidente desde Home: toca "Report incident", llena motivo,
 # título y descripción, pide una foto (explicación de la cámara), toca "Submit
 # report" y ve "Report sent". La primera aserción es sobre un texto que solo
-# tiene el formulario. El build de e2e (`pnpm start:e2e`) devuelve una foto de
+# tiene el formulario. El build con mocks (sin EXPO_PUBLIC_API_URL) devuelve una foto de
 # prueba en vez de abrir la cámara del sistema.
 #
 # Corre con `pnpm e2e:android` (emulador o teléfono por USB, dev build con
 # expo-image-picker instalado con `pnpm android`, Metro corriendo con
-# `pnpm start:e2e`). Sin EXPO_PUBLIC_API_URL los mocks de src/mocks aceptan la
+# `pnpm start`). Sin EXPO_PUBLIC_API_URL los mocks de src/mocks aceptan la
 # subida y el reporte. Fuera del gate a propósito: ver CLAUDE.md → Testing
 # layers. No se ha corrido en un emulador desde esta rama.
 appId: au.com.truckconnect.driver

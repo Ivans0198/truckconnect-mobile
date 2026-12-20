@@ -6,7 +6,7 @@
 #
 # Corre con `pnpm e2e:android` (emulador, dev build NUEVO instalado con
 # `pnpm android`: la US5 cambió app.config.ts y trae expo-location y
-# expo-task-manager nativos; Metro corriendo con `pnpm start:e2e`). Sin
+# expo-task-manager nativos; Metro corriendo con `pnpm start`). Sin
 # EXPO_PUBLIC_API_URL los mocks de src/mocks dan las órdenes de hoy y aceptan
 # los cambios de estado. Fuera del gate a propósito: ver CLAUDE.md → Testing
 # layers. No se ha corrido en un emulador desde esta rama.

@@ -9,7 +9,15 @@
     "e2e": ["pnpm", "e2e"],
     "dev": ["pnpm", "exec", "expo", "start", "--web", "--port", "3741"],
     "androidBuild": ["pnpm", "build:android"],
-    "androidServe": ["pnpm", "start:e2e"],
+    "androidServe": [
+      "pnpm",
+      "exec",
+      "expo",
+      "start",
+      "--dev-client",
+      "--port",
+      "8081"
+    ],
     "androidE2e": ["pnpm", "e2e:android"],
     "androidFingerprint": [
       "pnpm",
