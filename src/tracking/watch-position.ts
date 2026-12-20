@@ -45,15 +45,18 @@ async function followPosition(
     hasFix = true;
     onReading(toLocationPayload(fix, null));
   };
-  const checkServices = async (): Promise<void> => {
-    if (!(await Location.hasServicesEnabledAsync())) onReading(null);
+  const checkServices = async (): Promise<boolean> => {
+    const isEnabled = await Location.hasServicesEnabledAsync();
+    if (!isEnabled) onReading(null);
+    return isEnabled;
   };
 
-  await checkServices();
-  const known = await Location.getLastKnownPositionAsync({
-    maxAge: LAST_KNOWN_MAX_AGE_MS,
-  });
-  if (known !== null) deliver(known);
+  if (await checkServices()) {
+    const known = await Location.getLastKnownPositionAsync({
+      maxAge: LAST_KNOWN_MAX_AGE_MS,
+    });
+    if (known !== null) deliver(known);
+  }
   const subscription = await Location.watchPositionAsync(
     {
       accuracy: Location.Accuracy.High,

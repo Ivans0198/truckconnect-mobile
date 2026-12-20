@@ -69,6 +69,16 @@ describe("watchPosition", () => {
     stop();
   });
 
+  it("ignores the stored position while the phone location is off", async () => {
+    setLocationServices(false);
+    setLastKnownPosition(HERE);
+
+    const { listener, stop } = await watch();
+
+    expect(listener).toHaveBeenLastCalledWith(null);
+    stop();
+  });
+
   it("reports that the permission was never asked", async () => {
     setLocationPermission("undetermined");
 

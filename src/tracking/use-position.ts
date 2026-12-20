@@ -33,7 +33,10 @@ export function usePosition(enabled: boolean): {
     };
     watch();
     const subscription = AppState.addEventListener("change", (status) => {
-      if (status === "active") watch();
+      if (status !== "active") return;
+      // El teléfono pudo moverse mientras tanto: la lectura vieja no vale.
+      setReading(undefined);
+      watch();
     });
     return () => {
       isCurrent = false;

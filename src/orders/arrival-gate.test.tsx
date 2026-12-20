@@ -2,6 +2,11 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import * as Location from "expo-location";
 import { http, HttpResponse } from "msw";
+import {
+  AppState,
+  type AppStateStatus,
+  type NativeEventSubscription,
+} from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useQueueStore } from "@/offline/queue-store";
@@ -141,6 +146,35 @@ describe("arrival gate while driving and offline", () => {
     expect(sent[0]).toMatchObject({
       location: { lat: -37.8, lng: 144.78 },
     });
+  });
+});
+
+describe("arrival gate after coming back to the app", () => {
+  it("forgets the old position until it knows where the phone is", async () => {
+    const listeners: ((status: AppStateStatus) => void)[] = [];
+    jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_, listener) => {
+        listeners.push(listener);
+        return { remove: () => {} } as NativeEventSubscription;
+      });
+    setLastKnownPosition(AT_PICKUP_SITE);
+    await renderActive(enRoutePickupOrder);
+    await waitFor(async () =>
+      expect(await slider("Arrived at Pickup")).toBeEnabled(),
+    );
+
+    setLastKnownPosition(null);
+    await act(async () => {
+      for (const listener of listeners) listener("active");
+    });
+
+    expect(await slider("Arrived at Pickup")).toBeDisabled();
+    await act(async () => movePosition(FAR_FROM_PICKUP));
+    expect(
+      await screen.findByText("You're 12.5 km from 12 Dohertys Rd"),
+    ).toBeOnTheScreen();
+    jest.restoreAllMocks();
   });
 });
 
