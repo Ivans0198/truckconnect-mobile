@@ -18,7 +18,7 @@ env:
 ---
 # La foto de la carga que se adjunta antes de salir del retiro.
 - addMedia:
-    - "../assets/test/pod-photo.jpg"
+    - "media/pod-photo.jpg"
 - launchApp:
     clearState: true
     permissions:
