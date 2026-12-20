@@ -272,4 +272,50 @@ describe("a file removed after its upload started", () => {
       },
     });
   });
+
+  it("says nothing when the register of a removed file is rejected", async () => {
+    server.use(
+      http.post(apiUrl("/orders/:id/evidence"), () => {
+        const [queued] = useQueueStore.getState().actions;
+        useQueueStore.getState().patch(queued!.id, { isRemoved: true });
+        return HttpResponse.json({}, { status: 400 });
+      }),
+    );
+    const { send, action } = setup();
+
+    expect(await send(action)).toEqual({ kind: "done" });
+  });
+
+  it("tells the driver when the list can no longer be read", async () => {
+    serveOrder(loadingOrder);
+    server.use(
+      http.get(apiUrl("/orders/:id/evidence"), () =>
+        HttpResponse.json({}, { status: 403 }),
+      ),
+    );
+    const { send, action } = setup({ fileKey });
+
+    expect(await send(action)).toMatchObject({ kind: "rejected" });
+  });
+});
+
+describe("an unexpected failure", () => {
+  it("is logged and retried, not taken for a lost signal", async () => {
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    server.use(
+      http.post(
+        apiUrl("/orders/:id/evidence"),
+        () =>
+          new HttpResponse("not json", {
+            status: 201,
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
+    );
+    const { send, action } = setup();
+
+    expect(await send(action)).toEqual({ kind: "retry" });
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
 });

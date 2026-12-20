@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useQueueStore } from "@/offline/queue-store";
 import { ActiveOrderScreen } from "@/orders/active-order-screen";
 import type { Order } from "@/orders/types";
+import { driverAccountFixture } from "@/test/auth-fixtures";
 import { evidence } from "@/test/evidence-fixtures";
 import { files } from "@/test/file-system-double";
 import {
@@ -368,5 +369,31 @@ describe("Pickup evidence: removing while it is being sent", () => {
     expect(useQueueStore.getState().actions).toMatchObject([
       { kind: "evidence", isRemoved: true },
     ]);
+  });
+});
+
+describe("Pickup evidence: a file and a step both rejected", () => {
+  it("shows both notices", async () => {
+    serveWorld(loadingOrder, [evidence()]);
+    await renderOrder(loadingOrder);
+    await screen.findByRole("button", { name: "Remove photo 1" });
+
+    await act(() => {
+      const { addNotice } = useQueueStore.getState();
+      const notice = {
+        subject: "order",
+        orderId: loadingOrder.id,
+        orderNumber: loadingOrder.orderNumber,
+      } as const;
+      addNotice({
+        ...notice,
+        filesDriverId: driverAccountFixture.id,
+        message: "A file was not sent.",
+      });
+      addNotice({ ...notice, message: "The step was not saved." });
+    });
+
+    expect(await screen.findByText("A file was not sent.")).toBeOnTheScreen();
+    expect(screen.getByText("The step was not saved.")).toBeOnTheScreen();
   });
 });

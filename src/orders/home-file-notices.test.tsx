@@ -31,3 +31,24 @@ describe("the notices about files on Home", () => {
     expect(screen.queryByText("Mine was not sent.")).toBeNull();
   });
 });
+
+describe("the notices about files after a restart", () => {
+  it("are read back from the phone, unlike the rest", async () => {
+    const { addNotice } = useQueueStore.getState();
+    addNotice(notice(driverAccountFixture.id, "Mine was not sent."));
+    addNotice({
+      subject: "order",
+      orderId: "order-2",
+      orderNumber: "TC-2",
+      message: "A step was not saved.",
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const saved = await useQueueStore.persist
+      .getOptions()
+      .storage?.getItem("offline-queue");
+
+    expect(
+      (saved as { state: { notices: unknown } } | null)?.state.notices,
+    ).toEqual([notice(driverAccountFixture.id, "Mine was not sent.")]);
+  });
+});

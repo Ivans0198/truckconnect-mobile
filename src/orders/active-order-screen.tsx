@@ -24,6 +24,7 @@ import { TrackingStrip } from "@/tracking/tracking-strip";
 import { useTrackingState } from "@/tracking/tracking-state";
 
 import { ActiveStopCard } from "./active-stop-card";
+import { FileNotices } from "./file-notices";
 import { CargoSummary } from "./cargo-summary";
 import { CargoCard } from "./order-detail-sections";
 import { useAdvanceOrder } from "./advance-order";
@@ -120,17 +121,31 @@ function RejectionNotice({
   orderId: string;
 }): React.JSX.Element | null {
   const { notices, dismiss } = useQueueNotices();
-  // Solo el aviso `order` de su orden: uno `incident` no es de esta pantalla.
-  const notice = notices.find(
-    (candidate) =>
-      candidate.subject === "order" && candidate.orderId === orderId,
-  );
-  if (notice === undefined) return null;
+  // El del paso y los de archivos van aparte: uno no tapa al otro.
+  const notice = stepNoticeOf(notices, orderId);
   return (
-    <QueueNoticeBanner
-      notice={notice}
-      onDismiss={() => dismiss(noticeKeyOf(notice))}
-    />
+    <>
+      {notice === undefined ? null : (
+        <QueueNoticeBanner
+          notice={notice}
+          onDismiss={() => dismiss(noticeKeyOf(notice))}
+        />
+      )}
+      <FileNotices orderId={orderId} />
+    </>
+  );
+}
+
+// Solo el aviso de un paso de su orden: uno `incident` no es de esta pantalla.
+function stepNoticeOf(
+  notices: readonly QueueNotice[],
+  orderId: string,
+): QueueNotice | undefined {
+  return notices.find(
+    (candidate) =>
+      candidate.subject === "order" &&
+      candidate.orderId === orderId &&
+      candidate.filesDriverId === undefined,
   );
 }
 
@@ -271,10 +286,7 @@ function TripScreen({
   const evidenceReason =
     needsEvidence && !evidence.isLoading ? EVIDENCE_REQUIRED_MESSAGE : null;
   const { notices } = useQueueNotices();
-  const rejection = notices.find(
-    (candidate) =>
-      candidate.subject === "order" && candidate.orderId === order.id,
-  );
+  const rejection = stepNoticeOf(notices, order.id);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>

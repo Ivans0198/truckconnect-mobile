@@ -21,8 +21,14 @@ import {
 import { swipeNextStep } from "./support/swipe";
 
 const BLOCKED = "Add a photo or document of the load to continue";
-// La cola reintenta sola a los pocos segundos.
-const QUEUE_RETRY_TIMEOUT_MS = 30_000;
+
+// La app vuelve a drenar la cola cuando regresa al frente: así un test no
+// espera el temporizador de reintento.
+async function returnToApp(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+}
 
 const order = {
   id: "o1",
@@ -284,14 +290,64 @@ for (const vp of viewports) {
         route.fulfill(fulfillJson({ message: "no" }, 409)),
       );
 
+      await returnToApp(page);
+
       await expect(
-        page.getByText("The photos or documents you added were not sent.", {
-          exact: false,
-        }),
-      ).toBeVisible({ timeout: QUEUE_RETRY_TIMEOUT_MS });
+        page
+          .getByTestId("active-order-scroll")
+          .getByText("The photos or documents you added were not sent.", {
+            exact: false,
+          }),
+      ).toBeVisible();
       await expectFullPageScreenshot(
         page,
         `evidence-lost-files-${vp.name}.png`,
+        { fullPage: false },
+      );
+      await expectScreenChecks(page);
+    });
+
+    test("a removed file that could not be deleted", async ({ page }) => {
+      await openPickup(page);
+      // El registro responde 500: el archivo queda pendiente, ya subido.
+      let isStored = false;
+      await page.route("**/orders/*/evidence", (route) => {
+        if (route.request().method() === "POST") {
+          return route.fulfill(fulfillJson({}, 500));
+        }
+        const row = {
+          ...evidenceRow("kept"),
+          fileKey: "order-evidence/o1/new",
+        };
+        return route.fulfill(fulfillJson(isStored ? [row] : []));
+      });
+      const registered = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/evidence") &&
+          response.request().method() === "POST",
+      );
+      await button(page, "Choose from gallery").click();
+      await registered;
+
+      // El back sí lo tenía y la orden ya salió: el borrado se rechaza.
+      isStored = true;
+      await page.route("**/orders/*/evidence/kept", (route) =>
+        route.fulfill(fulfillJson({}, 409)),
+      );
+      await page.route("**/orders/o1", (route) =>
+        route.fulfill(fulfillJson({ ...order, status: "IN_TRANSIT" })),
+      );
+      await button(page, "Remove photo 1").click();
+      await returnToApp(page);
+
+      await expect(
+        page
+          .getByTestId("active-order-scroll")
+          .getByText("could not be deleted", { exact: false }),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `evidence-not-deleted-${vp.name}.png`,
         { fullPage: false },
       );
       await expectScreenChecks(page);

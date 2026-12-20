@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { ApiFailure, failureFromThrown } from "@/api/api-failure";
+import { ApiFailure } from "@/api/api-failure";
 import { api } from "@/api/client";
 import { STAGE_STATUSES } from "@/evidence/constants";
 import { discardEvidenceFile } from "@/evidence/evidence-files";
@@ -21,13 +21,18 @@ import type { QueuedAction, SendResult, Sender } from "./types";
 
 type EvidenceAction = Extract<QueuedAction, { kind: "evidence" }>;
 type Rejection = { status: number; message: string | null };
+type RejectedFile = { message: string | null; isRemoval: boolean };
 
 const HTTP_CONFLICT = 409;
 const HTTP_NOT_FOUND = 404;
 
 // Lo que el back respondió y no se arregla reintentando.
 class Rejected extends Error {
-  constructor(readonly rejection: Rejection) {
+  constructor(
+    readonly rejection: Rejection,
+    // Lo que falló fue quitarlo: el archivo sigue en el back.
+    readonly isRemoval = false,
+  ) {
     super(`The evidence was rejected with ${rejection.status}`);
   }
 }
@@ -129,7 +134,10 @@ async function deleteRow(
     { params: { path: { id: action.orderId, evidenceId: row.id } } },
   );
   if (!response.ok && response.status !== HTTP_NOT_FOUND) {
-    throw failureOf(response.status, error);
+    const failure = failureOf(response.status, error);
+    throw failure instanceof Rejected
+      ? new Rejected(failure.rejection, true)
+      : failure;
   }
   discardEvidenceFile(action.file.uri);
   queryClient.setQueryData<Evidence[]>(evidenceKey(action.orderId), (rows) =>
@@ -182,12 +190,15 @@ async function finish(
   return { kind: "done" };
 }
 
-function textOf(action: EvidenceAction, reason: string | null): string {
-  if (isRemoved(action)) {
+function textOf(
+  action: EvidenceAction,
+  { message, isRemoval }: RejectedFile,
+): string {
+  if (isRemoval) {
     return "a photo or document you removed could not be deleted. It is still with the order.";
   }
   const stage = action.stage === "PICKUP" ? "pickup" : "delivery";
-  const detail = reason === null ? "" : ` ${reason}`;
+  const detail = message === null ? "" : ` ${message}`;
   return `a ${stage} photo or document was not accepted and was not sent.${detail}`;
 }
 
@@ -195,7 +206,7 @@ function reject(
   action: EvidenceAction,
   order: Order | null,
   orderNumber: string,
-  reason: string | null,
+  rejected: RejectedFile,
 ): SendResult {
   discardEvidenceFile(action.file.uri);
   return {
@@ -207,7 +218,7 @@ function reject(
       orderId: action.orderId,
       orderNumber,
       filesDriverId: action.driverId,
-      message: `Order ${orderNumber}: ${textOf(action, reason)}`,
+      message: `Order ${orderNumber}: ${textOf(action, rejected)}`,
     },
   };
 }
@@ -218,13 +229,15 @@ async function resolveRejection(
   action: EvidenceAction,
   queryClient: QueryClient,
   { status, message }: Rejection,
+  { isRemoval }: { isRemoval: boolean },
 ): Promise<SendResult> {
+  const rejected = { message, isRemoval };
   let order: Order;
   try {
     order = await fetchOrder(action.orderId);
   } catch (error) {
     if (error instanceof OrderUnavailableError) {
-      return reject(action, null, action.orderId, message);
+      return reject(action, null, action.orderId, rejected);
     }
     return { kind: "retry" };
   }
@@ -235,18 +248,25 @@ async function resolveRejection(
   ) {
     return { kind: "retry" };
   }
-  return reject(action, order, order.orderNumber, message);
+  return reject(action, order, order.orderNumber, rejected);
 }
 
-// Un fetch que lanza no llegó al servidor: se lee como falta de red (con
-// `failureFromThrown`, no con `instanceof TypeError`, que depende del entorno).
+function nameOf(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "name" in error
+    ? error.name
+    : null;
+}
+
+// Un fetch que lanza (TypeError) no llegó al servidor: se lee como falta de
+// red. Por nombre y no con `instanceof`, que depende del entorno. Lo que no
+// venga de la API queda además registrado.
 function retryFor(error: unknown): SendResult {
-  const kind = isUploadError(error)
-    ? error.kind
-    : failureFromThrown(error).kind;
-  return kind === "offline"
-    ? { kind: "retry", offline: true }
-    : { kind: "retry" };
+  const isFromApi = isUploadError(error) || error instanceof ApiFailure;
+  if (!isFromApi) console.error("The queued file could not be sent", error);
+  const isOffline = isFromApi
+    ? error.kind === "offline"
+    : nameOf(error) === "TypeError";
+  return isOffline ? { kind: "retry", offline: true } : { kind: "retry" };
 }
 
 async function isOnThisPhone(action: EvidenceAction): Promise<boolean> {
@@ -258,6 +278,34 @@ async function isOnThisPhone(action: EvidenceAction): Promise<boolean> {
     console.error(`The queued file ${action.id} is missing`, error);
     return false;
   }
+}
+
+async function resolveFailure(
+  action: EvidenceAction,
+  queryClient: QueryClient,
+  error: unknown,
+): Promise<SendResult> {
+  if (error instanceof Rejected) {
+    // Quitado y además rechazado al subirlo: el back nunca lo tuvo, no hay
+    // nada que contar.
+    if (!error.isRemoval && !action.isRemoved && isRemoved(action)) {
+      discardEvidenceFile(action.file.uri);
+      return { kind: "done" };
+    }
+    return resolveRejection(action, queryClient, error.rejection, {
+      isRemoval: error.isRemoval,
+    });
+  }
+  // La lista que ya no deja leerse (403, 404) no cambia reintentando.
+  if (error instanceof ApiFailure && !error.isRetryable) {
+    return resolveRejection(
+      action,
+      queryClient,
+      { status: error.status ?? 0, message: null },
+      { isRemoval: action.isRemoved === true },
+    );
+  }
+  return retryFor(error);
 }
 
 // Sender de `kind: "evidence"`. Un rechazo saca de la cola solo ese archivo:
@@ -273,10 +321,12 @@ export function createEvidenceSender(
     // Un archivo que no está en el teléfono no se arregla reintentando, y
     // dejarlo trabaría la salida de la orden.
     if (!stored.isRemoved && !(await isOnThisPhone(stored))) {
-      return resolveRejection(stored, queryClient, {
-        status: 0,
-        message: "The file is no longer on this phone.",
-      });
+      return resolveRejection(
+        stored,
+        queryClient,
+        { status: 0, message: "The file is no longer on this phone." },
+        { isRemoval: false },
+      );
     }
     try {
       if (stored.isRemoved) {
@@ -287,16 +337,7 @@ export function createEvidenceSender(
         ? { kind: "done" }
         : await finish(stored, queryClient, row);
     } catch (error) {
-      if (error instanceof Rejected) {
-        return resolveRejection(stored, queryClient, error.rejection);
-      }
-      // La lista que ya no deja leerse (403, 404) no cambia reintentando.
-      return error instanceof ApiFailure && !error.isRetryable
-        ? resolveRejection(stored, queryClient, {
-            status: error.status ?? 0,
-            message: null,
-          })
-        : retryFor(error);
+      return resolveFailure(stored, queryClient, error);
     }
   };
 }
