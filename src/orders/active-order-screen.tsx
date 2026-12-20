@@ -20,7 +20,7 @@ import { ActiveStopCard } from "./active-stop-card";
 import { CargoSummary } from "./cargo-summary";
 import { CargoCard } from "./order-detail-sections";
 import { useAdvanceOrder } from "./advance-order";
-import { tripStepOf, type TripStep } from "./lifecycle";
+import { isAtSite, tripStepOf, type TripStep } from "./lifecycle";
 import { NextStepButton } from "./next-step-button";
 import { OrderHeader } from "./order-header";
 import { PendingSyncBadge } from "@/ui/states/pending-sync-badge";
@@ -221,7 +221,13 @@ function TripScreen({
   pendingSteps: readonly PendingStep[];
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
-  const eta = useOrderEta(order.id, ETA_STATUSES.includes(order.status));
+  const isOnTheWay = ETA_STATUSES.includes(order.status);
+  // Con pasos sin enviar, el back calcularía el ETA de un tramo anterior.
+  const eta = useOrderEta(order.id, {
+    stop: step.stop,
+    enabled: isOnTheWay && pendingSteps.length === 0,
+  });
+  const isArrived = isAtSite(order.status);
   const advance = useAdvanceOrder(order);
   const isPod = step.nextAction.kind === "pod";
   const isTracking =
@@ -252,7 +258,10 @@ function TripScreen({
         <TripStatusCard
           statusLabel={step.label}
           destination={destinationOf(order, step)}
-          eta={eta.data ?? null}
+          siteStop={isArrived ? step.stop : null}
+          // Una consulta apagada conserva su último dato: fuera del camino no
+          // se pinta.
+          eta={isOnTheWay ? (eta.data ?? null) : null}
         />
         {pendingSteps.length > 0 && (
           <PendingSyncBadge count={pendingSteps.length} />
@@ -269,7 +278,12 @@ function TripScreen({
             isPod ? router.push(`/orders/${order.id}/pod`) : advance.advance()
           }
         />
-        <ActiveStopCard order={order} stop={step.stop} />
+        <ActiveStopCard
+          order={order}
+          stop={step.stop}
+          // Ya en el sitio no hay a dónde navegar.
+          hasNavigation={!isArrived}
+        />
         <CargoCard order={order} />
         <ReportIncidentButton orderId={order.id} />
         <TripProgress

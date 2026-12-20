@@ -380,13 +380,42 @@ for (const vp of viewports) {
       );
     });
 
+    for (const [status, slug] of [
+      ["AT_PICKUP", "at-pickup"],
+      ["LOADING", "loading"],
+    ] as const) {
+      test(`at the pickup site, ${slug}`, async ({ page }) => {
+        await serveOrder(page, activeOrder(status), true);
+        await openActive(page, "o1");
+
+        const card = page.getByTestId("trip-status-card");
+        await expect(card).toContainText("At the pickup site");
+        await expect(card).not.toContainText("km left");
+        await expect(
+          page.getByRole("button", { name: "Navigate to pickup" }),
+        ).toHaveCount(0);
+        await expectFullPageScreenshot(
+          page,
+          `active-order-${slug}-${vp.name}.png`,
+        );
+        await expectNoAxeViolations(page);
+        await expectTargetsAtLeast60(page);
+      });
+    }
+
     test("at delivery with Complete delivery", async ({ page }) => {
       await serveOrder(page, activeOrder("AT_DELIVERY"), false);
       await openActive(page, "o1");
 
+      await expect(page.getByTestId("trip-status-card")).toContainText(
+        "At the delivery site",
+      );
       await expect(
         page.getByRole("button", { name: "Complete delivery" }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Navigate to delivery" }),
+      ).toHaveCount(0);
       await expectFullPageScreenshot(
         page,
         `active-order-at-delivery-${vp.name}.png`,

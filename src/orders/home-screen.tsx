@@ -32,6 +32,7 @@ import { Skeleton } from "@/ui/states/skeleton";
 import { viewStateOf } from "@/ui/states/view-state";
 
 import { DayCard } from "./day-card";
+import { DayNotStartedNotice } from "./day-not-started-notice";
 import { OrderCard } from "./order-card";
 import { useInProgressOrders, useTodayOrders } from "./queries";
 import { buildTodayList, dayCardFor } from "./today";
@@ -139,6 +140,9 @@ export function HomeScreen(): React.JSX.Element {
             onOpenOrder={openOrder}
             onOpenActive={openActive}
           />
+        ) : null}
+        {dayCard?.kind === "in-progress" && !dayCard.isDayStarted ? (
+          <DayNotStartedNotice />
         ) : null}
         <Text accessibilityRole="header" style={styles.section}>
           {"Today's orders"}

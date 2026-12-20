@@ -300,8 +300,86 @@ describe("ActiveOrderScreen: the status card ETA", () => {
   });
 });
 
+describe("ActiveOrderScreen: the status card at the site", () => {
+  it.each([
+    [atPickupOrder, "At the pickup site", "12 Dohertys Rd"],
+    [loadingOrder, "At the pickup site", "12 Dohertys Rd"],
+    [atDeliveryOrder, "At the delivery site", "88 Swanston St"],
+  ])(
+    "says the driver is at the site, with no countdown, when %#",
+    async (order, message, address) => {
+      await renderActive(order, etaFixture);
+
+      const card = within(await screen.findByTestId("trip-status-card"));
+
+      expect(card.getByText(message)).toBeOnTheScreen();
+      expect(card.getByText(address)).toBeOnTheScreen();
+      expect(card.queryByText(/min$|km left|ETA/)).toBeNull();
+    },
+  );
+
+  it("drops the countdown to the pickup when the driver arrives", async () => {
+    await renderActive(enRoutePickupOrder, etaFixture);
+    await screen.findByText("18 min");
+
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+
+    expect(await screen.findByText("At the pickup site")).toBeOnTheScreen();
+    expect(screen.queryByText("18 min")).toBeNull();
+    expect(screen.queryByText(/km left/)).toBeNull();
+  });
+
+  it("does not reuse the pickup countdown for the delivery leg", async () => {
+    await renderActive(enRoutePickupOrder, etaFixture);
+    await screen.findByText("18 min");
+    onlineManager.setOnline(false);
+
+    await swipeNextStep(await nextButton(/Arrived at Pickup/));
+    await restButton();
+    await swipeNextStep(await nextButton("Start Loading"));
+    await restButton();
+    await swipeNextStep(await nextButton("Depart to Delivery"));
+
+    expect(await screen.findByText("to 88 Swanston St")).toBeOnTheScreen();
+    expect(screen.queryByText("18 min")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Navigate to delivery" }),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe("ActiveOrderScreen: the ETA with a step the back has not taken", () => {
+  it("does not ask for the delivery ETA until the departure is sent", async () => {
+    let asked = false;
+    let sends = 0;
+    server.use(
+      http.post(apiUrl("/orders/:id/status"), () => {
+        sends += 1;
+        return HttpResponse.json(
+          { statusCode: 500, message: "Boom", error: "Internal Server Error" },
+          { status: 500 },
+        );
+      }),
+    );
+    await renderActive(loadingOrder);
+    server.use(
+      http.get(apiUrl("/tracking/order/:id/eta"), () => {
+        asked = true;
+        return HttpResponse.json(etaFixture);
+      }),
+    );
+
+    await swipeNextStep(await nextButton("Depart to Delivery"));
+    await waitFor(() => expect(sends).toBeGreaterThan(0));
+
+    expect(screen.getByText("to 88 Swanston St")).toBeOnTheScreen();
+    expect(asked).toBe(false);
+    expect(screen.queryByText("18 min")).toBeNull();
+  });
+});
+
 describe("ActiveOrderScreen: the stop", () => {
-  it.each([[enRoutePickupOrder], [atPickupOrder], [loadingOrder]])(
+  it.each([[acceptedOrder], [enRoutePickupOrder]])(
     "shows the pickup with Navigate to pickup when %#",
     async (order) => {
       await renderActive(order);
@@ -314,18 +392,36 @@ describe("ActiveOrderScreen: the stop", () => {
     },
   );
 
-  it.each([[inTransitOrder], [atDeliveryOrder]])(
-    "shows the delivery with Navigate to delivery when %#",
+  it.each([[atPickupOrder], [loadingOrder]])(
+    "shows the pickup without Navigate to pickup once there, when %#",
     async (order) => {
       await renderActive(order);
 
-      expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
-      expect(screen.getByText("88 Swanston St")).toBeOnTheScreen();
+      expect(await screen.findByText("Pick up at")).toBeOnTheScreen();
       expect(
-        screen.getByRole("button", { name: "Navigate to delivery" }),
-      ).toBeOnTheScreen();
+        screen.queryByRole("button", { name: "Navigate to pickup" }),
+      ).toBeNull();
     },
   );
+
+  it("shows the delivery with Navigate to delivery when in transit", async () => {
+    await renderActive(inTransitOrder);
+
+    expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
+    expect(screen.getByText("88 Swanston St")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Navigate to delivery" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the delivery without Navigate to delivery once there", async () => {
+    await renderActive(atDeliveryOrder);
+
+    expect(await screen.findByText("Drop off at")).toBeOnTheScreen();
+    expect(
+      screen.queryByRole("button", { name: "Navigate to delivery" }),
+    ).toBeNull();
+  });
 
   it("opens the navigation to the stop coordinates", async () => {
     const open = jest.spyOn(links, "openNavigation").mockResolvedValue(true);

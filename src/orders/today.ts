@@ -26,7 +26,8 @@ export type DayCard =
       orderCount: number;
       firstPickup: { at: string; suburb: string } | null;
     }
-  | { kind: "in-progress"; order: Order } // abre la orden activa
+  // abre la orden activa; `isDayStarted` decide el aviso aparte
+  | { kind: "in-progress"; order: Order; isDayStarted: boolean }
   | { kind: "next"; order: Order } // abre el detalle
   | { kind: "done" }; // día empezado, nada pendiente
 
@@ -83,13 +84,17 @@ export function activeOrderOf(list: readonly TodayOrder[]): Order | null {
   return list.find((entry) => entry.badge === "in-progress")?.order ?? null;
 }
 
-// Lo que dice la tarjeta "Your day". Sin empezar el día siempre es `ready`,
-// también sin órdenes: el conductor puede empezar igual.
+// Lo que dice la tarjeta "Your day". Una orden en curso va primero, con el día
+// empezado o no. Sin ella y sin empezar el día es `ready`, también sin órdenes:
+// el conductor puede empezar igual.
 export function dayCardFor(
   state: FatigueState,
   list: readonly TodayOrder[],
 ): DayCard {
-  if (state === "off_duty") {
+  const isDayStarted = state !== "off_duty";
+  const active = activeOrderOf(list);
+  if (active) return { kind: "in-progress", order: active, isDayStarted };
+  if (!isDayStarted) {
     const first = list.find((entry) => !isFinished(entry.order))?.order;
     return {
       kind: "ready",
@@ -99,8 +104,6 @@ export function dayCardFor(
         : null,
     };
   }
-  const active = activeOrderOf(list);
-  if (active) return { kind: "in-progress", order: active };
   const next = list.find((entry) => entry.badge === "next-up")?.order;
   return next ? { kind: "next", order: next } : { kind: "done" };
 }

@@ -209,9 +209,43 @@ for (const vp of viewports) {
       await signInAsDriver(page);
 
       await expect(
-        page.getByRole("button", { name: "Open active order" }),
+        page.getByRole("button", { name: "Continue order" }),
       ).toBeVisible();
       await expectFullPageScreenshot(page, `home-in-progress-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("order in progress with the day not started", async ({ page }) => {
+      await serveDay(page, "off_duty");
+      await serveOrders(page, [
+        order("o1", 0, { status: "EN_ROUTE_PICKUP" }),
+        order("o2", 3),
+      ]);
+      await page.route("**/fatigue/start-day", noSignal);
+      await signInAsDriver(page);
+
+      const start = page.getByRole("button", { name: "Start Day" });
+      await expect(
+        page.getByRole("button", { name: "Continue order" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Your fatigue day has not started."),
+      ).toBeVisible();
+      await expect(page.getByText("Ready to start")).toHaveCount(0);
+      await expectFullPageScreenshot(
+        page,
+        `home-day-not-started-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
+
+      await start.click();
+      await expect(
+        page.getByText("Could not start your day. No connection."),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `home-day-not-started-error-${vp.name}.png`,
+      );
       await expectScreenChecks(page);
     });
 

@@ -13,6 +13,7 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
+import type { StopName } from "./lifecycle";
 import { callContact, openNavigation } from "./open-links";
 import { stopOf } from "./stop-details";
 import type { Order } from "./types";
@@ -23,16 +24,16 @@ const NOTE_ICON =
 const NOTE_ICON_SIZE = 20;
 const TAIL_LIFT_TEXT = "Tail-lift required";
 
-type StopName = "pickup" | "delivery";
-
 // La parada que toca en la orden activa, como el mockup 03: navegar, la
 // dirección, contacto y ventana en dos columnas, la nota y llamar al contacto.
 export function ActiveStopCard({
   order,
   stop,
+  hasNavigation,
 }: {
   order: Order;
   stop: StopName;
+  hasNavigation: boolean;
 }): React.JSX.Element {
   const details = stopOf(order, stop);
   const target =
@@ -43,12 +44,14 @@ export function ActiveStopCard({
   const phone = details.contactPhone;
   return (
     <>
-      <ActionButton
-        label={
-          stop === "pickup" ? "Navigate to pickup" : "Navigate to delivery"
-        }
-        onPress={() => void openNavigation(target)}
-      />
+      {hasNavigation && (
+        <ActionButton
+          label={
+            stop === "pickup" ? "Navigate to pickup" : "Navigate to delivery"
+          }
+          onPress={() => void openNavigation(target)}
+        />
+      )}
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.kicker}>
           {stop === "pickup" ? "Pick up at" : "Drop off at"}
