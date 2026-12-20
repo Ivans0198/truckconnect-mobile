@@ -5,10 +5,12 @@ import { AppState } from "react-native";
 import { useCurrentAccount } from "@/auth/use-current-account";
 import { ORDERS_KEY } from "@/orders/queries";
 import type { Order } from "@/orders/types";
+import { discardEvidenceFile } from "@/evidence/evidence-files";
 import { restoreRejectedIncident } from "@/incidents/draft-store";
 import { restoreRejectedPod } from "@/pod/draft-store";
 
 import { cancelDrain, drainQueue } from "./drain";
+import { createEvidenceSender } from "./evidence-sender";
 import { createIncidentSender } from "./incident-sender";
 import { createOrderStatusSender } from "./order-status-sender";
 import { createPodSender } from "./pod-sender";
@@ -32,6 +34,7 @@ export function useQueueDrain(): void {
         "order-status": createOrderStatusSender(queryClient),
         pod: createPodSender(queryClient),
         incident: createIncidentSender(queryClient),
+        evidence: createEvidenceSender(queryClient),
       },
       isOnline: () => onlineManager.isOnline(),
       onSettled: () =>
@@ -44,6 +47,7 @@ export function useQueueDrain(): void {
         message?: string,
       ) => {
         for (const action of actions) {
+          if (action.kind === "evidence") discardEvidenceFile(action.file.uri);
           if (action.kind === "pod") restoreRejectedPod(action, order);
           if (action.kind === "incident") {
             restoreRejectedIncident(action, message ?? REJECTED_FALLBACK);

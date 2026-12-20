@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import type { EvidencePayload } from "@/evidence/types";
 import type { PodPayload } from "@/pod/types";
 
 import { createFileStorage } from "./file-storage";
@@ -24,11 +25,12 @@ type QueueState = {
 type QueueMutations = {
   add: (action: QueuedAction) => void;
   remove: (ids: readonly string[]) => void;
-  // Cambia un elemento sin mutarlo (las claves de subida de un POD o de un
-  // incidente).
+  // Cambia un elemento sin mutarlo (las claves de subida de un POD, de un
+  // incidente o de una evidencia).
   patch: (
     id: string,
-    changes: Partial<PodPayload> | Partial<IncidentPayload>,
+    changes:
+      Partial<PodPayload> | Partial<IncidentPayload> | Partial<EvidencePayload>,
   ) => void;
   recordAttempt: (
     ids: readonly string[],

@@ -1,3 +1,4 @@
+import type { EvidencePayload } from "@/evidence/types";
 import type { IncidentBody, EvidenceMimeType } from "@/incidents/types";
 import type { TripStatus } from "@/orders/lifecycle";
 import type { Order } from "@/orders/types";
@@ -35,6 +36,7 @@ export type QueuedPayload =
       location?: LocationPayload;
     }
   | PodPayload
+  | EvidencePayload
   | IncidentPayload;
 
 export type QueuedAction = {
@@ -70,6 +72,8 @@ export type SendResult =
       notice: QueueNotice;
       order: Order | null;
       message?: string;
+      // Solo sale de la cola este cambio, no lo que va detrás en su carril.
+      onlyThis?: true;
     };
 
 export type Sender<K extends QueuedPayload["kind"]> = (

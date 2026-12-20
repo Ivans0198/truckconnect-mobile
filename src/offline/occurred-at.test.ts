@@ -15,7 +15,9 @@ function seed(...actions: QueuedAction[]): void {
 
 function timeOf(id: string): string | undefined {
   const action = useQueueStore.getState().actions.find((a) => a.id === id);
-  return action?.kind === "incident" ? undefined : action?.occurredAt;
+  return action?.kind === "incident" || action?.kind === "evidence"
+    ? undefined
+    : action?.occurredAt;
 }
 
 const fail = (action: QueuedAction, offline: boolean) =>

@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
 import type { components } from "@/api/schema";
+import { EVIDENCE_REQUIRED_MESSAGE } from "@/evidence/constants";
 import { formatDistance } from "@/orders/arrival";
 import {
   isAtOrAfter,
@@ -70,6 +71,14 @@ function arrivalNoticeFor(
     order,
     action.status === "AT_PICKUP" ? "pickup" : "delivery",
   );
+  if (rejection.code === "PICKUP_EVIDENCE_REQUIRED") {
+    return {
+      subject: "order",
+      orderId: action.orderId,
+      orderNumber: order.orderNumber,
+      message: `Order ${order.orderNumber} was not updated. ${EVIDENCE_REQUIRED_MESSAGE}`,
+    };
+  }
   const reason =
     rejection.code === "LOCATION_REQUIRED"
       ? "Your location is required to confirm the arrival. Turn on location and try again."
@@ -89,7 +98,9 @@ function arrivalRejectionOf(error: unknown): ArrivalRejection | null {
     return null;
   }
   const { code } = error;
-  return code === "LOCATION_REQUIRED" || code === "TOO_FAR_FROM_SITE"
+  return code === "LOCATION_REQUIRED" ||
+    code === "TOO_FAR_FROM_SITE" ||
+    code === "PICKUP_EVIDENCE_REQUIRED"
     ? (error as ArrivalRejection)
     : null;
 }

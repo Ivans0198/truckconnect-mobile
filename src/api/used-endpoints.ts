@@ -1,6 +1,6 @@
 import type { paths } from "./schema";
 
-type Method = "get" | "post" | "patch";
+type Method = "get" | "post" | "patch" | "delete";
 
 export type UsedEndpoint = {
   [P in keyof paths]: {
@@ -9,7 +9,7 @@ export type UsedEndpoint = {
 }[keyof paths];
 
 // Cada endpoint del contrato que la app llama con el cliente generado (un
-// `api.GET`, `api.POST` o `api.PATCH`). Una fila por endpoint en
+// `api.GET`, `api.POST`, `api.PATCH` o `api.DELETE`). Una fila por endpoint en
 // docs/api-audit.md. Si se agrega o quita una llamada, se cambia aquí y allá.
 export const USED_ENDPOINTS: readonly UsedEndpoint[] = [
   { method: "post", path: "/auth/login" },
@@ -23,6 +23,10 @@ export const USED_ENDPOINTS: readonly UsedEndpoint[] = [
   { method: "post", path: "/orders/{id}/status" },
   { method: "post", path: "/orders/{id}/pod/upload-url" },
   { method: "post", path: "/orders/{id}/pod" },
+  { method: "get", path: "/orders/{id}/evidence" },
+  { method: "post", path: "/orders/{id}/evidence/upload-url" },
+  { method: "post", path: "/orders/{id}/evidence" },
+  { method: "delete", path: "/orders/{id}/evidence/{evidenceId}" },
   { method: "get", path: "/tracking/order/{id}/eta" },
   { method: "post", path: "/tracking/location" },
   { method: "get", path: "/fatigue/status" },

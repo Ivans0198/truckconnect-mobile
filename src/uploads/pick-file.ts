@@ -25,16 +25,7 @@ function sizeOf(reported: number | undefined, uri: string): number {
   return reported ?? new File(uri).size;
 }
 
-// Pide el permiso de cámara y abre la cámara del sistema. Quien la llama ya
-// explicó por qué (CameraRationale): este es el único lugar que lo pide.
-export async function takePhoto(): Promise<PickResult> {
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) return { kind: "permission-denied" };
-
-  const result = await ImagePicker.launchCameraAsync({
-    mediaTypes: ["images"],
-    quality: PHOTO_QUALITY,
-  });
+function pickedImage(result: ImagePicker.ImagePickerResult): PickResult {
   const asset = result.assets?.[0];
   if (result.canceled || !asset) return { kind: "cancelled" };
   return {
@@ -46,6 +37,34 @@ export async function takePhoto(): Promise<PickResult> {
       sizeBytes: sizeOf(asset.fileSize, asset.uri),
     },
   };
+}
+
+// Pide el permiso de cámara y abre la cámara del sistema. Quien la llama ya
+// explicó por qué (CameraRationale): este es el único lugar que lo pide.
+export async function takePhoto(): Promise<PickResult> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) return { kind: "permission-denied" };
+
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ["images"],
+    quality: PHOTO_QUALITY,
+  });
+  return pickedImage(result);
+}
+
+// La galería del sistema. `Compatible` hace que iOS entregue JPEG y no HEIC,
+// que el admin no puede mostrar.
+export async function pickFromGallery(): Promise<PickResult> {
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) return { kind: "permission-denied" };
+
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    quality: PHOTO_QUALITY,
+    preferredAssetRepresentationMode:
+      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+  });
+  return pickedImage(result);
 }
 
 export async function chooseFile(

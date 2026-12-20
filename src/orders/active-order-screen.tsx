@@ -6,6 +6,12 @@ import { Text } from "@/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCurrentAccount } from "@/auth/use-current-account";
+import { addEvidence } from "@/evidence/add-evidence";
+import { EVIDENCE_REQUIRED_MESSAGE } from "@/evidence/constants";
+import { EvidenceCard } from "@/evidence/evidence-card";
+import { EvidenceList } from "@/evidence/evidence-list";
+import { EvidencePicker } from "@/evidence/evidence-picker";
+import { useEvidence } from "@/evidence/use-evidence";
 import { ReportIncidentButton } from "@/incidents/report-incident-button";
 import { applyPendingChanges, type PendingStep } from "@/offline/pending";
 import { usePendingActions, useQueueNotices } from "@/offline/queue-store";
@@ -135,7 +141,8 @@ function ActiveOrderBody({
 }: {
   order: Order;
 }): React.JSX.Element {
-  const pending = usePendingActions(useCurrentAccount().data?.id);
+  const driverId = useCurrentAccount().data?.id;
+  const pending = usePendingActions(driverId);
   // El estado local: el último paso que el conductor dio, lo haya recibido el
   // back o no.
   const view = applyPendingChanges(serverOrder, pending);
@@ -151,6 +158,7 @@ function ActiveOrderBody({
     <>
       {step !== null ? (
         <TripScreen
+          driverId={driverId}
           order={order}
           step={step}
           pendingSteps={hasPendingSync ? pendingSteps : []}
@@ -220,10 +228,12 @@ function cancelledMessageOf(order: Order): string {
 }
 
 function TripScreen({
+  driverId,
   order,
   step,
   pendingSteps,
 }: {
+  driverId: string | undefined;
   order: Order;
   step: TripStep;
   pendingSteps: readonly PendingStep[];
@@ -247,6 +257,19 @@ function TripScreen({
   const permission = useBackgroundPermission();
   const isLocationOff =
     permission === "denied" || permission === "undetermined";
+  // La foto o el documento de la carga: en la recogida, obligatorio para
+  // salir hacia la entrega.
+  const isAtPickup = step.stop === "pickup" && isArrived;
+  const evidence = useEvidence({
+    driverId,
+    orderId: order.id,
+    stage: "PICKUP",
+    enabled: isAtPickup,
+  });
+  const needsEvidence =
+    order.status === "LOADING" && evidence.items.length === 0;
+  const evidenceReason =
+    needsEvidence && !evidence.isLoading ? EVIDENCE_REQUIRED_MESSAGE : null;
   const { notices } = useQueueNotices();
   const rejection = notices.find(
     (candidate) =>
@@ -290,14 +313,29 @@ function TripScreen({
         <NextStepButton
           key={rejection === undefined ? "idle" : noticeIdOf(rejection)}
           label={isPod ? COMPLETE_DELIVERY_LABEL : step.nextAction.label}
-          isDisabled={gate.isBlocked}
-          disabledReason={gate.reason}
+          isDisabled={gate.isBlocked || needsEvidence}
+          disabledReason={gate.reason ?? evidenceReason}
           onPress={() =>
             isPod
               ? router.push(`/orders/${order.id}/pod`)
               : advance.advance(gate.position)
           }
         />
+        {isAtPickup && driverId !== undefined && (
+          <EvidenceCard title="Pickup evidence">
+            <EvidenceList evidence={evidence} />
+            <EvidencePicker
+              onPick={(file) =>
+                addEvidence({
+                  driverId,
+                  orderId: order.id,
+                  stage: "PICKUP",
+                  file,
+                })
+              }
+            />
+          </EvidenceCard>
+        )}
         <ActiveStopCard
           order={order}
           stop={step.stop}

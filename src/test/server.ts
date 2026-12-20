@@ -12,6 +12,7 @@ import {
 } from "./fatigue-fixtures";
 import { atDeliveryOrder, ordersPage } from "./order-fixtures";
 import { emptyNotificationsPage } from "./notification-fixtures";
+import { evidence } from "./evidence-fixtures";
 import { driverStatsFixture, vehiclesFixture } from "./profile-fixtures";
 
 export const apiUrl = (path: string): string => `${TEST_API_URL}${path}`;
@@ -126,6 +127,38 @@ export const podHandlers = [
   }),
 ];
 
+export const EVIDENCE_UPLOAD_URL = "https://r2.test/evidence-upload";
+
+// Respuestas felices de la evidencia: la orden ya tiene una foto de recogida
+// (así "Depart to Delivery" queda libre); cada test las pisa con server.use().
+export const evidenceHandlers = [
+  http.get(apiUrl("/orders/:id/evidence"), ({ params }) =>
+    HttpResponse.json([evidence({ orderId: String(params.id) })]),
+  ),
+  http.post(apiUrl("/orders/:id/evidence/upload-url"), () =>
+    HttpResponse.json(
+      {
+        uploadUrl: EVIDENCE_UPLOAD_URL,
+        fileKey: "order-evidence/uploaded-key",
+        expiresInSeconds: 900,
+      },
+      { status: 201 },
+    ),
+  ),
+  http.put(EVIDENCE_UPLOAD_URL, () => new HttpResponse(null, { status: 200 })),
+  http.post(apiUrl("/orders/:id/evidence"), async ({ request, params }) => {
+    const body = (await request.json()) as { fileKey: string };
+    return HttpResponse.json(
+      evidence({ id: "ev-new", orderId: String(params.id), ...body }),
+      { status: 201 },
+    );
+  }),
+  http.delete(
+    apiUrl("/orders/:id/evidence/:evidenceId"),
+    () => new HttpResponse(null, { status: 204 }),
+  ),
+];
+
 export const INCIDENT_UPLOAD_URL = "https://r2.test/incident-upload";
 
 // Respuestas felices de incidentes: lista vacía, un detalle, la URL prefirmada,
@@ -165,5 +198,6 @@ export const server = setupServer(
   ...complianceHandlers,
   ...orderHandlers,
   ...podHandlers,
+  ...evidenceHandlers,
   ...incidentHandlers,
 );

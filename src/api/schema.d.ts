@@ -350,6 +350,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tracking/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a GPS fix; broadcast live (driver) */
+        post: operations["TrackingController_recordLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracking/order/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Full location history for an order */
+        get: operations["TrackingController_getHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracking/order/{id}/eta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live ETA + remaining distance (null if untrackable) */
+        get: operations["TrackingController_getEta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fatigue/start-day": {
         parameters: {
             query?: never;
@@ -503,6 +554,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/drivers/{id}/fatigue/end-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin closes a fatigue day the driver left open, at endedAt */
+        post: operations["DriverFatigueController_endDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drivers/{id}/stats": {
         parameters: {
             query?: never;
@@ -624,6 +692,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/dispute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an order as disputed with a reason (admin) */
+        post: operations["OrdersController_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{id}/tracking-token": {
         parameters: {
             query?: never;
@@ -727,7 +812,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/tracking/location": {
+    "/orders/{id}/evidence/upload-url": {
         parameters: {
             query?: never;
             header?: never;
@@ -736,83 +821,33 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a GPS fix; broadcast live (driver) */
-        post: operations["TrackingController_recordLocation"];
+        /** Presigned R2 PUT URL for order evidence (driver) */
+        post: operations["OrderEvidenceController_requestUploadUrl"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/tracking/order/{id}": {
+    "/orders/{id}/evidence": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Full location history for an order */
-        get: operations["TrackingController_getHistory"];
+        /** Order evidence with presigned URLs (admin, assigned driver) */
+        get: operations["OrderEvidenceController_list"];
         put?: never;
-        post?: never;
+        /** Register an uploaded pickup or delivery file (driver) */
+        post: operations["OrderEvidenceController_add"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/tracking/order/{id}/eta": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Live ETA + remaining distance (null if untrackable) */
-        get: operations["TrackingController_getEta"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/tracking/{token}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Public order tracking by share token (no auth, safe fields only) */
-        get: operations["PublicTrackingController_getByToken"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List my in-app notifications (paginated) */
-        get: operations["NotificationsController_findAll"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/read-all": {
+    "/orders/{id}/evidence/{evidenceId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -822,28 +857,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete own evidence while still at that site (driver) */
+        delete: operations["OrderEvidenceController_remove"];
         options?: never;
         head?: never;
-        /** Mark all my in-app notifications read */
-        patch: operations["NotificationsController_markAllRead"];
-        trace?: never;
-    };
-    "/notifications/{id}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mark one of my in-app notifications read */
-        patch: operations["NotificationsController_markRead"];
+        patch?: never;
         trace?: never;
     };
     "/invoices/generate": {
@@ -946,6 +964,74 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/public/tracking/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public order tracking by share token (no auth, safe fields only) */
+        get: operations["PublicTrackingController_getByToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my in-app notifications (paginated) */
+        get: operations["NotificationsController_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark all my in-app notifications read */
+        patch: operations["NotificationsController_markAllRead"];
+        trace?: never;
+    };
+    "/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark one of my in-app notifications read */
+        patch: operations["NotificationsController_markRead"];
         trace?: never;
     };
     "/payouts": {
@@ -1584,6 +1670,39 @@ export interface components {
         RejectComplianceDocumentDto: {
             reason: string;
         };
+        CreateLocationDto: {
+            lat: number;
+            lng: number;
+            accuracy?: number;
+            speed?: number;
+            heading?: number;
+            batteryLevel?: number;
+        };
+        LocationResponseDto: {
+            id: string;
+            driverId: string;
+            orderId: string | null;
+            latitude: number;
+            longitude: number;
+            accuracy: number | null;
+            speed: number | null;
+            heading: number | null;
+            batteryLevel: number | null;
+            /** Format: date-time */
+            timestamp: string;
+        };
+        /** @enum {string} */
+        RouteSource: "directions" | "haversine";
+        EtaResponseDto: {
+            source: components["schemas"]["RouteSource"];
+            etaMinutes: number;
+            /** Format: date-time */
+            etaAt: string;
+            distanceRemainingKm: number;
+            currentSpeed: number | null;
+            /** Format: date-time */
+            lastUpdateAt: string;
+        };
         /** @enum {string} */
         FatigueState: "working" | "on_break" | "off_duty";
         FatigueStatusResponseDto: {
@@ -1617,6 +1736,13 @@ export interface components {
             /** Format: date-time */
             timestamp: string;
         };
+        AdminEndDayDto: {
+            /**
+             * @description When the driver really stopped working, ISO 8601 with Z or an offset
+             * @example 2026-07-06T18:30:00+10:00
+             */
+            endedAt: string;
+        };
         DriverStatsResponseDto: {
             /** @enum {string} */
             period: "current_week" | "last_week" | "month";
@@ -1630,6 +1756,14 @@ export interface components {
             source?: "MANUAL" | "API_INTEGRATION" | "SELF_SERVICE";
             /** @enum {string} */
             orderType?: "SCHEDULED" | "EXPRESS";
+            /** Format: date-time */
+            pickupWindowStart: string;
+            /** Format: date-time */
+            pickupWindowEnd: string;
+            /** Format: date-time */
+            deliveryWindowStart?: string;
+            /** Format: date-time */
+            deliveryWindowEnd?: string;
             /** @enum {string} */
             truckTypeRequired: "RIGID" | "SEMI_TRAILER";
             clientId: string;
@@ -1650,10 +1784,6 @@ export interface components {
             deliveryContactName?: string;
             deliveryContactPhone?: string;
             deliveryInstructions?: string;
-            pickupWindowStart: string;
-            pickupWindowEnd: string;
-            deliveryWindowStart?: string;
-            deliveryWindowEnd?: string;
             totalPallets: number;
             totalSpaces: number;
             maxHeightM: number;
@@ -1783,41 +1913,45 @@ export interface components {
             estimatedDurationMinutes: number;
         };
         UpdateOrderDto: {
-            /** @enum {string} */
-            orderType?: "SCHEDULED" | "EXPRESS";
+            /** Format: date-time */
+            pickupWindowStart?: string;
+            /** Format: date-time */
+            pickupWindowEnd?: string;
             /** @enum {string} */
             truckTypeRequired?: "RIGID" | "SEMI_TRAILER";
-            externalReference?: string;
+            /** Format: date-time */
+            deliveryWindowStart?: string;
+            /** Format: date-time */
+            deliveryWindowEnd?: string;
+            /** @enum {string} */
+            orderType?: "SCHEDULED" | "EXPRESS";
+            requiresTailLift?: boolean;
             pickupAddress?: string;
             pickupSuburb?: string;
             pickupPostcode?: string;
             pickupLat?: number;
             pickupLng?: number;
-            pickupContactName?: string;
-            pickupContactPhone?: string;
-            pickupInstructions?: string;
             deliveryAddress?: string;
             deliverySuburb?: string;
             deliveryPostcode?: string;
             deliveryLat?: number;
             deliveryLng?: number;
-            deliveryContactName?: string;
-            deliveryContactPhone?: string;
-            deliveryInstructions?: string;
-            pickupWindowStart?: string;
-            pickupWindowEnd?: string;
-            deliveryWindowStart?: string;
-            deliveryWindowEnd?: string;
             totalPallets?: number;
             totalSpaces?: number;
             maxHeightM?: number;
             totalWeightKg?: number;
             description?: string;
-            specialInstructions?: string;
-            requiresTailLift?: boolean;
             priceTotalCents?: number;
-            pricePerSpaceCents?: number;
             driverPayoutCents?: number;
+            externalReference?: string;
+            pickupContactName?: string;
+            pickupContactPhone?: string;
+            pickupInstructions?: string;
+            deliveryContactName?: string;
+            deliveryContactPhone?: string;
+            deliveryInstructions?: string;
+            specialInstructions?: string;
+            pricePerSpaceCents?: number;
             estimatedDistanceKm?: number;
         };
         AssignOrderDto: {
@@ -1830,6 +1964,9 @@ export interface components {
         OrderCancellationCause: "CLIENT_REQUEST" | "GOODS_NOT_READY" | "ACCESS_DENIED" | "NO_DRIVER_AVAILABLE" | "VEHICLE_BREAKDOWN" | "WEATHER_OR_ROAD" | "DUPLICATE_OR_ERROR" | "OTHER";
         CancelOrderDto: {
             cause: components["schemas"]["OrderCancellationCause"];
+            reason: string;
+        };
+        DisputeOrderDto: {
             reason: string;
         };
         TrackingTokenResponseDto: {
@@ -1857,6 +1994,21 @@ export interface components {
             occurredAt?: string;
             location?: components["schemas"]["LocationDto"];
         };
+        ArrivalErrorDto: {
+            /** @example 422 */
+            statusCode: number;
+            /** @example A location is required to move the order to AT_PICKUP */
+            message: string | string[];
+            /** @example Unprocessable Entity */
+            error?: string;
+            /** @enum {string} */
+            code: "LOCATION_REQUIRED" | "TOO_FAR_FROM_SITE" | "PICKUP_EVIDENCE_REQUIRED";
+            /**
+             * @description Straight-line metres from the fix to the site. Sent with TOO_FAR_FROM_SITE.
+             * @example 12500
+             */
+            distanceMeters?: number;
+        };
         RequestPodUploadUrlDto: {
             /** @enum {string} */
             asset: "photo" | "signature";
@@ -1882,78 +2034,40 @@ export interface components {
             notes?: string;
             location?: components["schemas"]["LocationDto"];
         };
-        CreateLocationDto: {
-            lat: number;
-            lng: number;
-            accuracy?: number;
-            speed?: number;
-            heading?: number;
-            batteryLevel?: number;
+        /** @enum {string} */
+        OrderEvidenceStage: "PICKUP" | "DELIVERY";
+        RequestOrderEvidenceUploadUrlDto: {
+            stage: components["schemas"]["OrderEvidenceStage"];
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | "image/heic";
+            fileSizeBytes: number;
         };
-        LocationResponseDto: {
+        AddOrderEvidenceDto: {
+            stage: components["schemas"]["OrderEvidenceStage"];
+            location?: components["schemas"]["LocationDto"];
+            fileKey: string;
+            /** @enum {string} */
+            fileMimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | "image/heic";
+            fileSizeBytes: number;
+        };
+        OrderEvidenceResponseDto: {
+            stage: components["schemas"]["OrderEvidenceStage"];
             id: string;
+            orderId: string;
             driverId: string;
-            orderId: string | null;
-            latitude: number;
-            longitude: number;
-            accuracy: number | null;
-            speed: number | null;
-            heading: number | null;
-            batteryLevel: number | null;
-            /** Format: date-time */
-            timestamp: string;
-        };
-        /** @enum {string} */
-        RouteSource: "directions" | "haversine";
-        EtaResponseDto: {
-            source: components["schemas"]["RouteSource"];
-            etaMinutes: number;
-            /** Format: date-time */
-            etaAt: string;
-            distanceRemainingKm: number;
-            currentSpeed: number | null;
-            /** Format: date-time */
-            lastUpdateAt: string;
-        };
-        PublicLocation: {
-            lat: number;
-            lng: number;
-            speed: number | null;
-            heading: number | null;
-            /** Format: date-time */
-            timestamp: string;
-        };
-        PublicTrackingResponseDto: {
-            status: components["schemas"]["OrderStatus"];
-            currentLocation: components["schemas"]["PublicLocation"] | null;
-            orderNumber: string;
-            pickupSuburb: string;
-            deliverySuburb: string;
-            driverInitials: string | null;
-            eta: components["schemas"]["EtaResponseDto"] | null;
-            estimatedDistanceKm: number | null;
-        };
-        /** @enum {string} */
-        NotificationChannel: "EMAIL" | "SMS" | "PUSH" | "IN_APP";
-        NotificationResponseDto: {
-            channel: components["schemas"]["NotificationChannel"];
-            metadata: {
-                [key: string]: unknown;
-            } | null;
-            id: string;
-            type: string;
-            title: string;
-            body: string;
-            read: boolean;
-            /** Format: date-time */
-            sentAt: string | null;
+            fileKey: string;
+            fileMimeType: string;
+            fileSizeBytes: number;
+            latitude: number | null;
+            longitude: number | null;
+            downloadUrl: string;
             /** Format: date-time */
             createdAt: string;
         };
         GenerateInvoiceDto: {
-            clientId: string;
             periodStart: string;
             periodEnd: string;
+            clientId: string;
         };
         /** @enum {string} */
         InvoiceStatus: "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED";
@@ -1994,6 +2108,41 @@ export interface components {
             url: string;
             expiresInSeconds: number;
         };
+        PublicLocation: {
+            lat: number;
+            lng: number;
+            speed: number | null;
+            heading: number | null;
+            /** Format: date-time */
+            timestamp: string;
+        };
+        PublicTrackingResponseDto: {
+            status: components["schemas"]["OrderStatus"];
+            currentLocation: components["schemas"]["PublicLocation"] | null;
+            orderNumber: string;
+            pickupSuburb: string;
+            deliverySuburb: string;
+            driverInitials: string | null;
+            eta: components["schemas"]["EtaResponseDto"] | null;
+            estimatedDistanceKm: number | null;
+        };
+        /** @enum {string} */
+        NotificationChannel: "EMAIL" | "SMS" | "PUSH" | "IN_APP";
+        NotificationResponseDto: {
+            channel: components["schemas"]["NotificationChannel"];
+            metadata: {
+                [key: string]: unknown;
+            } | null;
+            id: string;
+            type: string;
+            title: string;
+            body: string;
+            read: boolean;
+            /** Format: date-time */
+            sentAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
         /** @enum {string} */
         PayoutStatus: "PENDING" | "RECONCILED" | "PAID" | "ON_HOLD";
         PayoutItemResponseDto: {
@@ -2027,9 +2176,9 @@ export interface components {
             items?: components["schemas"]["PayoutItemResponseDto"][];
         };
         ReconcilePayoutsDto: {
-            driverId: string;
             periodStart: string;
             periodEnd: string;
+            driverId: string;
         };
         PayPayoutDto: {
             paymentReference: string;
@@ -2240,7 +2389,7 @@ export interface components {
             avgHoursPerDriver: number;
         };
         /** @enum {string} */
-        DashboardAlertType: "compliance_expiring" | "reconciliation_pending" | "invoice_draft_ready" | "payout_on_hold";
+        DashboardAlertType: "compliance_expiring" | "reconciliation_pending" | "invoice_draft_ready" | "payout_on_hold" | "fatigue_day_open";
         /** @enum {string} */
         DashboardAlertEntityType: "driver" | "payout" | "invoice";
         DashboardAlertRelatedEntityDto: {
@@ -2285,21 +2434,6 @@ export interface components {
             client: components["schemas"]["RecentOrderClientDto"];
             /** Format: date-time */
             updatedAt: string;
-        };
-        ArrivalErrorDto: {
-            /** @example 422 */
-            statusCode: number;
-            /** @example A location is required to move the order to AT_PICKUP */
-            message: string | string[];
-            /** @example Unprocessable Entity */
-            error?: string;
-            /** @enum {string} */
-            code: "LOCATION_REQUIRED" | "TOO_FAR_FROM_SITE";
-            /**
-             * @description Straight-line metres from the fix to the site. Sent with TOO_FAR_FROM_SITE.
-             * @example 12500
-             */
-            distanceMeters?: number;
         };
     };
     responses: never;
@@ -4173,6 +4307,206 @@ export interface operations {
             };
         };
     };
+    TrackingController_recordLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLocationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrackingController_getHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationResponseDto"][];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TrackingController_getEta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EtaResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     FatigueController_startDay: {
         parameters: {
             query?: never;
@@ -4696,6 +5030,76 @@ export interface operations {
             };
         };
     };
+    DriverFatigueController_endDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminEndDayDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FatigueStatusResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     DriverFatigueController_stats: {
         parameters: {
             query: {
@@ -4769,14 +5173,14 @@ export interface operations {
             query: {
                 /** @description Accepts a single OrderStatus (e.g. 'CREATED'), one of the UI-tab aliases 'created' | 'assigned' | 'in_progress' | 'delivered' | 'cancelled' | 'disputed', or a CSV mixing both (e.g. 'CREATED,assigned'). The 'in_progress' alias expands to ACCEPTED, EN_ROUTE_PICKUP, AT_PICKUP, LOADING, IN_TRANSIT and AT_DELIVERY. Matching is case-insensitive; an unrecognised token is rejected with 400. */
                 status?: string;
+                from?: string;
+                to?: string;
                 /** @description Filter by deliveredAt >= this instant. Independent of `from`/`to`, which window `pickupWindowStart`; both may be sent together. Selects orders that have arrived — DELIVERED, and anything DISPUTED after it was delivered — and excludes everything still in flight or cancelled. */
                 deliveredFrom?: string;
                 /** @description Filter by deliveredAt <= this instant. See `deliveredFrom` for how it relates to `from`/`to`. */
                 deliveredTo?: string;
                 clientId?: string;
                 driverId?: string;
-                from?: string;
-                to?: string;
                 search?: string;
                 sort?: "-createdAt" | "createdAt" | "-pickupWindowStart" | "pickupWindowStart" | "-deliveredAt" | "deliveredAt";
                 page: number;
@@ -5327,6 +5731,76 @@ export interface operations {
             };
         };
     };
+    OrdersController_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     OrdersController_generateTrackingToken: {
         parameters: {
             query?: never;
@@ -5652,7 +6126,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description AT_PICKUP and AT_DELIVERY only: LOCATION_REQUIRED without a location, TOO_FAR_FROM_SITE when its distance to the site minus its accuracy (at most 100 m) exceeds the arrival radius */
+            /** @description AT_PICKUP and AT_DELIVERY: LOCATION_REQUIRED without a location, TOO_FAR_FROM_SITE when its distance to the site minus its accuracy (at most 100 m) exceeds the arrival radius. IN_TRANSIT: PICKUP_EVIDENCE_REQUIRED without any PICKUP evidence */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5812,16 +6286,18 @@ export interface operations {
             };
         };
     };
-    TrackingController_recordLocation: {
+    OrderEvidenceController_requestUploadUrl: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateLocationDto"];
+                "application/json": components["schemas"]["RequestOrderEvidenceUploadUrlDto"];
             };
         };
         responses: {
@@ -5830,7 +6306,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LocationResponseDto"];
+                    "application/json": components["schemas"]["UploadUrlResponseDto"];
                 };
             };
             /** @description Malformed payload or query — one message per invalid field */
@@ -5880,7 +6356,7 @@ export interface operations {
             };
         };
     };
-    TrackingController_getHistory: {
+    OrderEvidenceController_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -5896,7 +6372,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LocationResponseDto"][];
+                    "application/json": components["schemas"]["OrderEvidenceResponseDto"][];
                 };
             };
             /** @description Malformed payload or query — one message per invalid field */
@@ -5946,7 +6422,7 @@ export interface operations {
             };
         };
     };
-    TrackingController_getEta: {
+    OrderEvidenceController_add: {
         parameters: {
             query?: never;
             header?: never;
@@ -5955,14 +6431,18 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOrderEvidenceDto"];
+            };
+        };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EtaResponseDto"];
+                    "application/json": components["schemas"]["OrderEvidenceResponseDto"];
                 };
             };
             /** @description Malformed payload or query — one message per invalid field */
@@ -6012,212 +6492,23 @@ export interface operations {
             };
         };
     };
-    PublicTrackingController_getByToken: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicTrackingResponseDto"];
-                };
-            };
-            /** @description Malformed payload or query — one message per invalid field */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description No record with that id */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description Rate limit exceeded — retry after the window resets */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_findAll: {
-        parameters: {
-            query: {
-                page: number;
-                limit: number;
-                unread?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["NotificationResponseDto"][];
-                        total: number;
-                        page: number;
-                        limit: number;
-                        totalPages: number;
-                    };
-                };
-            };
-            /** @description Malformed payload or query — one message per invalid field */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description Missing, expired or malformed bearer token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description Authenticated but the role may not perform this action */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description No record with that id */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description Rate limit exceeded — retry after the window resets */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_markAllRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        updated?: number;
-                    };
-                };
-            };
-            /** @description Malformed payload or query — one message per invalid field */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description Missing, expired or malformed bearer token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description Authenticated but the role may not perform this action */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description No record with that id */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-            /** @description Rate limit exceeded — retry after the window resets */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
-        };
-    };
-    NotificationsController_markRead: {
+    OrderEvidenceController_remove: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 id: string;
+                evidenceId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["NotificationResponseDto"];
-                };
+                content?: never;
             };
             /** @description Malformed payload or query — one message per invalid field */
             400: {
@@ -6673,6 +6964,260 @@ export interface operations {
             };
         };
     };
+    PublicTrackingController_getByToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTrackingResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_findAll: {
+        parameters: {
+            query: {
+                page: number;
+                limit: number;
+                unread?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["NotificationResponseDto"][];
+                        total: number;
+                        page: number;
+                        limit: number;
+                        totalPages: number;
+                    };
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markAllRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        updated?: number;
+                    };
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     PayoutsController_findAll: {
         parameters: {
             query: {
@@ -6752,7 +7297,9 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "PENDING" | "RECONCILED" | "PAID" | "ON_HOLD";
+                /** @description Earliest periodStart. A date (YYYY-MM-DD) means that Melbourne day at 00:00. */
                 from?: string;
+                /** @description A date (YYYY-MM-DD) is the last included day: the Sunday shown as period_end in the CSV. A full ISO instant bounds periodEnd inclusively. */
                 to?: string;
             };
             header?: never;
