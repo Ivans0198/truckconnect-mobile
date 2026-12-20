@@ -13,6 +13,7 @@ import {
   standAtSite,
   viewports,
 } from "./support/app";
+import { mockEvidence } from "./support/evidence";
 import { swipeNextStep } from "./support/swipe";
 
 function activeOrder(status: string, overrides: Record<string, unknown> = {}) {
@@ -84,6 +85,7 @@ async function serveOrderWithoutSignalOnStatus(page: Page): Promise<void> {
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
   );
+  await mockEvidence(page);
 }
 
 // El back rechaza el cambio para siempre (409): la cola lo suelta y avisa.
@@ -105,6 +107,7 @@ async function serveOrderRejectingStatus(page: Page): Promise<void> {
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
   );
+  await mockEvidence(page);
 }
 
 // El back dice que el teléfono está lejos, aunque la app lo dio por llegado.

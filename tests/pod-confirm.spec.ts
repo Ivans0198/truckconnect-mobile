@@ -12,7 +12,8 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
-import { expectScreenChecks } from "./support/screen-states";
+import { mockEvidence } from "./support/evidence";
+import { expectScreenChecks, hang } from "./support/screen-states";
 import { swipeNextStep } from "./support/swipe";
 
 const MIN_TARGET = 60;
@@ -174,6 +175,7 @@ async function openConfirmStep(
     return route.fulfill(fulfillJson(body));
   });
   await mockPodApi(page, options.mocks);
+  await mockEvidence(page);
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
   );
@@ -281,6 +283,41 @@ for (const vp of viewports) {
         { fullPage: false },
       );
       await expectNoAxeViolations(page);
+    });
+
+    test("offers extra files behind Add more", async ({ page }) => {
+      await openConfirmStep(page);
+      const addMore = page.getByRole("button", { name: "Add more" });
+      await addMore.scrollIntoViewIfNeeded();
+      await expectFullPageScreenshot(page, `pod-extra-closed-${vp.name}.png`, {
+        fullPage: false,
+      });
+      await addMore.click();
+      await page.getByRole("button", { name: "Choose from gallery" }).click();
+
+      const remove = page.getByRole("button", { name: "Remove photo 1" });
+      await remove.scrollIntoViewIfNeeded();
+      await expect(remove).toBeInViewport();
+      await page.waitForLoadState("networkidle");
+      await expect(remove).toBeInViewport();
+      await expectFullPageScreenshot(page, `pod-extra-open-${vp.name}.png`, {
+        fullPage: false,
+      });
+      await expectNoAxeViolations(page);
+      await expectTargetsAtLeast60(page);
+    });
+
+    test("says a POD waiting for its files is being sent", async ({ page }) => {
+      await openConfirmStep(page);
+      await page.route("**/orders/*/evidence/upload-url", hang);
+      await page.getByRole("button", { name: "Add more" }).click();
+      await page.getByRole("button", { name: "Choose from gallery" }).click();
+
+      await submitButton(page).click();
+
+      await expect(page.getByText("Saved. It is being sent now")).toBeVisible();
+      await expectFullPageScreenshot(page, `pod-sending-${vp.name}.png`);
+      await expectScreenChecks(page);
     });
 
     test("leaves the Role row out when there is no role", async ({ page }) => {

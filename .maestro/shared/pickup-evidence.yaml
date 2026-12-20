@@ -1,0 +1,28 @@
+# En "Loading", "Depart to Delivery" está bloqueado hasta adjuntar una foto o
+# un documento de la carga. Aquí se elige la foto que `addMedia` dejó en la
+# galería: el selector del sistema no pide permiso y no toca el de la cámara,
+# que los flujos del POD quieren sin decidir.
+appId: au.com.truckconnect.driver
+---
+- extendedWaitUntil:
+    visible: "Add a photo or document of the load to continue"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Choose from gallery"
+- tapOn: "Choose from gallery"
+# El selector de fotos describe cada miniatura con "Photo taken on ...".
+- extendedWaitUntil:
+    visible: "Photo taken.*"
+    timeout: 20000
+- tapOn:
+    text: "Photo taken.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Pickup evidence"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Remove photo 1"
+- scrollUntilVisible:
+    element:
+      id: "next-step-thumb"
+    direction: UP
