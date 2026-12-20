@@ -293,13 +293,22 @@ for (const vp of viewports) {
         fullPage: false,
       });
       await addMore.click();
+      const registered = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/evidence") &&
+          response.request().method() === "POST",
+      );
       await page.getByRole("button", { name: "Choose from gallery" }).click();
+      await registered;
 
+      // La miniatura pendiente se cambia por la del back y el botón se vuelve
+      // a montar: se desplaza de nuevo hasta que quede quieto.
       const remove = page.getByRole("button", { name: "Remove photo 1" });
-      await remove.scrollIntoViewIfNeeded();
-      await expect(remove).toBeInViewport();
-      await page.waitForLoadState("networkidle");
-      await expect(remove).toBeInViewport();
+      await expect(async () => {
+        await remove.scrollIntoViewIfNeeded();
+        await page.waitForLoadState("networkidle");
+        await expect(remove).toBeInViewport();
+      }).toPass();
       await expectFullPageScreenshot(page, `pod-extra-open-${vp.name}.png`, {
         fullPage: false,
       });
