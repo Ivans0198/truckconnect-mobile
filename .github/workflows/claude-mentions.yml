@@ -22,8 +22,8 @@ permissions:
 
 jobs:
   mentions:
-    uses: Ivans0198/fabrica-plugin/.github/workflows/claude-mentions.yml@v0.6.13
+    uses: Ivans0198/fabrica-plugin/.github/workflows/claude-mentions.yml@v0.6.14
     with:
       fabrica_repo: Ivans0198/fabrica-plugin
-      fabrica_ref: v0.6.13
+      fabrica_ref: v0.6.14
     secrets: inherit
