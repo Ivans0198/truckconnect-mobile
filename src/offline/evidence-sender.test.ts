@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 
+import { api } from "@/api/client";
 import { evidenceKey } from "@/evidence/queries";
 import { evidence } from "@/test/evidence-fixtures";
 import { files } from "@/test/file-system-double";
@@ -317,5 +318,65 @@ describe("an unexpected failure", () => {
     expect(await send(action)).toEqual({ kind: "retry" });
     expect(log).toHaveBeenCalled();
     log.mockRestore();
+  });
+});
+
+// En el teléfono el fetch global es expo/fetch, que sin red lanza FetchError
+// (name "Error"), no el TypeError del fetch de Node que corre en jest.
+describe("no network on the phone", () => {
+  const fileKey = "order-evidence/uploaded-key";
+  const asOnThePhone = {
+    onError: () => new Error("Network request failed"),
+  };
+  let log: jest.SpyInstance;
+
+  beforeEach(() => {
+    log = jest.spyOn(console, "error").mockImplementation(() => {});
+    api.use(asOnThePhone);
+  });
+
+  afterEach(() => {
+    api.eject(asOnThePhone);
+    log.mockRestore();
+  });
+
+  it.each([
+    ["asking for the upload URL", "/orders/:id/evidence/upload-url"],
+    ["registering the file", "/orders/:id/evidence"],
+  ])("retries as offline, without logging, when %s", async (_name, path) => {
+    server.use(http.post(apiUrl(path), () => HttpResponse.error()));
+    const { action, send } = setup();
+
+    expect(await send(action)).toEqual({ kind: "retry", offline: true });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("retries as offline, without logging, when deleting the file", async () => {
+    server.use(
+      http.get(apiUrl("/orders/:id/evidence"), () =>
+        HttpResponse.json([evidence({ id: "ev-9", fileKey })]),
+      ),
+      http.delete(apiUrl("/orders/:id/evidence/:evidenceId"), () =>
+        HttpResponse.error(),
+      ),
+    );
+    const { send, action } = setup({ fileKey, isRemoved: true });
+
+    expect(await send(action)).toEqual({ kind: "retry", offline: true });
+    expect(log).not.toHaveBeenCalled();
+  });
+});
+
+describe("a file removed before it had a key", () => {
+  it("says nothing when the upload URL is refused", async () => {
+    server.use(
+      http.post(apiUrl("/orders/:id/evidence/upload-url"), () => {
+        useQueueStore.setState({ actions: [] });
+        return HttpResponse.json({}, { status: 400 });
+      }),
+    );
+    const { send, action } = setup();
+
+    expect(await send(action)).toEqual({ kind: "done" });
   });
 });

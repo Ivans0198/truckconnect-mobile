@@ -12,6 +12,7 @@ import {
   isUploadError,
   uploadWithPresignedUrl,
   UploadError,
+  type UploadStage,
 } from "@/uploads/presigned-upload";
 import { readFile } from "@/uploads/read-file";
 
@@ -60,6 +61,27 @@ function failureOf(status: number, error: unknown): Error {
   return new UploadError({ stage: "register", kind: "server" });
 }
 
+function nameOf(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "name" in error
+    ? error.name
+    : null;
+}
+
+// Lo que lanza el propio fetch no llegó al back: es falta de red, se llame
+// como se llame el error (expo/fetch lanza FetchError, no TypeError). Un
+// SyntaxError en cambio es una respuesta del back que no se puede leer.
+async function overNetwork<T>(
+  stage: UploadStage,
+  request: Promise<T>,
+): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    if (nameOf(error) === "SyntaxError") throw error;
+    throw new UploadError({ stage, kind: "offline" });
+  }
+}
+
 async function upload(action: EvidenceAction): Promise<string> {
   // `uploadWithPresignedUrl` envuelve lo que lanza `requestUrl`: el rechazo
   // del back se guarda aparte.
@@ -68,16 +90,16 @@ async function upload(action: EvidenceAction): Promise<string> {
     const { fileKey } = await uploadWithPresignedUrl({
       file: action.file,
       requestUrl: async (fileSizeBytes) => {
-        const { data, error, response } = await api.POST(
-          "/orders/{id}/evidence/upload-url",
-          {
+        const { data, error, response } = await overNetwork(
+          "request-url",
+          api.POST("/orders/{id}/evidence/upload-url", {
             params: { path: { id: action.orderId } },
             body: {
               stage: action.stage,
               mimeType: action.file.mimeType,
               fileSizeBytes,
             },
-          },
+          }),
         );
         if (data) return data;
         rejection = failureOf(response.status, error);
@@ -94,15 +116,18 @@ async function register(
   action: EvidenceAction,
   fileKey: string,
 ): Promise<Evidence> {
-  const { data, error, response } = await api.POST("/orders/{id}/evidence", {
-    params: { path: { id: action.orderId } },
-    body: {
-      stage: action.stage,
-      fileKey,
-      fileMimeType: action.file.mimeType,
-      fileSizeBytes: action.file.sizeBytes,
-    },
-  });
+  const { data, error, response } = await overNetwork(
+    "register",
+    api.POST("/orders/{id}/evidence", {
+      params: { path: { id: action.orderId } },
+      body: {
+        stage: action.stage,
+        fileKey,
+        fileMimeType: action.file.mimeType,
+        fileSizeBytes: action.file.sizeBytes,
+      },
+    }),
+  );
   if (data) return data;
   throw failureOf(response.status, error);
 }
@@ -129,9 +154,11 @@ async function deleteRow(
   queryClient: QueryClient,
   row: Evidence,
 ): Promise<SendResult> {
-  const { error, response } = await api.DELETE(
-    "/orders/{id}/evidence/{evidenceId}",
-    { params: { path: { id: action.orderId, evidenceId: row.id } } },
+  const { error, response } = await overNetwork(
+    "register",
+    api.DELETE("/orders/{id}/evidence/{evidenceId}", {
+      params: { path: { id: action.orderId, evidenceId: row.id } },
+    }),
   );
   if (!response.ok && response.status !== HTTP_NOT_FOUND) {
     const failure = failureOf(response.status, error);
@@ -251,22 +278,14 @@ async function resolveRejection(
   return reject(action, order, order.orderNumber, rejected);
 }
 
-function nameOf(error: unknown): unknown {
-  return typeof error === "object" && error !== null && "name" in error
-    ? error.name
-    : null;
-}
-
-// Un fetch que lanza (TypeError) no llegó al servidor: se lee como falta de
-// red. Por nombre y no con `instanceof`, que depende del entorno. Lo que no
-// venga de la API queda además registrado.
+// La falta de red ya llega como `offline` (overNetwork y la subida). Lo que
+// no venga de la API queda además registrado.
 function retryFor(error: unknown): SendResult {
   const isFromApi = isUploadError(error) || error instanceof ApiFailure;
   if (!isFromApi) console.error("The queued file could not be sent", error);
-  const isOffline = isFromApi
-    ? error.kind === "offline"
-    : nameOf(error) === "TypeError";
-  return isOffline ? { kind: "retry", offline: true } : { kind: "retry" };
+  return isFromApi && error.kind === "offline"
+    ? { kind: "retry", offline: true }
+    : { kind: "retry" };
 }
 
 async function isOnThisPhone(action: EvidenceAction): Promise<boolean> {
@@ -286,9 +305,11 @@ async function resolveFailure(
   error: unknown,
 ): Promise<SendResult> {
   if (error instanceof Rejected) {
-    // Quitado y además rechazado al subirlo: el back nunca lo tuvo, no hay
-    // nada que contar.
-    if (!error.isRemoval && !action.isRemoved && isRemoved(action)) {
+    // Quitado y además rechazado al subirlo (antes o después de tener clave):
+    // el back nunca lo tuvo, no hay nada que contar.
+    const wasRemovedMeanwhile =
+      !action.isRemoved && (isRemoved(action) || !isStillQueued(action));
+    if (!error.isRemoval && wasRemovedMeanwhile) {
       discardEvidenceFile(action.file.uri);
       return { kind: "done" };
     }
