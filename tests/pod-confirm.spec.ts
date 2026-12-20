@@ -321,6 +321,11 @@ for (const vp of viewports) {
       await page.route("**/orders/*/evidence/upload-url", hang);
       await page.getByRole("button", { name: "Add more" }).click();
       await page.getByRole("button", { name: "Choose from gallery" }).click();
+      // La foto entra a la cola de forma asíncrona: sin esperar la miniatura,
+      // el POD podía salir sin nada delante.
+      await expect(
+        page.getByRole("button", { name: "Remove photo 1" }),
+      ).toBeAttached();
 
       await submitButton(page).click();
 
