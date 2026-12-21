@@ -189,6 +189,27 @@ for (const vp of viewports) {
       await expectTargetsAtLeast60(page);
     });
 
+    test("test mode notice when the location check is off", async ({
+      page,
+    }) => {
+      await page.route("**/auth/me", (route) =>
+        route.fulfill(
+          fulfillJson({ ...driverAccount, skipLocationCheck: true }),
+        ),
+      );
+      await serveOrder(page, activeOrder("EN_ROUTE_PICKUP"), false);
+      await openActive(page, "o1");
+
+      await expect(
+        page.getByText("Test mode: location check is off"),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `active-order-test-mode-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
     test("in transit with an ETA", async ({ page }) => {
       await serveOrder(page, activeOrder("IN_TRANSIT"), true);
       await openActive(page, "o1");

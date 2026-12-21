@@ -147,6 +147,7 @@ export const driverAccount = {
   abn: null,
   licenceClass: null,
   licenceNumber: null,
+  skipLocationCheck: false,
   emailVerified: true,
   phoneVerified: true,
   createdAt: "2026-01-01T00:00:00.000Z",

@@ -9,7 +9,9 @@ import {
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { connectAppFocus } from "@/api/app-focus";
 import { useQueueStore } from "@/offline/queue-store";
+import { driverAccountFixture } from "@/test/auth-fixtures";
 import {
   fix,
   movePosition,
@@ -17,7 +19,11 @@ import {
   setLocationPermission,
   setLocationServices,
 } from "@/test/native-doubles";
-import { enRoutePickupOrder, inTransitOrder } from "@/test/order-fixtures";
+import {
+  enRoutePickupOrder,
+  inTransitOrder,
+  loadingOrder,
+} from "@/test/order-fixtures";
 import { QueueDrainHost } from "@/test/queue-drain-host";
 import { renderWithQuery } from "@/test/render";
 import { apiUrl, server } from "@/test/server";
@@ -199,5 +205,90 @@ describe("arrival gate before the permission was asked", () => {
       expect(await slider("Arrived at Pickup")).toBeEnabled(),
     );
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+  });
+});
+
+describe("arrival gate with the skip-location-check switch", () => {
+  const SKIP_NOTICE = "Test mode: location check is off";
+  const account = (skipLocationCheck: boolean) =>
+    http.get(apiUrl("/auth/me"), () =>
+      HttpResponse.json({ ...driverAccountFixture, skipLocationCheck }),
+    );
+
+  it("enables the slider far from the site and shows the notice", async () => {
+    server.use(account(true));
+    setLastKnownPosition(FAR_FROM_PICKUP);
+    await renderActive(enRoutePickupOrder);
+
+    expect(await screen.findByText(SKIP_NOTICE)).toBeOnTheScreen();
+    expect(await slider("Arrived at Pickup")).toBeEnabled();
+    expect(screen.queryByText(/You're .* from/)).not.toBeOnTheScreen();
+  });
+
+  it("enables the slider without a position", async () => {
+    server.use(account(true));
+    setLocationServices(false);
+    await renderActive(enRoutePickupOrder);
+
+    expect(await screen.findByText(SKIP_NOTICE)).toBeOnTheScreen();
+    expect(await slider("Arrived at Pickup")).toBeEnabled();
+    expect(screen.queryByText(TURN_ON)).not.toBeOnTheScreen();
+  });
+
+  it("still blocks far from the site, with no notice, when it is off", async () => {
+    server.use(account(false));
+    setLastKnownPosition(FAR_FROM_PICKUP);
+    await renderActive(enRoutePickupOrder);
+
+    expect(
+      await screen.findByText("You're 12.5 km from 12 Dohertys Rd"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(SKIP_NOTICE)).not.toBeOnTheScreen();
+    expect(await slider("Arrived at Pickup")).toBeDisabled();
+  });
+
+  it("blocks again after the profile is refreshed on returning to the app", async () => {
+    const listeners: ((status: AppStateStatus) => void)[] = [];
+    jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_, listener) => {
+        listeners.push(listener);
+        return { remove: () => {} } as NativeEventSubscription;
+      });
+    server.use(account(true));
+    setLastKnownPosition(FAR_FROM_PICKUP);
+    const disconnect = connectAppFocus();
+    await renderActive(enRoutePickupOrder);
+    await waitFor(async () =>
+      expect(await slider("Arrived at Pickup")).toBeEnabled(),
+    );
+
+    server.use(account(false));
+    await act(async () => {
+      for (const listener of listeners) listener("background");
+      for (const listener of listeners) listener("active");
+    });
+
+    expect(
+      await screen.findByText("You're 12.5 km from 12 Dohertys Rd"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(SKIP_NOTICE)).not.toBeOnTheScreen();
+    expect(await slider("Arrived at Pickup")).toBeDisabled();
+    disconnect();
+    jest.restoreAllMocks();
+  });
+
+  it("keeps requiring the pickup evidence", async () => {
+    server.use(
+      account(true),
+      http.get(apiUrl("/orders/:id/evidence"), () => HttpResponse.json([])),
+    );
+    setLastKnownPosition(FAR_FROM_PICKUP);
+    await renderActive(loadingOrder);
+
+    expect(await screen.findByText(SKIP_NOTICE)).toBeOnTheScreen();
+    await waitFor(async () =>
+      expect(await slider("Depart to Delivery")).toBeDisabled(),
+    );
   });
 });

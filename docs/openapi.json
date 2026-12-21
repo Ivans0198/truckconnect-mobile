@@ -9129,6 +9129,9 @@
             "type": "string",
             "nullable": true
           },
+          "skipLocationCheck": {
+            "type": "boolean"
+          },
           "emailVerified": {
             "type": "boolean"
           },
@@ -9165,6 +9168,7 @@
           "abn",
           "licenceClass",
           "licenceNumber",
+          "skipLocationCheck",
           "emailVerified",
           "phoneVerified",
           "createdAt",
@@ -9220,6 +9224,10 @@
           "emergencyContact": {
             "type": "object",
             "additionalProperties": true
+          },
+          "skipLocationCheck": {
+            "type": "boolean",
+            "description": "Testing switch: skip the arrival geofence for this driver (admin only)"
           },
           "fullName": {
             "type": "string"
