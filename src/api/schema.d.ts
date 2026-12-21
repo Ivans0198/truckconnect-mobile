@@ -1470,6 +1470,7 @@ export interface components {
             abn: string | null;
             licenceClass: string | null;
             licenceNumber: string | null;
+            skipLocationCheck: boolean;
             emailVerified: boolean;
             phoneVerified: boolean;
             /** Format: date-time */
@@ -1496,6 +1497,8 @@ export interface components {
             emergencyContact?: {
                 [key: string]: unknown;
             };
+            /** @description Testing switch: skip the arrival geofence for this driver (admin only) */
+            skipLocationCheck?: boolean;
             fullName?: string;
             phone?: string;
             abn?: string;

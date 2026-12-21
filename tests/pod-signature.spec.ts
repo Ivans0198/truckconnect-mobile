@@ -13,6 +13,7 @@ import {
   signInAsDriver,
   viewports,
 } from "./support/app";
+import { mockEvidence } from "./support/evidence";
 import { expectScreenChecks } from "./support/screen-states";
 import { swipeNextStep } from "./support/swipe";
 
@@ -112,6 +113,8 @@ async function openSignatureStep(
   await page.route("**/tracking/**", (route) =>
     route.fulfill(fulfillJson(null)),
   );
+  // Sin esto `**/orders**` contesta la evidencia con una orden, no una lista.
+  await mockEvidence(page);
   await signInAsDriver(page, { fontScale });
   await page.getByTestId(`order-card-${atDelivery.id}`).click();
   await swipeNextStep(page, "Complete delivery");

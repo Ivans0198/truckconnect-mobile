@@ -4,6 +4,7 @@ import { usePosition } from "@/tracking/use-position";
 
 import { arrivalBlockedReason, arrivalCheckOf, type Site } from "./arrival";
 import { ARRIVAL_RADIUS_METERS } from "./arrival-config";
+import { useSkipLocationCheck } from "./skip-location-check";
 
 export type ArrivalGate = {
   isBlocked: boolean;
@@ -18,6 +19,7 @@ export type ArrivalGate = {
 
 // `site` es null cuando el paso siguiente no es una llegada.
 export function useArrivalGate(site: Site | null): ArrivalGate {
+  const skipLocationCheck = useSkipLocationCheck();
   const { reading, refresh } = usePosition(site !== null);
   const askPermission = (): void => {
     void requestLocationPermissions().then(refresh);
@@ -28,7 +30,8 @@ export function useArrivalGate(site: Site | null): ArrivalGate {
     needsPermission: reading === "undetermined",
     askPermission,
   };
-  if (site === null) return { ...gate, isBlocked: false, reason: null };
+  if (site === null || skipLocationCheck)
+    return { ...gate, isBlocked: false, reason: null };
   if (reading === undefined) {
     return { ...gate, isBlocked: true, reason: null };
   }

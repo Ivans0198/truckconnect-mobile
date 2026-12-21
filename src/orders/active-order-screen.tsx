@@ -36,6 +36,10 @@ import {
   type TripStep,
 } from "./lifecycle";
 import { NextStepButton } from "./next-step-button";
+import {
+  SkipLocationCheckNotice,
+  useSkipLocationCheck,
+} from "./skip-location-check";
 import { useArrivalGate } from "./use-arrival-gate";
 import { OrderHeader } from "./order-header";
 import { PendingSyncBadge } from "@/ui/states/pending-sync-badge";
@@ -266,6 +270,7 @@ function TripScreen({
   const isArrivalNext =
     nextAction.kind === "advance" && isArrivalStatus(nextAction.to);
   const gate = useArrivalGate(isArrivalNext ? siteOf(order, step.stop) : null);
+  const skipLocationCheck = useSkipLocationCheck();
   const isPod = step.nextAction.kind === "pod";
   const isTracking =
     useTrackingState((state) => state.orderNumber) === order.orderNumber;
@@ -301,6 +306,7 @@ function TripScreen({
         ]}
       >
         <RejectionNotice orderId={order.id} />
+        {skipLocationCheck && <SkipLocationCheckNotice />}
         {gate.needsPermission ? (
           <LocationRationale onContinue={gate.askPermission} />
         ) : (
