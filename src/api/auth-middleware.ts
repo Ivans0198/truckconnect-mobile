@@ -4,6 +4,8 @@ import { endSession } from "@/auth/end-session";
 import { refreshSession } from "@/auth/refresh-session";
 import { readStoredTokens } from "@/auth/token-storage";
 
+import { isSessionReplaced } from "./session-replaced";
+
 // Estos dos paths nunca llevan Bearer: no hay sesión todavía, o es justo la
 // credencial de renovación la que viaja en el body.
 const PATHS_WITHOUT_BEARER: readonly string[] = [
@@ -34,6 +36,7 @@ async function accessTokenForRetry(
   const outcome = await refreshSession();
   if (outcome.kind === "renewed") return outcome.tokens.accessToken;
   if (outcome.kind === "rejected") await endSession("expired");
+  if (outcome.kind === "replaced") await endSession("replaced");
   return null;
 }
 
@@ -53,6 +56,12 @@ export const authMiddleware: Middleware = {
     const clone = pendingClones.get(id);
     pendingClones.delete(id);
     if (response.status !== HTTP_UNAUTHORIZED || !clone) return undefined;
+
+    // Renovar no sirve: la credencial ya no vale en este teléfono.
+    if (await isSessionReplaced(response)) {
+      await endSession("replaced");
+      return undefined;
+    }
 
     const accessToken = await accessTokenForRetry(bearerOf(request));
     // Sin token nuevo, el pedido devuelve su 401 y la pantalla muestra su error.

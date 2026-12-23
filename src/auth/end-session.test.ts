@@ -1,7 +1,9 @@
 import * as Location from "expo-location";
 
 import { queryClient } from "@/api/query-client";
+import { useQueueStore } from "@/offline/queue-store";
 import { driverAccountFixture, tokensFixture } from "@/test/auth-fixtures";
+import { queuedStatus } from "@/test/queue-fixtures";
 import { readPending, writePending } from "@/tracking/pending-fix";
 import { startTracking, stopTracking } from "@/tracking/tracking";
 
@@ -96,5 +98,66 @@ describe("endSession and tracking", () => {
       reason: null,
     });
     log.mockRestore();
+  });
+});
+
+describe("endSession when another phone took over", () => {
+  beforeEach(async () => {
+    await saveTokens(tokensFixture);
+    await saveAccount(driverAccountFixture);
+    useSessionStore.getState().signIn();
+    await startTracking({ id: "order-1", orderNumber: "TC-1001" });
+    useQueueStore.setState({ actions: [], notices: [] });
+  });
+
+  afterEach(async () => {
+    await stopTracking();
+    queryClient.clear();
+    useQueueStore.setState({ actions: [], notices: [] });
+  });
+
+  it("reports how many changes were left unsynced and drops them from the queue", async () => {
+    const other = queuedStatus({ driverId: "someone-else" });
+    useQueueStore.setState({
+      actions: [queuedStatus(), queuedStatus(), other],
+    });
+
+    await endSession("replaced");
+
+    expect(useSessionStore.getState().session).toEqual({
+      status: "signedOut",
+      reason: "replaced",
+      unsyncedCount: 2,
+    });
+    expect(useQueueStore.getState().actions).toEqual([other]);
+  });
+
+  it("reports zero when nothing was waiting", async () => {
+    await endSession("replaced");
+
+    expect(useSessionStore.getState().session).toEqual({
+      status: "signedOut",
+      reason: "replaced",
+      unsyncedCount: 0,
+    });
+  });
+
+  it("stops the background location and clears the stored session", async () => {
+    await endSession("replaced");
+
+    expect(Location.stopLocationUpdatesAsync).toHaveBeenCalled();
+    expect(await readStoredTokens()).toBeNull();
+  });
+
+  it("keeps the first count when several requests report the replacement", async () => {
+    useQueueStore.setState({ actions: [queuedStatus()] });
+
+    await Promise.all([endSession("replaced"), endSession("replaced")]);
+
+    expect(useSessionStore.getState().session).toEqual({
+      status: "signedOut",
+      reason: "replaced",
+      unsyncedCount: 1,
+    });
   });
 });

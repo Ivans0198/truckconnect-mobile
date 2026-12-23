@@ -6,7 +6,7 @@ type SessionStore = {
   session: SessionState;
   finishRestoring: (options: { hasTokens: boolean }) => void;
   signIn: () => void;
-  signOut: (reason: SignOutReason | null) => void;
+  signOut: (reason: SignOutReason | null, unsyncedCount?: number) => void;
 };
 
 export const useSessionStore = create<SessionStore>((set) => ({
@@ -18,5 +18,12 @@ export const useSessionStore = create<SessionStore>((set) => ({
         : { status: "signedOut", reason: null },
     }),
   signIn: () => set({ session: { status: "signedIn" } }),
-  signOut: (reason) => set({ session: { status: "signedOut", reason } }),
+  signOut: (reason, unsyncedCount) =>
+    set({
+      session: {
+        status: "signedOut",
+        reason,
+        ...(unsyncedCount === undefined ? {} : { unsyncedCount }),
+      },
+    }),
 }));

@@ -325,6 +325,31 @@ for (const vp of viewports) {
       expect(logoutCalls).toBe(1);
     });
 
+    test("signs out with a notice when the driver signed in on another phone", async ({
+      page,
+    }) => {
+      await mockDriverLogin(page);
+      await signInAsDriver(page);
+      // Desde aquí el back ya no reconoce esta sesión.
+      await page.route("**/auth/me", (route) =>
+        route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({
+            statusCode: 401,
+            message: "Signed in on another device",
+            error: "SESSION_REPLACED",
+          }),
+        }),
+      );
+      await page.getByRole("tab", { name: /Profile/ }).click();
+
+      await expect(page.getByText("Signed in on another device")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+      await expectFullPageScreenshot(page, `sign-in-replaced-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
     test("shows the error and keeps the email on bad credentials", async ({
       page,
     }) => {
