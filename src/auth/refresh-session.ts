@@ -1,4 +1,5 @@
 import { authApi } from "@/api/client";
+import { isSessionReplacedBody } from "@/api/session-replaced";
 
 import { readStoredTokens, saveTokens } from "./token-storage";
 import type { AuthTokens } from "./types";
@@ -6,19 +7,22 @@ import type { AuthTokens } from "./types";
 export type RefreshOutcome =
   | { kind: "renewed"; tokens: AuthTokens }
   | { kind: "rejected" }
+  // El conductor entró en otro teléfono: no es una caducidad.
+  | { kind: "replaced" }
   | { kind: "unreachable" };
 
 const HTTP_UNAUTHORIZED = 401;
 
 const REJECTED: RefreshOutcome = { kind: "rejected" };
 const UNREACHABLE: RefreshOutcome = { kind: "unreachable" };
+const REPLACED: RefreshOutcome = { kind: "replaced" };
 
 async function requestRenewal(): Promise<RefreshOutcome> {
   const stored = await readStoredTokens();
   if (!stored) return REJECTED;
 
   try {
-    const { data, response } = await authApi.POST("/auth/refresh", {
+    const { data, error, response } = await authApi.POST("/auth/refresh", {
       body: { refreshToken: stored.refreshToken },
     });
     if (data) {
@@ -26,6 +30,7 @@ async function requestRenewal(): Promise<RefreshOutcome> {
       await saveTokens(data);
       return { kind: "renewed", tokens: data };
     }
+    if (isSessionReplacedBody(error)) return REPLACED;
     // Solo un 401 prueba que la sesión murió; 429 y 5xx son del back, no de ella.
     return response.status === HTTP_UNAUTHORIZED ? REJECTED : UNREACHABLE;
   } catch {

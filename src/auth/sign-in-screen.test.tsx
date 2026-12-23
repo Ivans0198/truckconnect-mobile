@@ -238,6 +238,30 @@ describe("SignInScreen", () => {
     expect(screen.getByText(text)).toBeOnTheScreen();
   });
 
+  it("tells the driver another phone took over and offers to sign in again", async () => {
+    useSessionStore.getState().signOut("replaced", 0);
+
+    await render(<SignInScreen />);
+
+    expect(screen.getByText("Signed in on another device")).toBeOnTheScreen();
+    expect(screen.queryByText(/won't be sent/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
+  });
+
+  it.each([
+    [1, "1 change wasn't synced and won't be sent from this phone."],
+    [3, "3 changes weren't synced and won't be sent from this phone."],
+  ] as const)(
+    "warns about %i unsynced changes when another phone took over",
+    async (count, text) => {
+      useSessionStore.getState().signOut("replaced", count);
+
+      await render(<SignInScreen />);
+
+      expect(screen.getByText(text)).toBeOnTheScreen();
+    },
+  );
+
   it("shows no reason message when the driver signed out on purpose", async () => {
     await render(<SignInScreen />);
 

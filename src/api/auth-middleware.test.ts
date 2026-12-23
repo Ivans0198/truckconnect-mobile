@@ -204,6 +204,76 @@ describe("auth middleware", () => {
       });
     });
 
+    describe("when the driver signed in on another phone", () => {
+      const replaced = () =>
+        HttpResponse.json(
+          {
+            statusCode: 401,
+            message: "Signed in on another device",
+            error: "SESSION_REPLACED",
+          },
+          { status: 401 },
+        );
+
+      it("signs out as replaced without trying to refresh", async () => {
+        let refreshCalls = 0;
+        server.use(
+          http.get(apiUrl("/auth/me"), replaced),
+          http.post(apiUrl("/auth/refresh"), () => {
+            refreshCalls += 1;
+            return HttpResponse.json(renewedTokens);
+          }),
+        );
+
+        const { response } = await api.GET("/auth/me");
+
+        expect(response.status).toBe(401);
+        expect(refreshCalls).toBe(0);
+        expect(useSessionStore.getState().session).toMatchObject({
+          status: "signedOut",
+          reason: "replaced",
+        });
+        expect(await readStoredTokens()).toBeNull();
+      });
+
+      it("signs out as replaced when the refresh itself says so", async () => {
+        server.use(
+          http.get(apiUrl("/auth/me"), () =>
+            HttpResponse.json({}, { status: 401 }),
+          ),
+          http.post(apiUrl("/auth/refresh"), replaced),
+        );
+
+        await api.GET("/auth/me");
+
+        expect(useSessionStore.getState().session).toMatchObject({
+          status: "signedOut",
+          reason: "replaced",
+        });
+      });
+
+      it("leaves a plain 401 with another error code to the normal refresh", async () => {
+        server.use(
+          http.get(apiUrl("/auth/me"), () =>
+            HttpResponse.json(
+              { statusCode: 401, message: "x", error: "Unauthorized" },
+              { status: 401 },
+            ),
+          ),
+          http.post(apiUrl("/auth/refresh"), () =>
+            HttpResponse.json({}, { status: 401 }),
+          ),
+        );
+
+        await api.GET("/auth/me");
+
+        expect(useSessionStore.getState().session).toEqual({
+          status: "signedOut",
+          reason: "expired",
+        });
+      });
+    });
+
     it("does not refresh on a 401 from /auth/login", async () => {
       let refreshCalls = 0;
       server.use(

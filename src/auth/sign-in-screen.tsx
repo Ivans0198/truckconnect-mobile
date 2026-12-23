@@ -27,6 +27,7 @@ import {
 } from "@/theme/tokens";
 
 import { reasonFor, RETRY_LABEL } from "@/ui/states/messages";
+import { formatChangeCount } from "@/ui/states/pending-sync-badge";
 
 import { useSessionStore } from "./session-store";
 import { signIn, type SignInError } from "./sign-in";
@@ -44,7 +45,13 @@ const ERROR_MESSAGES: Readonly<Record<SignInError, string>> = {
 const REASON_MESSAGES: Readonly<Record<SignOutReason, string>> = {
   expired: "Your session has expired. Please sign in again.",
   inactive: "Your account is not active. Contact your dispatcher.",
+  replaced: "Signed in on another device",
 };
+
+function unsyncedNotice(count: number): string {
+  const verb = count === 1 ? "wasn't" : "weren't";
+  return `${formatChangeCount(count)} ${verb} synced and won't be sent from this phone.`;
+}
 
 const FORGOT_PASSWORD_HINT = "Contact your dispatcher to reset your password";
 
@@ -161,6 +168,9 @@ export function SignInScreen(): React.JSX.Element {
   const reason = useSessionStore((s) =>
     s.session.status === "signedOut" ? s.session.reason : null,
   );
+  const unsyncedCount = useSessionStore((s) =>
+    s.session.status === "signedOut" ? (s.session.unsyncedCount ?? 0) : 0,
+  );
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -244,6 +254,9 @@ export function SignInScreen(): React.JSX.Element {
 
           {reason ? (
             <Notice message={REASON_MESSAGES[reason]} tone="info" />
+          ) : null}
+          {reason === "replaced" && unsyncedCount > 0 ? (
+            <Notice message={unsyncedNotice(unsyncedCount)} tone="info" />
           ) : null}
           {shownError ? <Notice message={shownError} tone="danger" /> : null}
           {isForgotHintShown ? (

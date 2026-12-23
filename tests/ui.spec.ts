@@ -39,6 +39,7 @@ import {
   APP_URL,
   DRIVER_EMAIL,
   FIXED_NOW,
+  driverAccount,
   expectFullPageScreenshot,
   mockDriverLogin,
   mockEmptyLists,
@@ -323,6 +324,91 @@ for (const vp of viewports) {
 
       await expect(page.getByText("Welcome back")).toBeVisible();
       expect(logoutCalls).toBe(1);
+    });
+
+    test("signs out with a notice when the driver signed in on another phone", async ({
+      page,
+    }) => {
+      await mockDriverLogin(page);
+      await signInAsDriver(page);
+      // Desde aquí el back ya no reconoce esta sesión.
+      await page.route("**/auth/me", (route) =>
+        route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({
+            statusCode: 401,
+            message: "Signed in on another device",
+            error: "SESSION_REPLACED",
+          }),
+        }),
+      );
+      await page.getByRole("tab", { name: /Profile/ }).click();
+
+      await expect(page.getByText("Signed in on another device")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+      await expectFullPageScreenshot(page, `sign-in-replaced-${vp.name}.png`);
+      await expectScreenChecks(page);
+    });
+
+    test("tells how many changes were lost when another phone took over", async ({
+      page,
+    }) => {
+      // Tres pasos esperando red: el envío falla sin señal y se quedan en cola.
+      await page.addInitScript(
+        ({ key, value }) => localStorage.setItem(key, value),
+        {
+          key: "offline-queue.json",
+          value: JSON.stringify({
+            state: {
+              actions: ["AT_PICKUP", "LOADED", "IN_TRANSIT"].map(
+                (status, index) => ({
+                  id: `queued-${index}`,
+                  kind: "order-status",
+                  driverId: driverAccount.id,
+                  createdAt: `2026-11-27T01:2${index}:00.000Z`,
+                  attempts: 0,
+                  orderId: "order-1",
+                  status,
+                }),
+              ),
+            },
+            version: 0,
+          }),
+        },
+      );
+      await page.route(
+        (url) => url.pathname.startsWith("/orders/"),
+        (route) =>
+          route.request().method() === "GET"
+            ? route.fallback()
+            : noSignal(route),
+      );
+      await mockDriverLogin(page);
+      await signInAsDriver(page);
+      await page.route("**/auth/me", (route) =>
+        route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({
+            statusCode: 401,
+            message: "Signed in on another device",
+            error: "SESSION_REPLACED",
+          }),
+        }),
+      );
+      await page.getByRole("tab", { name: /Profile/ }).click();
+
+      await expect(
+        page.getByText(
+          "3 changes weren't synced and won't be sent from this phone.",
+        ),
+      ).toBeVisible();
+      await expectFullPageScreenshot(
+        page,
+        `sign-in-replaced-unsynced-${vp.name}.png`,
+      );
+      await expectScreenChecks(page);
     });
 
     test("shows the error and keeps the email on bad credentials", async ({
