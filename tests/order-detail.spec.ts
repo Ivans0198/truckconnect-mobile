@@ -10,6 +10,7 @@ import {
   mockEmptyLists,
   signInAsDriver,
   viewports,
+  palletLines,
 } from "./support/app";
 import {
   expectScreenChecks,
@@ -51,6 +52,7 @@ const assigned = {
   deliveryWindowStart: new Date(NINE_AM + 6 * HOUR_MS).toISOString(),
   deliveryWindowEnd: new Date(NINE_AM + 7 * HOUR_MS).toISOString(),
   totalPallets: 6,
+  cargoLines: palletLines(6),
   totalSpaces: 6,
   maxHeightM: 1.4,
   totalWeightKg: 2400,

@@ -78,6 +78,7 @@ export type PodSummary = {
   signedByName: string;
   signedByRole: string | null;
   signedAt: string;
-  pallets: number;
+  // "8 pallets", "2.5 m³, 12 items": lo que lleva la orden, sin "0 pallets".
+  cargo: string;
   payoutCents: number;
 };

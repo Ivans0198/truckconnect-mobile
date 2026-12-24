@@ -11,6 +11,7 @@ import {
   signInAsDriver,
   viewports,
   waitForHomeLoaded,
+  palletLines,
 } from "./support/app";
 import { expectScreenChecks } from "./support/screen-states";
 
@@ -32,6 +33,7 @@ function order(status: string, cancellationReason: string | null = null) {
     deliveryWindowStart: null,
     deliveryWindowEnd: null,
     totalPallets: 6,
+    cargoLines: palletLines(6),
     totalWeightKg: 2400,
     events: [],
     cancellationReason,

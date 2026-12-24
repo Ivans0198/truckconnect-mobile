@@ -166,6 +166,48 @@ describe("OrderDetailScreen: the sections", () => {
     expect(screen.getByText("Rear loading bay.")).toBeOnTheScreen();
   });
 
+  it("shows volume, items and loose kg tiles, and no pallets, for mixed cargo", async () => {
+    await renderDetail({
+      ...assignedOrder,
+      totalPallets: 0,
+      totalSpaces: 0,
+      cargoLines: [
+        {
+          id: "a",
+          unit: "CUBIC_METRE",
+          quantity: 2.5,
+          spaces: null,
+          description: null,
+        },
+        {
+          id: "b",
+          unit: "ITEM",
+          quantity: 12,
+          spaces: null,
+          description: null,
+        },
+        { id: "c", unit: "KG", quantity: 400, spaces: null, description: null },
+      ],
+    });
+
+    expect(await screen.findByText("Volume")).toBeOnTheScreen();
+    expect(screen.getByText("2.5 m³")).toBeOnTheScreen();
+    expect(screen.getByText("Items")).toBeOnTheScreen();
+    expect(screen.getByText("12")).toBeOnTheScreen();
+    expect(screen.getByText("Loose cargo")).toBeOnTheScreen();
+    expect(screen.getByText("400 kg")).toBeOnTheScreen();
+    expect(screen.queryByText("Pallets")).toBeNull();
+    expect(screen.queryByText("Spaces")).toBeNull();
+  });
+
+  it("shows no price on the order", async () => {
+    await renderDetail();
+
+    await screen.findByText("Cargo");
+    expect(screen.queryByText(/\$480/)).toBeNull();
+    expect(screen.queryByText(/price/i)).toBeNull();
+  });
+
   it("shows the cargo, the tail-lift once, the reference and the earnings", async () => {
     await renderDetail();
 

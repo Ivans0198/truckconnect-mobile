@@ -11,6 +11,7 @@ import {
   signInAsDriver,
   standAtSite,
   viewports,
+  palletLines,
 } from "./support/app";
 import { evidenceRow, mockEvidence } from "./support/evidence";
 import {
@@ -56,6 +57,7 @@ const order = {
   deliveryWindowStart: "2026-11-27T00:30:00.000Z",
   deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
   totalPallets: 6,
+  cargoLines: palletLines(6),
   totalSpaces: 6,
   totalWeightKg: 2400,
   maxHeightM: 1.8,

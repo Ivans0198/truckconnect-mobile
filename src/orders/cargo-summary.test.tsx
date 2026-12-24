@@ -1,14 +1,40 @@
 import { render, screen } from "@testing-library/react-native";
 
 import { CargoSummary } from "./cargo-summary";
+import type { Order } from "./types";
+
+type Line = Order["cargoLines"][number];
+
+function line(unit: Line["unit"], quantity: number): Line {
+  return {
+    id: `line-${unit}`,
+    unit,
+    quantity,
+    spaces: null,
+    description: null,
+  };
+}
 
 async function renderSummary(
   totalPallets: number,
   totalWeightKg: number,
   requiresTailLift: boolean,
+  extraLines: Line[] = [],
 ): Promise<void> {
+  const cargoLines =
+    totalPallets > 0
+      ? [line("PALLET", totalPallets), ...extraLines]
+      : extraLines;
   await render(
-    <CargoSummary order={{ totalPallets, totalWeightKg, requiresTailLift }} />,
+    <CargoSummary
+      order={{
+        cargoLines,
+        totalPallets,
+        totalSpaces: totalPallets,
+        totalWeightKg,
+        requiresTailLift,
+      }}
+    />,
   );
 }
 
@@ -35,10 +61,31 @@ describe("CargoSummary", () => {
     expect(summaryText()).toHaveTextContent(/^1 pallet · /);
   });
 
-  it("handles zero pallets and zero kilograms", async () => {
-    await renderSummary(0, 0, false);
+  it("never says 0 pallets when the cargo has none", async () => {
+    await renderSummary(0, 900, false, [
+      line("CUBIC_METRE", 2.5),
+      line("ITEM", 12),
+    ]);
 
-    expect(summaryText()).toHaveTextContent("0 pallets · 0 kg");
+    expect(summaryText()).toHaveTextContent(/^2\.5 m³ · 12 items · 900 kg$/);
+    expect(summaryText()).not.toHaveTextContent(/pallet/);
+  });
+
+  it("shows only the weight for loose kilograms", async () => {
+    await renderSummary(0, 400, false, [line("KG", 400)]);
+
+    expect(summaryText()).toHaveTextContent(/^400 kg$/);
+  });
+
+  it("shows every unit the order carries, in order", async () => {
+    await renderSummary(4, 3000, false, [
+      line("CUBIC_METRE", 1.5),
+      line("ITEM", 1),
+    ]);
+
+    expect(summaryText()).toHaveTextContent(
+      "4 pallets · 1.5 m³ · 1 item · 3,000 kg",
+    );
   });
 
   it("separates thousands on a large weight", async () => {

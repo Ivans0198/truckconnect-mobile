@@ -128,7 +128,7 @@ describe("the step 3 summary", () => {
     expect(screen.getByLabelText(/^Confirm, current step/)).toBeOnTheScreen();
   });
 
-  it("shows the delivery card with the times, the receiver and the pallets", async () => {
+  it("shows the delivery card with the times, the receiver and the cargo", async () => {
     await renderStep();
 
     expect(
@@ -143,10 +143,8 @@ describe("the step 3 summary", () => {
     expect(screen.getAllByText("Pat Receiving")[0]).toBeOnTheScreen();
     expect(screen.getByText("Role")).toBeOnTheScreen();
     expect(screen.getByText("Dock manager")).toBeOnTheScreen();
-    expect(screen.getByText("Pallets delivered")).toBeOnTheScreen();
-    expect(
-      screen.getByText(String(atDeliveryOrder.totalPallets)),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("Cargo delivered")).toBeOnTheScreen();
+    expect(screen.getByText("8 pallets")).toBeOnTheScreen();
   });
 
   it("leaves the Role row out when there is no role", async () => {

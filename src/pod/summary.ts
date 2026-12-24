@@ -1,3 +1,4 @@
+import { cargoText } from "@/orders/cargo-lines";
 import { formatMinutesBetween } from "@/format/time";
 import type { OrderWithPending } from "@/offline/pending";
 
@@ -34,7 +35,7 @@ export function podSummaryOf(
     signedByName: draft.receiverName.trim(),
     signedByRole: role === "" ? null : role,
     signedAt: draft.signature.capturedAt,
-    pallets: order.totalPallets,
+    cargo: cargoText(order),
     payoutCents: order.driverPayoutCents,
   };
 }

@@ -11,6 +11,7 @@ import {
   mockWorkingFatigue,
   signInAsDriver,
   viewports,
+  palletLines,
 } from "./support/app";
 import { mockEvidence } from "./support/evidence";
 import { expectScreenChecks, hang } from "./support/screen-states";
@@ -47,6 +48,7 @@ const atDelivery = {
   deliveryWindowStart: "2026-11-27T00:30:00.000Z",
   deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
   totalPallets: 6,
+  cargoLines: palletLines(6),
   totalSpaces: 6,
   driverPayoutCents: 33600,
   totalWeightKg: 2400,

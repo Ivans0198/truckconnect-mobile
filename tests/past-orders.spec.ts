@@ -10,6 +10,7 @@ import {
   mockWorkingFatigue,
   signInAsDriver,
   viewports,
+  palletLines,
 } from "./support/app";
 import {
   expectScreenChecks,
@@ -33,6 +34,7 @@ function order(id: string, pickupStart: string, overrides = {}) {
     deliveryWindowStart: null,
     deliveryWindowEnd: null,
     totalPallets: 6,
+    cargoLines: palletLines(6),
     totalWeightKg: 2400,
     driverPayoutCents: 33600,
     events: [],

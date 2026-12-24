@@ -96,6 +96,7 @@ const devVehicle = (now: Date): Vehicle => ({
   cargoLengthM: 6.5,
   cargoWidthM: 2.4,
   cargoHeightM: 2.4,
+  cargoVolumeM3: null,
   hasTailLift: true,
   isActive: true,
   createdAt: now.toISOString(),

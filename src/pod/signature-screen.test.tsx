@@ -87,14 +87,12 @@ describe("the step 2 screen", () => {
     expect(screen.getByRole("button", { name: "Retake" })).toBeOnTheScreen();
   });
 
-  it("shows the order, the pallets and the payout in the footer", async () => {
+  it("shows the order, the cargo and the payout in the footer", async () => {
     await renderStep();
 
-    const { orderNumber, totalPallets } = atDeliveryOrder;
+    const { orderNumber } = atDeliveryOrder;
     expect(
-      screen.getByText(
-        `Order ${orderNumber} · ${totalPallets} pallets · $336.00 to payout`,
-      ),
+      screen.getByText(`Order ${orderNumber} · 8 pallets · $336.00 to payout`),
     ).toBeOnTheScreen();
   });
 
