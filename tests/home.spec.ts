@@ -9,6 +9,7 @@ import {
   mockEmptyLists,
   signInAsDriver,
   viewports,
+  palletLines,
 } from "./support/app";
 import {
   expectScreenChecks,
@@ -41,6 +42,7 @@ function order(
     deliveryWindowStart: null,
     deliveryWindowEnd: null,
     totalPallets: 6,
+    cargoLines: palletLines(6),
     totalWeightKg: 2400,
     events: [],
     ...overrides,

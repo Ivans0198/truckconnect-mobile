@@ -44,7 +44,7 @@ function rowsOf(summary: PodSummary): Row[] {
   if (summary.signedByRole !== null) {
     rows.push({ label: "Role", value: summary.signedByRole });
   }
-  rows.push({ label: "Pallets delivered", value: String(summary.pallets) });
+  rows.push({ label: "Cargo delivered", value: summary.cargo });
   return rows;
 }
 

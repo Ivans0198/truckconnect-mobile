@@ -26,6 +26,7 @@ const VEHICLE_BASE: Vehicle = {
   cargoLengthM: 6.5,
   cargoWidthM: 2.4,
   cargoHeightM: 2.4,
+  cargoVolumeM3: null,
   hasTailLift: true,
   isActive: true,
   createdAt: "2024-03-01T00:00:00.000Z",

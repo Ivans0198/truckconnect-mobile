@@ -78,6 +78,16 @@ function order(id: string, hours: number, overrides: Partial<Order>): Order {
 const threeOrders = [
   order("o1", 0, {
     totalPallets: 6,
+    cargoLines: [
+      { id: "l1", unit: "PALLET", quantity: 6, spaces: 6, description: null },
+      {
+        id: "l2",
+        unit: "CUBIC_METRE",
+        quantity: 2.5,
+        spaces: null,
+        description: null,
+      },
+    ],
     totalWeightKg: 2400,
     pickupSuburb: "Laverton North",
     pickupAddress: "42 Boundary Rd",
@@ -387,7 +397,7 @@ describe("HomeScreen: today's orders", () => {
     expect(within(card).getByText("42 Boundary Rd")).toBeOnTheScreen();
     expect(within(card).getByText("Mulgrave")).toBeOnTheScreen();
     expect(within(card).getByText("Woolworths DC")).toBeOnTheScreen();
-    expect(within(card).getByText("6 pallets")).toBeOnTheScreen();
+    expect(within(card).getByText("6 pallets, 2.5 m³")).toBeOnTheScreen();
     expect(within(card).getByText("2,400 kg")).toBeOnTheScreen();
     expect(within(card).getByText("View →")).toBeOnTheScreen();
   });

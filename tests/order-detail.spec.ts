@@ -10,6 +10,7 @@ import {
   mockEmptyLists,
   signInAsDriver,
   viewports,
+  palletLines,
 } from "./support/app";
 import {
   expectScreenChecks,
@@ -51,6 +52,7 @@ const assigned = {
   deliveryWindowStart: new Date(NINE_AM + 6 * HOUR_MS).toISOString(),
   deliveryWindowEnd: new Date(NINE_AM + 7 * HOUR_MS).toISOString(),
   totalPallets: 6,
+  cargoLines: palletLines(6),
   totalSpaces: 6,
   maxHeightM: 1.4,
   totalWeightKg: 2400,
@@ -70,16 +72,20 @@ function page1(items: unknown[]) {
 
 async function serveOrders(
   page: Page,
-  options: { others?: unknown[] } = {},
+  options: { others?: unknown[]; order?: unknown } = {},
 ): Promise<void> {
   await page.route("**/orders**", (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith(`/orders/${assigned.id}`)) {
-      return route.fulfill(fulfillJson(assigned));
+      return route.fulfill(fulfillJson(options.order ?? assigned));
     }
     const isInProgress = url.searchParams.has("status");
     return route.fulfill(
-      fulfillJson(page1(isInProgress ? (options.others ?? []) : [assigned])),
+      fulfillJson(
+        page1(
+          isInProgress ? (options.others ?? []) : [options.order ?? assigned],
+        ),
+      ),
     );
   });
 }
@@ -173,6 +179,54 @@ for (const vp of viewports) {
       await expectFullPageScreenshot(
         page,
         `order-detail-bottom-${vp.name}.png`,
+      );
+      await expectNoAxeViolations(page);
+    });
+
+    test("mixed cargo in m3, items and loose kg, with no pallets", async ({
+      page,
+    }) => {
+      await serveFatigue(page, 6.5);
+      await serveOrders(page, {
+        order: {
+          ...assigned,
+          totalPallets: 0,
+          totalSpaces: 0,
+          cargoLines: [
+            {
+              id: "l1",
+              unit: "CUBIC_METRE",
+              quantity: 2.5,
+              spaces: null,
+              description: null,
+            },
+            {
+              id: "l2",
+              unit: "ITEM",
+              quantity: 12,
+              spaces: null,
+              description: null,
+            },
+            {
+              id: "l3",
+              unit: "KG",
+              quantity: 400,
+              spaces: null,
+              description: null,
+            },
+          ],
+        },
+      });
+      await openDetail(page);
+
+      await page.getByText("Your earnings").scrollIntoViewIfNeeded();
+      await expect(page.getByText("Volume")).toBeVisible();
+      await expect(page.getByText("2.5 m³", { exact: true })).toBeVisible();
+      await expect(page.getByText("Loose cargo")).toBeVisible();
+      await expect(page.getByText("Pallets")).toHaveCount(0);
+      await expectFullPageScreenshot(
+        page,
+        `order-detail-mixed-cargo-${vp.name}.png`,
       );
       await expectNoAxeViolations(page);
     });

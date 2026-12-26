@@ -46,7 +46,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login with email + password */
+        /**
+         * Login with email + password
+         * @description A driver login revokes every other session of that driver (one active device). Admins and clients keep several.
+         */
         post: operations["AuthController_login"];
         delete?: never;
         options?: never;
@@ -623,6 +626,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price an order from the rate card without creating it (admin)
+         * @description Returns the line-by-line breakdown. Answers 422 when the rate card cannot price the order: it never returns a price of zero.
+         */
+        post: operations["OrdersController_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{id}": {
         parameters: {
             query?: never;
@@ -652,6 +675,23 @@ export interface paths {
         put?: never;
         /** Assign a driver + vehicle, validating §4.1 (admin) */
         post: operations["OrdersController_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an ASSIGNED or ACCEPTED order to another driver and/or vehicle, validating §4.1 (admin) */
+        post: operations["OrdersController_reassign"];
         delete?: never;
         options?: never;
         head?: never;
@@ -964,6 +1004,201 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/rate-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List rate cards with their versions */
+        get: operations["RateCardsController_findAll"];
+        put?: never;
+        /** Create the general card (no clientId) or a client card */
+        post: operations["RateCardsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rate-cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One rate card with versions and surcharges */
+        get: operations["RateCardsController_findOne"];
+        put?: never;
+        post?: never;
+        /** Delete a card that only has draft versions */
+        delete: operations["RateCardsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rate-cards/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a DRAFT version */
+        post: operations["RateCardsController_createVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rate-card-versions/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a DRAFT version */
+        delete: operations["RateCardsController_removeVersion"];
+        options?: never;
+        head?: never;
+        /** Edit a DRAFT version (409 otherwise) */
+        patch: operations["RateCardsController_updateVersion"];
+        trace?: never;
+    };
+    "/rate-card-versions/{versionId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a draft (409 when validity overlaps an active version) */
+        post: operations["RateCardsController_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rate-card-versions/{versionId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive an active version */
+        post: operations["RateCardsController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rate-card-versions/{versionId}/surcharges/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Create or replace a surcharge of a DRAFT version */
+        put: operations["RateCardsController_upsertSurcharge"];
+        post?: never;
+        /** Remove a surcharge from a DRAFT version */
+        delete: operations["RateCardsController_removeSurcharge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fuel-levies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List fuel levies, newest first */
+        get: operations["FuelLeviesController_findAll"];
+        put?: never;
+        /** Add a general or per-client fuel levy */
+        post: operations["FuelLeviesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fuel-levies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a fuel levy */
+        delete: operations["FuelLeviesController_remove"];
+        options?: never;
+        head?: never;
+        /** Edit a fuel levy */
+        patch: operations["FuelLeviesController_update"];
+        trace?: never;
+    };
+    "/public-holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the public holidays of a year, by date */
+        get: operations["HolidaysController_findByYear"];
+        put?: never;
+        /** Add a public holiday: orders on it are priced as after hours */
+        post: operations["HolidaysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public-holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a public holiday */
+        delete: operations["HolidaysController_remove"];
+        options?: never;
+        head?: never;
+        /** Edit a public holiday */
+        patch: operations["HolidaysController_update"];
         trace?: never;
     };
     "/public/tracking/{token}": {
@@ -1562,6 +1797,7 @@ export interface components {
         CreateVehicleDto: {
             /** @enum {string} */
             type: "RIGID" | "SEMI_TRAILER";
+            cargoVolumeM3?: number;
             driverId?: string;
             registrationNumber: string;
             /** @enum {string} */
@@ -1591,6 +1827,7 @@ export interface components {
             gvmKg: number;
             maxPayloadKg: number;
             palletCapacity: number;
+            cargoVolumeM3: number | null;
             cargoLengthM: number;
             cargoWidthM: number;
             cargoHeightM: number;
@@ -1604,6 +1841,7 @@ export interface components {
         UpdateVehicleDto: {
             /** @enum {string} */
             type?: "RIGID" | "SEMI_TRAILER";
+            cargoVolumeM3?: number;
             isActive?: boolean;
             registrationNumber?: string;
             /** @enum {string} */
@@ -1754,6 +1992,14 @@ export interface components {
             totalOrders: number;
             avgMargin: number;
         };
+        /** @enum {string} */
+        CargoUnit: "PALLET" | "CUBIC_METRE" | "KG" | "ITEM";
+        CargoLineDto: {
+            unit: components["schemas"]["CargoUnit"];
+            quantity: number;
+            spaces?: number;
+            description?: string;
+        };
         CreateOrderDto: {
             /** @enum {string} */
             source?: "MANUAL" | "API_INTEGRATION" | "SELF_SERVICE";
@@ -1769,6 +2015,23 @@ export interface components {
             deliveryWindowEnd?: string;
             /** @enum {string} */
             truckTypeRequired: "RIGID" | "SEMI_TRAILER";
+            cargoLines: components["schemas"]["CargoLineDto"][];
+            /** @description Tolls charged at cost, in cents. Loaded by the admin. */
+            tollsCents?: number;
+            /** @description Leave out to charge the calculated price. A different amount is an override and needs overrideReason. */
+            priceTotalCents?: number;
+            /** @description Why the price differs from the calculated one. */
+            overrideReason?: string;
+            /**
+             * @deprecated
+             * @description Deprecated: capacity is no longer priced per space.
+             */
+            pricePerSpaceCents?: number;
+            /**
+             * @deprecated
+             * @description Ignored: the server measures the distance and uses it for the price.
+             */
+            estimatedDistanceKm?: number;
             clientId: string;
             externalReference?: string;
             pickupAddress: string;
@@ -1787,17 +2050,13 @@ export interface components {
             deliveryContactName?: string;
             deliveryContactPhone?: string;
             deliveryInstructions?: string;
-            totalPallets: number;
-            totalSpaces: number;
             maxHeightM: number;
             totalWeightKg: number;
             description: string;
             specialInstructions?: string;
             requiresTailLift?: boolean;
-            priceTotalCents: number;
-            pricePerSpaceCents?: number;
+            requiresHandUnload?: boolean;
             driverPayoutCents: number;
-            estimatedDistanceKm?: number;
         };
         /** @enum {string} */
         OrderSource: "MANUAL" | "API_INTEGRATION" | "SELF_SERVICE";
@@ -1805,6 +2064,26 @@ export interface components {
         OrderType: "SCHEDULED" | "EXPRESS";
         /** @enum {string} */
         OrderStatus: "CREATED" | "ASSIGNED" | "ACCEPTED" | "EN_ROUTE_PICKUP" | "AT_PICKUP" | "LOADING" | "IN_TRANSIT" | "AT_DELIVERY" | "DELIVERED" | "CANCELLED" | "DISPUTED";
+        CargoLineResponseDto: {
+            unit: components["schemas"]["CargoUnit"];
+            id: string;
+            quantity: number;
+            spaces: number | null;
+            description: string | null;
+        };
+        /** @enum {string} */
+        PriceSource: "CALCULATED" | "OVERRIDDEN" | "MANUAL";
+        /** @enum {string} */
+        PriceLineConcept: "BASE_FEE" | "DISTANCE" | "PALLET_SPACES" | "LOOSE_CARGO" | "ITEMS" | "MINIMUM_ADJUSTMENT" | "FUEL_LEVY" | "TAIL_LIFT" | "AFTER_HOURS" | "HAND_UNLOAD" | "TOLLS";
+        PriceLineResponseDto: {
+            concept: components["schemas"]["PriceLineConcept"];
+            /** @description AUD ex-GST per unit, sub-cent precision. */
+            unitRate: number;
+            quantity: number;
+            totalCents: number;
+        };
+        /** @enum {string} */
+        DistanceSource: "DIRECTIONS" | "HAVERSINE";
         OrderEventResponseDto: {
             /** @enum {string|null} */
             fromStatus: "CREATED" | "ASSIGNED" | "ACCEPTED" | "EN_ROUTE_PICKUP" | "AT_PICKUP" | "LOADING" | "IN_TRANSIT" | "AT_DELIVERY" | "DELIVERED" | "CANCELLED" | "DISPUTED" | null;
@@ -1841,6 +2120,13 @@ export interface components {
             orderType: components["schemas"]["OrderType"];
             status: components["schemas"]["OrderStatus"];
             truckTypeRequired: components["schemas"]["TruckType"];
+            cargoLines: components["schemas"]["CargoLineResponseDto"][];
+            /** @deprecated */
+            pricePerSpaceCents: number | null;
+            priceSource: components["schemas"]["PriceSource"];
+            priceLines?: components["schemas"]["PriceLineResponseDto"][];
+            priceWarnings?: string[];
+            distanceSource: components["schemas"]["DistanceSource"];
             cancellationCause: components["schemas"]["OrderCancellationCause"] | null;
             id: string;
             orderNumber: string;
@@ -1880,10 +2166,19 @@ export interface components {
             description: string;
             specialInstructions: string | null;
             requiresTailLift: boolean;
+            requiresHandUnload: boolean;
             priceTotalCents: number | null;
-            pricePerSpaceCents: number | null;
             driverPayoutCents: number;
             ourMarginCents: number | null;
+            calculatedPriceCents: number | null;
+            rateCardVersionId: string | null;
+            fuelLevyPct: number | null;
+            minimumApplied: boolean | null;
+            tollsCents: number | null;
+            overrideReason: string | null;
+            overriddenById: string | null;
+            /** Format: date-time */
+            overriddenAt: string | null;
             estimatedDistanceKm: number | null;
             actualDistanceKm: number | null;
             publicTrackingToken: string | null;
@@ -1915,6 +2210,39 @@ export interface components {
             estimatedDistanceKm: number;
             estimatedDurationMinutes: number;
         };
+        QuoteOrderDto: {
+            /** Format: date-time */
+            pickupWindowStart: string;
+            /** Format: date-time */
+            pickupWindowEnd: string;
+            /** Format: date-time */
+            deliveryWindowStart?: string;
+            /** Format: date-time */
+            deliveryWindowEnd?: string;
+            cargoLines: components["schemas"]["CargoLineDto"][];
+            /** @description Tolls charged at cost, in cents. Loaded by the admin. */
+            tollsCents?: number;
+            clientId: string;
+            pickupLat: number;
+            pickupLng: number;
+            deliveryLat: number;
+            deliveryLng: number;
+            totalWeightKg: number;
+            requiresTailLift?: boolean;
+            requiresHandUnload?: boolean;
+        };
+        QuoteResponseDto: {
+            lines: components["schemas"]["PriceLineResponseDto"][];
+            /** @description Sum of the lines, AUD cents ex-GST. */
+            totalCents: number;
+            distanceSource: components["schemas"]["DistanceSource"];
+            /** @description Things to know about this price, e.g. the distance is a straight-line fallback. */
+            warnings: string[];
+            minimumApplied: boolean;
+            distanceKm: number;
+            rateCardVersionId: string;
+            fuelLevyPct: number;
+        };
         UpdateOrderDto: {
             /** Format: date-time */
             pickupWindowStart?: string;
@@ -1922,13 +2250,31 @@ export interface components {
             pickupWindowEnd?: string;
             /** @enum {string} */
             truckTypeRequired?: "RIGID" | "SEMI_TRAILER";
+            cargoLines?: components["schemas"]["CargoLineDto"][];
+            /** @description Leave out to charge the calculated price. A different amount is an override and needs overrideReason. */
+            priceTotalCents?: number;
             /** Format: date-time */
             deliveryWindowStart?: string;
             /** Format: date-time */
             deliveryWindowEnd?: string;
+            /** @description Tolls charged at cost, in cents. Loaded by the admin. */
+            tollsCents?: number;
+            /**
+             * @deprecated
+             * @description Deprecated: capacity is no longer priced per space.
+             */
+            pricePerSpaceCents?: number;
+            /** @description Why the price differs from the calculated one. */
+            overrideReason?: string;
+            /**
+             * @deprecated
+             * @description Ignored: the server measures the distance and uses it for the price.
+             */
+            estimatedDistanceKm?: number;
             /** @enum {string} */
             orderType?: "SCHEDULED" | "EXPRESS";
             requiresTailLift?: boolean;
+            requiresHandUnload?: boolean;
             pickupAddress?: string;
             pickupSuburb?: string;
             pickupPostcode?: string;
@@ -1939,12 +2285,9 @@ export interface components {
             deliveryPostcode?: string;
             deliveryLat?: number;
             deliveryLng?: number;
-            totalPallets?: number;
-            totalSpaces?: number;
             maxHeightM?: number;
             totalWeightKg?: number;
             description?: string;
-            priceTotalCents?: number;
             driverPayoutCents?: number;
             externalReference?: string;
             pickupContactName?: string;
@@ -1954,8 +2297,6 @@ export interface components {
             deliveryContactPhone?: string;
             deliveryInstructions?: string;
             specialInstructions?: string;
-            pricePerSpaceCents?: number;
-            estimatedDistanceKm?: number;
         };
         AssignOrderDto: {
             driverId: string;
@@ -2110,6 +2451,171 @@ export interface components {
         InvoicePdfResponseDto: {
             url: string;
             expiresInSeconds: number;
+        };
+        /** @enum {string} */
+        RateCardVersionStatus: "DRAFT" | "ACTIVE" | "ARCHIVED";
+        /** @enum {string} */
+        SurchargeType: "TAIL_LIFT" | "WAITING_TIME" | "AFTER_HOURS" | "HAND_UNLOAD" | "TOLLS";
+        /** @enum {string} */
+        SurchargeBasis: "PER_PALLET_SPACE" | "PER_ORDER" | "PER_HOUR" | "FIXED" | "PERCENT" | "AT_COST";
+        SurchargeResponseDto: {
+            type: components["schemas"]["SurchargeType"];
+            basis: components["schemas"]["SurchargeBasis"];
+            amount: number | null;
+            id: string;
+            freeMinutes: number | null;
+            incrementMinutes: number | null;
+            businessHoursStart: string | null;
+            businessHoursEnd: string | null;
+        };
+        RateCardVersionResponseDto: {
+            status: components["schemas"]["RateCardVersionStatus"];
+            baseFee: number | null;
+            perKm: number | null;
+            perPalletSpace: number | null;
+            perChargeableKg: number | null;
+            perItem: number | null;
+            minimumCharge: number | null;
+            cubicFactorKgPerM3: number | null;
+            surcharges: components["schemas"]["SurchargeResponseDto"][];
+            id: string;
+            rateCardId: string;
+            /** Format: date-time */
+            effectiveFrom: string;
+            /** Format: date-time */
+            effectiveTo: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RateCardResponseDto: {
+            versions: components["schemas"]["RateCardVersionResponseDto"][];
+            id: string;
+            clientId: string | null;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateRateCardDto: {
+            /** @description Client the card belongs to; omit for the general card */
+            clientId?: string;
+            name: string;
+        };
+        CreateRateCardVersionDto: {
+            /** @description Start of validity (inclusive) */
+            effectiveFrom: string;
+            /** @description End of validity (exclusive); omit for open-ended */
+            effectiveTo?: string;
+            /** @description Flat fee per order */
+            baseFee?: number;
+            /** @description Rate per kilometre */
+            perKm?: number;
+            /** @description Rate per pallet space */
+            perPalletSpace?: number;
+            /** @description Rate per chargeable kilogram */
+            perChargeableKg?: number;
+            /** @description Handling rate per item */
+            perItem?: number;
+            /** @description Minimum charge per order */
+            minimumCharge?: number;
+            /** @description Cubic weight factor in kg per m3 (default 250 on the general card) */
+            cubicFactorKgPerM3?: number;
+        };
+        UpdateRateCardVersionDto: {
+            /** @description Start of validity (inclusive) */
+            effectiveFrom?: string;
+            /** @description End of validity (exclusive); omit for open-ended */
+            effectiveTo?: string;
+            /** @description Flat fee per order */
+            baseFee?: number;
+            /** @description Rate per kilometre */
+            perKm?: number;
+            /** @description Rate per pallet space */
+            perPalletSpace?: number;
+            /** @description Rate per chargeable kilogram */
+            perChargeableKg?: number;
+            /** @description Handling rate per item */
+            perItem?: number;
+            /** @description Minimum charge per order */
+            minimumCharge?: number;
+            /** @description Cubic weight factor in kg per m3 (default 250 on the general card) */
+            cubicFactorKgPerM3?: number;
+        };
+        UpsertSurchargeDto: {
+            basis?: components["schemas"]["SurchargeBasis"];
+            /** @description AUD ex-GST, or percentage points for PERCENT. Omit for AT_COST (tolls). */
+            amount?: number;
+            /** @description Waiting time: free minutes */
+            freeMinutes?: number;
+            /** @description Waiting time: billing increment in minutes (default 15) */
+            incrementMinutes?: number;
+            /** @description After hours: normal hours start, HH:mm Melbourne time */
+            businessHoursStart?: string;
+            /** @description After hours: normal hours end, HH:mm Melbourne time */
+            businessHoursEnd?: string;
+        };
+        FuelLevyResponseDto: {
+            /** @description Percentage points */
+            percent: number;
+            id: string;
+            clientId: string | null;
+            /** Format: date-time */
+            effectiveFrom: string;
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateFuelLevyDto: {
+            /** @description Client the levy belongs to; omit for the general levy */
+            clientId?: string;
+            /** @description Percentage points, e.g. 12.5 */
+            percent: number;
+            effectiveFrom: string;
+            /** @description e.g. the Fair Work order it follows */
+            note?: string;
+        };
+        UpdateFuelLevyDto: {
+            /** @description Percentage points, e.g. 12.5 */
+            percent?: number;
+            effectiveFrom?: string;
+            /** @description e.g. the Fair Work order it follows */
+            note?: string;
+        };
+        HolidayResponseDto: {
+            /**
+             * @description Melbourne calendar day
+             * @example 2026-11-03
+             */
+            date: string;
+            id: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateHolidayDto: {
+            /**
+             * @description Melbourne calendar day, YYYY-MM-DD
+             * @example 2026-11-03
+             */
+            date: string;
+            /** @example Melbourne Cup Day */
+            name: string;
+        };
+        UpdateHolidayDto: {
+            /**
+             * @description Melbourne calendar day, YYYY-MM-DD
+             * @example 2026-11-03
+             */
+            date?: string;
+            /** @example Melbourne Cup Day */
+            name?: string;
         };
         PublicLocation: {
             lat: number;
@@ -2595,7 +3101,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2713,7 +3219,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Refresh token is unknown, expired or already rotated */
+            /** @description Refresh token is unknown, expired or already rotated; `error: 'SESSION_REPLACED'` when the driver signed in on another device */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2770,7 +3276,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2825,7 +3331,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2889,7 +3395,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2953,7 +3459,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3019,7 +3525,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3089,7 +3595,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3155,7 +3661,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3221,7 +3727,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3298,7 +3804,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3366,7 +3872,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3432,7 +3938,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3502,7 +4008,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3576,7 +4082,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3644,7 +4150,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3710,7 +4216,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3776,7 +4282,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3846,7 +4352,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3914,7 +4420,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3990,7 +4496,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4058,7 +4564,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4124,7 +4630,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4194,7 +4700,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4272,7 +4778,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4340,7 +4846,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4406,7 +4912,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4472,7 +4978,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4536,7 +5042,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4591,7 +5097,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4646,7 +5152,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4701,7 +5207,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4756,7 +5262,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4811,7 +5317,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4869,7 +5375,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4929,7 +5435,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4995,7 +5501,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5065,7 +5571,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5133,7 +5639,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5218,7 +5724,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5286,7 +5792,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5354,7 +5860,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5380,6 +5886,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OrdersController_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No rate card version covers the order */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Rate limit exceeded — retry after the window resets */
             429: {
@@ -5420,7 +6001,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5490,7 +6071,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5560,7 +6141,77 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    OrdersController_reassign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5626,7 +6277,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5696,7 +6347,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5766,7 +6417,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5832,7 +6483,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5896,7 +6547,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -5962,7 +6613,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6032,7 +6683,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6102,7 +6753,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6181,7 +6832,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6251,7 +6902,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6321,7 +6972,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6387,7 +7038,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6457,7 +7108,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6522,7 +7173,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6590,7 +7241,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6665,7 +7316,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6731,7 +7382,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6797,7 +7448,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6863,7 +7514,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6929,7 +7580,1298 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_findAll: {
+        parameters: {
+            query: {
+                /** @description Only the card of this client */
+                clientId?: string;
+                page: number;
+                limit: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["RateCardResponseDto"][];
+                        total: number;
+                        page: number;
+                        limit: number;
+                        totalPages: number;
+                    };
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRateCardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_createVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRateCardVersionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardVersionResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_removeVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_updateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRateCardVersionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardVersionResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardVersionResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardVersionResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_upsertSurcharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+                type: components["schemas"]["SurchargeType"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertSurchargeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurchargeResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    RateCardsController_removeSurcharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+                type: components["schemas"]["SurchargeType"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    FuelLeviesController_findAll: {
+        parameters: {
+            query: {
+                /** @description Only the levies of this client */
+                clientId?: string;
+                page: number;
+                limit: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["FuelLevyResponseDto"][];
+                        total: number;
+                        page: number;
+                        limit: number;
+                        totalPages: number;
+                    };
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    FuelLeviesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFuelLevyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FuelLevyResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    FuelLeviesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    FuelLeviesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFuelLevyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FuelLevyResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    HolidaysController_findByYear: {
+        parameters: {
+            query: {
+                /** @description Calendar year to list */
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayResponseDto"][];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    HolidaysController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHolidayDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    HolidaysController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Authenticated but the role may not perform this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description No record with that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rate limit exceeded — retry after the window resets */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    HolidaysController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHolidayDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayResponseDto"];
+                };
+            };
+            /** @description Malformed payload or query — one message per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7051,7 +8993,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7117,7 +9059,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7183,7 +9125,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7258,7 +9200,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7328,7 +9270,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7396,7 +9338,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7462,7 +9404,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7528,7 +9470,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7598,7 +9540,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7668,7 +9610,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7744,7 +9686,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7812,7 +9754,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7878,7 +9820,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7946,7 +9888,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8023,7 +9965,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8091,7 +10033,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8157,7 +10099,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8227,7 +10169,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8297,7 +10239,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8361,7 +10303,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8418,7 +10360,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8475,7 +10417,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8532,7 +10474,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8589,7 +10531,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8644,7 +10586,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8699,7 +10641,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8756,7 +10698,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Missing, expired or malformed bearer token */
+            /** @description Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone */
             401: {
                 headers: {
                     [name: string]: unknown;

@@ -10,6 +10,7 @@ import {
   mockEmptyLists,
   signInAsDriver,
   viewports,
+  palletLines,
 } from "./support/app";
 
 const base = {
@@ -38,6 +39,7 @@ const base = {
   deliveryWindowStart: "2026-11-27T00:00:00.000Z",
   deliveryWindowEnd: "2026-11-27T01:00:00.000Z",
   totalPallets: 6,
+  cargoLines: palletLines(6),
   totalSpaces: 6,
   maxHeightM: 1.4,
   totalWeightKg: 2400,

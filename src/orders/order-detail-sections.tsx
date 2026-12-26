@@ -14,6 +14,13 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
+import {
+  formatVolume,
+  itemsOf,
+  looseKgOf,
+  palletCountOf,
+  volumeOf,
+} from "./cargo-lines";
 import { openNavigation } from "./open-links";
 import { formatWeight } from "./order-card";
 import { pickupNoticeOf } from "./pickup-notice";
@@ -177,13 +184,32 @@ function Tile({ label, value }: { label: string; value: string }) {
   );
 }
 
+function cargoTiles(order: Order): { label: string; value: string }[] {
+  const tiles: { label: string; value: string }[] = [];
+  const pallets = palletCountOf(order);
+  if (pallets > 0) {
+    tiles.push({ label: "Pallets", value: String(pallets) });
+    tiles.push({ label: "Spaces", value: String(order.totalSpaces) });
+  }
+  const volume = volumeOf(order);
+  if (volume > 0) tiles.push({ label: "Volume", value: formatVolume(volume) });
+  const items = itemsOf(order);
+  if (items > 0) tiles.push({ label: "Items", value: String(items) });
+  const looseKg = looseKgOf(order);
+  if (looseKg > 0) {
+    tiles.push({ label: "Loose cargo", value: formatWeight(looseKg) });
+  }
+  return tiles;
+}
+
 export function CargoCard({ order }: { order: Order }): React.JSX.Element {
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Cargo</Text>
       <View style={styles.tiles}>
-        <Tile label="Pallets" value={String(order.totalPallets)} />
-        <Tile label="Spaces" value={String(order.totalSpaces)} />
+        {cargoTiles(order).map((tile) => (
+          <Tile key={tile.label} label={tile.label} value={tile.value} />
+        ))}
         <Tile label="Weight" value={formatWeight(order.totalWeightKg)} />
         <Tile
           label="Max height"

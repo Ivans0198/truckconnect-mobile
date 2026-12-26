@@ -30,6 +30,7 @@ import { locationCheckOf, type LocationCheck } from "./location-check";
 import { LocationRow } from "./location-row";
 import { podLocation } from "./pod-location";
 import { writeSignature, type PodOrder } from "./pod-files";
+import { cargoText } from "@/orders/cargo-lines";
 import { PodStepFrame } from "./pod-step-frame";
 import { SignaturePad, type Stroke } from "./signature-pad";
 import type { PodDraft } from "./types";
@@ -244,8 +245,7 @@ function SignatureForm({
 }
 
 function summaryOf(order: OrderWithPending): string {
-  const pallets = `${order.totalPallets} ${order.totalPallets === 1 ? "pallet" : "pallets"}`;
-  return `Order ${order.orderNumber} · ${pallets} · ${formatAud(order.driverPayoutCents)} to payout`;
+  return `Order ${order.orderNumber} · ${cargoText(order)} · ${formatAud(order.driverPayoutCents)} to payout`;
 }
 
 // La posición es informativa: se lee una vez al entrar, sin pedir permisos.

@@ -3,7 +3,8 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 import { colors, fontFamily, fontSize, spacing } from "@/theme/tokens";
 
-import { formatPallets, formatWeight } from "./order-card";
+import { cargoParts } from "./cargo-lines";
+import { formatWeight } from "./order-card";
 import type { Order } from "./types";
 
 const TAIL_LIFT_LABEL = "Tail-lift";
@@ -11,16 +12,23 @@ const TAIL_LIFT_SPOKEN = "tail-lift required";
 const SEPARATOR = " · ";
 
 type CargoSummaryProps = {
-  order: Pick<Order, "totalPallets" | "totalWeightKg" | "requiresTailLift">;
+  order: Pick<
+    Order,
+    | "cargoLines"
+    | "totalPallets"
+    | "totalSpaces"
+    | "totalWeightKg"
+    | "requiresTailLift"
+  >;
 };
 
 // Lo esencial de la carga, siempre a la vista. Sin `numberOfLines`: con la
 // fuente grande se parte en dos líneas en lugar de cortarse.
 export function CargoSummary({ order }: CargoSummaryProps): React.JSX.Element {
-  const pallets = formatPallets(order.totalPallets);
+  const cargo = cargoParts(order);
   const weight = formatWeight(order.totalWeightKg);
-  const visible = [pallets, weight];
-  const spoken = [pallets, weight];
+  const visible = [...cargo, weight];
+  const spoken = [...cargo, weight];
   if (order.requiresTailLift) {
     visible.push(TAIL_LIFT_LABEL);
     spoken.push(TAIL_LIFT_SPOKEN);

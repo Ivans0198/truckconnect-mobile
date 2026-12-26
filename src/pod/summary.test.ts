@@ -49,6 +49,31 @@ describe("arrivedAtOf", () => {
 });
 
 describe("podSummaryOf", () => {
+  it("names every unit of mixed cargo and never 0 pallets", () => {
+    const order = withPending({
+      totalPallets: 0,
+      totalSpaces: 0,
+      cargoLines: [
+        {
+          id: "a",
+          unit: "CUBIC_METRE",
+          quantity: 2.5,
+          spaces: null,
+          description: null,
+        },
+        {
+          id: "b",
+          unit: "ITEM",
+          quantity: 12,
+          spaces: null,
+          description: null,
+        },
+      ],
+    });
+
+    expect(podSummaryOf(order, COMPLETE).cargo).toBe("2.5 m³, 12 items");
+  });
+
   it("builds the card from the order and the draft", () => {
     const summary = podSummaryOf(withPending(), COMPLETE);
 
@@ -61,7 +86,7 @@ describe("podSummaryOf", () => {
       signedByName: "Pat Receiving",
       signedByRole: "Dock manager",
       signedAt: podSignatureFile.capturedAt,
-      pallets: atDeliveryOrder.totalPallets,
+      cargo: "8 pallets",
       payoutCents: atDeliveryOrder.driverPayoutCents,
     });
   });

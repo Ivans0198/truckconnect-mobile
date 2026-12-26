@@ -14,6 +14,7 @@ import {
   TOUCH_TARGET_MIN,
 } from "@/theme/tokens";
 
+import { cargoText } from "./cargo-lines";
 import { tripStepOf } from "./lifecycle";
 import { statusLabelOf } from "./order-status-label";
 import {
@@ -76,10 +77,6 @@ export function badgeLabelOf({ order, badge }: TodayOrder): string {
   }
   if (badge === "unknown") return statusLabelOf(order.status);
   return BADGE_LABELS[badge];
-}
-
-export function formatPallets(count: number): string {
-  return `${count} ${count === 1 ? "pallet" : "pallets"}`;
 }
 
 export function formatWeight(kg: number): string {
@@ -172,9 +169,7 @@ export function OrderCard({
         <View style={styles.facts}>
           <View style={styles.fact}>
             <Icon path={PALLET_ICON} />
-            <Text style={styles.factText}>
-              {formatPallets(order.totalPallets)}
-            </Text>
+            <Text style={styles.factText}>{cargoText(order)}</Text>
           </View>
           <View style={styles.fact}>
             <Icon path={WEIGHT_ICON} />

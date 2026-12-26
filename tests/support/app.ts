@@ -355,3 +355,16 @@ export async function setWebCamera(
     ).__truckconnectCamera = value;
   }, state);
 }
+
+// Las líneas de carga de una orden de `count` pallets, como las devuelve la API.
+export function palletLines(count: number) {
+  return [
+    {
+      id: "line-pallets",
+      unit: "PALLET",
+      quantity: count,
+      spaces: count,
+      description: null,
+    },
+  ];
+}

@@ -14,6 +14,7 @@ import {
   signInAsDriver,
   standAtSite,
   viewports,
+  palletLines,
 } from "./support/app";
 import { mockEvidence } from "./support/evidence";
 import {
@@ -54,6 +55,7 @@ function activeOrder(status: string, overrides: Record<string, unknown> = {}) {
     deliveryWindowStart: "2026-11-27T00:30:00.000Z",
     deliveryWindowEnd: "2026-11-27T01:30:00.000Z",
     totalPallets: 6,
+    cargoLines: palletLines(6),
     totalSpaces: 6,
     maxHeightM: 1.8,
     totalWeightKg: 2400,

@@ -203,7 +203,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -247,6 +247,7 @@
       "post": {
         "operationId": "AuthController_login",
         "summary": "Login with email + password",
+        "description": "A driver login revokes every other session of that driver (one active device). Admins and clients keep several.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -352,7 +353,7 @@
             }
           },
           "401": {
-            "description": "Refresh token is unknown, expired or already rotated",
+            "description": "Refresh token is unknown, expired or already rotated; `error: 'SESSION_REPLACED'` when the driver signed in on another device",
             "content": {
               "application/json": {
                 "schema": {
@@ -417,7 +418,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -484,7 +485,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -600,7 +601,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -677,7 +678,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -763,7 +764,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -857,7 +858,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -943,7 +944,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1029,7 +1030,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1116,7 +1117,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1272,7 +1273,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1358,7 +1359,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1452,7 +1453,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1539,7 +1540,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1671,7 +1672,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1757,7 +1758,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1851,7 +1852,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -1935,7 +1936,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2022,7 +2023,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2109,7 +2110,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2270,7 +2271,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2356,7 +2357,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2452,7 +2453,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2623,7 +2624,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2710,7 +2711,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2799,7 +2800,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2885,7 +2886,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -2962,7 +2963,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3029,7 +3030,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3096,7 +3097,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3163,7 +3164,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3230,7 +3231,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3297,7 +3298,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3386,7 +3387,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3483,7 +3484,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3569,7 +3570,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3665,7 +3666,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3765,7 +3766,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -3852,7 +3853,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4066,7 +4067,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4153,7 +4154,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4181,6 +4182,97 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "orders"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/orders/quote": {
+      "post": {
+        "operationId": "OrdersController_quote",
+        "summary": "Price an order from the rate card without creating it (admin)",
+        "description": "Returns the line-by-line breakdown. Answers 422 when the rate card cannot price the order: it never returns a price of zero.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No rate card version covers the order"
           },
           "429": {
             "description": "Rate limit exceeded — retry after the window resets",
@@ -4239,7 +4331,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4333,7 +4425,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4429,7 +4521,103 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "orders"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/orders/{id}/reassign": {
+      "post": {
+        "operationId": "OrdersController_reassign",
+        "summary": "Move an ASSIGNED or ACCEPTED order to another driver and/or vehicle, validating §4.1 (admin)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4515,7 +4703,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4611,7 +4799,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4707,7 +4895,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4793,7 +4981,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4870,7 +5058,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -4956,7 +5144,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5052,7 +5240,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5148,7 +5336,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5254,7 +5442,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5350,7 +5538,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5446,7 +5634,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5542,7 +5730,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5629,7 +5817,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5716,7 +5904,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5803,7 +5991,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -5952,7 +6140,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6038,7 +6226,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6124,7 +6312,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6210,7 +6398,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6296,7 +6484,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6338,6 +6526,1763 @@
         },
         "tags": [
           "invoicing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/rate-cards": {
+      "get": {
+        "operationId": "RateCardsController_findAll",
+        "summary": "List rate cards with their versions",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "Only the card of this client",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RateCardResponseDto"
+                      }
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "page": {
+                      "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "totalPages": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "limit",
+                    "totalPages"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "RateCardsController_create",
+        "summary": "Create the general card (no clientId) or a client card",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRateCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/rate-cards/{id}": {
+      "get": {
+        "operationId": "RateCardsController_findOne",
+        "summary": "One rate card with versions and surcharges",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "RateCardsController_remove",
+        "summary": "Delete a card that only has draft versions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/rate-cards/{id}/versions": {
+      "post": {
+        "operationId": "RateCardsController_createVersion",
+        "summary": "Create a DRAFT version",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRateCardVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/rate-card-versions/{versionId}": {
+      "patch": {
+        "operationId": "RateCardsController_updateVersion",
+        "summary": "Edit a DRAFT version (409 otherwise)",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRateCardVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "RateCardsController_removeVersion",
+        "summary": "Delete a DRAFT version",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/rate-card-versions/{versionId}/activate": {
+      "post": {
+        "operationId": "RateCardsController_activate",
+        "summary": "Activate a draft (409 when validity overlaps an active version)",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/rate-card-versions/{versionId}/archive": {
+      "post": {
+        "operationId": "RateCardsController_archive",
+        "summary": "Archive an active version",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardVersionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/rate-card-versions/{versionId}/surcharges/{type}": {
+      "put": {
+        "operationId": "RateCardsController_upsertSurcharge",
+        "summary": "Create or replace a surcharge of a DRAFT version",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/SurchargeType"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSurchargeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurchargeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "RateCardsController_removeSurcharge",
+        "summary": "Remove a surcharge from a DRAFT version",
+        "parameters": [
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/SurchargeType"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/fuel-levies": {
+      "get": {
+        "operationId": "FuelLeviesController_findAll",
+        "summary": "List fuel levies, newest first",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "Only the levies of this client",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FuelLevyResponseDto"
+                      }
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "page": {
+                      "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "totalPages": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "limit",
+                    "totalPages"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "FuelLeviesController_create",
+        "summary": "Add a general or per-client fuel levy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFuelLevyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelLevyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/fuel-levies/{id}": {
+      "patch": {
+        "operationId": "FuelLeviesController_update",
+        "summary": "Edit a fuel levy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFuelLevyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelLevyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "FuelLeviesController_remove",
+        "summary": "Delete a fuel levy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "pricing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/public-holidays": {
+      "get": {
+        "operationId": "HolidaysController_findByYear",
+        "summary": "List the public holidays of a year, by date",
+        "parameters": [
+          {
+            "name": "year",
+            "required": true,
+            "in": "query",
+            "description": "Calendar year to list",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HolidayResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "holidays"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "HolidaysController_create",
+        "summary": "Add a public holiday: orders on it are priced as after hours",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHolidayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "holidays"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/public-holidays/{id}": {
+      "patch": {
+        "operationId": "HolidaysController_update",
+        "summary": "Edit a public holiday",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHolidayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "holidays"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "HolidaysController_remove",
+        "summary": "Delete a public holiday",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Malformed payload or query — one message per invalid field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated but the role may not perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — retry after the window resets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "holidays"
         ],
         "security": [
           {
@@ -6491,7 +8436,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6572,7 +8517,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6658,7 +8603,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6806,7 +8751,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6920,7 +8865,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7007,7 +8952,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7093,7 +9038,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7179,7 +9124,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7275,7 +9220,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7371,7 +9316,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7521,7 +9466,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7608,7 +9553,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7694,7 +9639,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7781,7 +9726,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7868,7 +9813,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8024,7 +9969,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8110,7 +10055,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8206,7 +10151,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8302,7 +10247,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8379,7 +10324,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8460,7 +10405,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8541,7 +10486,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8622,7 +10567,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8703,7 +10648,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8773,7 +10718,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8843,7 +10788,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8925,7 +10870,7 @@
             }
           },
           "401": {
-            "description": "Missing, expired or malformed bearer token",
+            "description": "Missing, expired or malformed bearer token. A driver's token also gets 401 with `error: 'SESSION_REPLACED'` (message 'Signed in on another device') once the driver signs in on another phone",
             "content": {
               "application/json": {
                 "schema": {
@@ -9434,6 +11379,11 @@
               "SEMI_TRAILER"
             ]
           },
+          "cargoVolumeM3": {
+            "type": "number",
+            "maximum": 9999.99,
+            "minimum": 0.01
+          },
           "driverId": {
             "type": "string"
           },
@@ -9554,6 +11504,10 @@
           "palletCapacity": {
             "type": "number"
           },
+          "cargoVolumeM3": {
+            "type": "number",
+            "nullable": true
+          },
           "cargoLengthM": {
             "type": "number"
           },
@@ -9590,6 +11544,7 @@
           "gvmKg",
           "maxPayloadKg",
           "palletCapacity",
+          "cargoVolumeM3",
           "cargoLengthM",
           "cargoWidthM",
           "cargoHeightM",
@@ -9608,6 +11563,11 @@
               "RIGID",
               "SEMI_TRAILER"
             ]
+          },
+          "cargoVolumeM3": {
+            "type": "number",
+            "maximum": 9999.99,
+            "minimum": 0.01
           },
           "isActive": {
             "type": "boolean"
@@ -10185,6 +12145,41 @@
           "avgMargin"
         ]
       },
+      "CargoUnit": {
+        "type": "string",
+        "enum": [
+          "PALLET",
+          "CUBIC_METRE",
+          "KG",
+          "ITEM"
+        ]
+      },
+      "CargoLineDto": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "$ref": "#/components/schemas/CargoUnit"
+          },
+          "quantity": {
+            "type": "number",
+            "maximum": 99999999,
+            "minimum": 0.01
+          },
+          "spaces": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99999999
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "unit",
+          "quantity"
+        ]
+      },
       "CreateOrderDto": {
         "type": "object",
         "properties": {
@@ -10229,6 +12224,43 @@
               "RIGID",
               "SEMI_TRAILER"
             ]
+          },
+          "cargoLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CargoLineDto"
+            }
+          },
+          "tollsCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Tolls charged at cost, in cents. Loaded by the admin."
+          },
+          "priceTotalCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Leave out to charge the calculated price. A different amount is an override and needs overrideReason."
+          },
+          "overrideReason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why the price differs from the calculated one."
+          },
+          "pricePerSpaceCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "deprecated": true,
+            "description": "Deprecated: capacity is no longer priced per space."
+          },
+          "estimatedDistanceKm": {
+            "type": "number",
+            "maximum": 10000,
+            "minimum": 1,
+            "deprecated": true,
+            "description": "Ignored: the server measures the distance and uses it for the price."
           },
           "clientId": {
             "type": "string"
@@ -10297,14 +12329,6 @@
             "type": "string",
             "maxLength": 500
           },
-          "totalPallets": {
-            "type": "number",
-            "minimum": 1
-          },
-          "totalSpaces": {
-            "type": "number",
-            "minimum": 1
-          },
           "maxHeightM": {
             "type": "number",
             "maximum": 1.6,
@@ -10326,31 +12350,20 @@
           "requiresTailLift": {
             "type": "boolean"
           },
-          "priceTotalCents": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000000000
-          },
-          "pricePerSpaceCents": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000000000
+          "requiresHandUnload": {
+            "type": "boolean"
           },
           "driverPayoutCents": {
             "type": "number",
             "minimum": 0,
             "maximum": 1000000000
-          },
-          "estimatedDistanceKm": {
-            "type": "number",
-            "maximum": 10000,
-            "minimum": 1
           }
         },
         "required": [
           "pickupWindowStart",
           "pickupWindowEnd",
           "truckTypeRequired",
+          "cargoLines",
           "clientId",
           "pickupAddress",
           "pickupSuburb",
@@ -10362,12 +12375,9 @@
           "deliveryPostcode",
           "deliveryLat",
           "deliveryLng",
-          "totalPallets",
-          "totalSpaces",
           "maxHeightM",
           "totalWeightKg",
           "description",
-          "priceTotalCents",
           "driverPayoutCents"
         ]
       },
@@ -10400,6 +12410,90 @@
           "DELIVERED",
           "CANCELLED",
           "DISPUTED"
+        ]
+      },
+      "CargoLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "$ref": "#/components/schemas/CargoUnit"
+          },
+          "id": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "spaces": {
+            "type": "number",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "unit",
+          "id",
+          "quantity",
+          "spaces",
+          "description"
+        ]
+      },
+      "PriceSource": {
+        "type": "string",
+        "enum": [
+          "CALCULATED",
+          "OVERRIDDEN",
+          "MANUAL"
+        ]
+      },
+      "PriceLineConcept": {
+        "type": "string",
+        "enum": [
+          "BASE_FEE",
+          "DISTANCE",
+          "PALLET_SPACES",
+          "LOOSE_CARGO",
+          "ITEMS",
+          "MINIMUM_ADJUSTMENT",
+          "FUEL_LEVY",
+          "TAIL_LIFT",
+          "AFTER_HOURS",
+          "HAND_UNLOAD",
+          "TOLLS"
+        ]
+      },
+      "PriceLineResponseDto": {
+        "type": "object",
+        "properties": {
+          "concept": {
+            "$ref": "#/components/schemas/PriceLineConcept"
+          },
+          "unitRate": {
+            "type": "number",
+            "description": "AUD ex-GST per unit, sub-cent precision."
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "totalCents": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "concept",
+          "unitRate",
+          "quantity",
+          "totalCents"
+        ]
+      },
+      "DistanceSource": {
+        "type": "string",
+        "enum": [
+          "DIRECTIONS",
+          "HAVERSINE"
         ]
       },
       "OrderEventResponseDto": {
@@ -10555,6 +12649,37 @@
           "truckTypeRequired": {
             "$ref": "#/components/schemas/TruckType"
           },
+          "cargoLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CargoLineResponseDto"
+            }
+          },
+          "pricePerSpaceCents": {
+            "type": "number",
+            "nullable": true,
+            "deprecated": true
+          },
+          "priceSource": {
+            "nullable": true,
+            "$ref": "#/components/schemas/PriceSource"
+          },
+          "priceLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceLineResponseDto"
+            }
+          },
+          "priceWarnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distanceSource": {
+            "nullable": true,
+            "$ref": "#/components/schemas/DistanceSource"
+          },
           "cancellationCause": {
             "nullable": true,
             "allOf": [
@@ -10681,11 +12806,10 @@
           "requiresTailLift": {
             "type": "boolean"
           },
-          "priceTotalCents": {
-            "type": "number",
-            "nullable": true
+          "requiresHandUnload": {
+            "type": "boolean"
           },
-          "pricePerSpaceCents": {
+          "priceTotalCents": {
             "type": "number",
             "nullable": true
           },
@@ -10694,6 +12818,39 @@
           },
           "ourMarginCents": {
             "type": "number",
+            "nullable": true
+          },
+          "calculatedPriceCents": {
+            "type": "number",
+            "nullable": true
+          },
+          "rateCardVersionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "fuelLevyPct": {
+            "type": "number",
+            "nullable": true
+          },
+          "minimumApplied": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "tollsCents": {
+            "type": "number",
+            "nullable": true
+          },
+          "overrideReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "overriddenById": {
+            "type": "string",
+            "nullable": true
+          },
+          "overriddenAt": {
+            "format": "date-time",
+            "type": "string",
             "nullable": true
           },
           "estimatedDistanceKm": {
@@ -10765,6 +12922,10 @@
           "orderType",
           "status",
           "truckTypeRequired",
+          "cargoLines",
+          "pricePerSpaceCents",
+          "priceSource",
+          "distanceSource",
           "cancellationCause",
           "id",
           "orderNumber",
@@ -10800,10 +12961,18 @@
           "description",
           "specialInstructions",
           "requiresTailLift",
+          "requiresHandUnload",
           "priceTotalCents",
-          "pricePerSpaceCents",
           "driverPayoutCents",
           "ourMarginCents",
+          "calculatedPriceCents",
+          "rateCardVersionId",
+          "fuelLevyPct",
+          "minimumApplied",
+          "tollsCents",
+          "overrideReason",
+          "overriddenById",
+          "overriddenAt",
           "estimatedDistanceKm",
           "actualDistanceKm",
           "publicTrackingToken",
@@ -10855,6 +13024,127 @@
           "estimatedDurationMinutes"
         ]
       },
+      "QuoteOrderDto": {
+        "type": "object",
+        "properties": {
+          "pickupWindowStart": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "pickupWindowEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "deliveryWindowStart": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "deliveryWindowEnd": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "cargoLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CargoLineDto"
+            }
+          },
+          "tollsCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Tolls charged at cost, in cents. Loaded by the admin."
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "pickupLat": {
+            "type": "number"
+          },
+          "pickupLng": {
+            "type": "number"
+          },
+          "deliveryLat": {
+            "type": "number"
+          },
+          "deliveryLng": {
+            "type": "number"
+          },
+          "totalWeightKg": {
+            "type": "number",
+            "maximum": 200000,
+            "minimum": 1
+          },
+          "requiresTailLift": {
+            "type": "boolean"
+          },
+          "requiresHandUnload": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pickupWindowStart",
+          "pickupWindowEnd",
+          "cargoLines",
+          "clientId",
+          "pickupLat",
+          "pickupLng",
+          "deliveryLat",
+          "deliveryLng",
+          "totalWeightKg"
+        ]
+      },
+      "QuoteResponseDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceLineResponseDto"
+            }
+          },
+          "totalCents": {
+            "type": "number",
+            "description": "Sum of the lines, AUD cents ex-GST."
+          },
+          "distanceSource": {
+            "$ref": "#/components/schemas/DistanceSource"
+          },
+          "warnings": {
+            "description": "Things to know about this price, e.g. the distance is a straight-line fallback.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minimumApplied": {
+            "type": "boolean"
+          },
+          "distanceKm": {
+            "type": "number"
+          },
+          "rateCardVersionId": {
+            "type": "string"
+          },
+          "fuelLevyPct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lines",
+          "totalCents",
+          "distanceSource",
+          "warnings",
+          "minimumApplied",
+          "distanceKm",
+          "rateCardVersionId",
+          "fuelLevyPct"
+        ]
+      },
       "UpdateOrderDto": {
         "type": "object",
         "properties": {
@@ -10875,6 +13165,18 @@
               "SEMI_TRAILER"
             ]
           },
+          "cargoLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CargoLineDto"
+            }
+          },
+          "priceTotalCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Leave out to charge the calculated price. A different amount is an override and needs overrideReason."
+          },
           "deliveryWindowStart": {
             "type": "string",
             "format": "date-time",
@@ -10885,6 +13187,31 @@
             "format": "date-time",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
           },
+          "tollsCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Tolls charged at cost, in cents. Loaded by the admin."
+          },
+          "pricePerSpaceCents": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "deprecated": true,
+            "description": "Deprecated: capacity is no longer priced per space."
+          },
+          "overrideReason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why the price differs from the calculated one."
+          },
+          "estimatedDistanceKm": {
+            "type": "number",
+            "maximum": 10000,
+            "minimum": 1,
+            "deprecated": true,
+            "description": "Ignored: the server measures the distance and uses it for the price."
+          },
           "orderType": {
             "type": "string",
             "enum": [
@@ -10893,6 +13220,9 @@
             ]
           },
           "requiresTailLift": {
+            "type": "boolean"
+          },
+          "requiresHandUnload": {
             "type": "boolean"
           },
           "pickupAddress": {
@@ -10931,14 +13261,6 @@
           "deliveryLng": {
             "type": "number"
           },
-          "totalPallets": {
-            "type": "number",
-            "minimum": 1
-          },
-          "totalSpaces": {
-            "type": "number",
-            "minimum": 1
-          },
           "maxHeightM": {
             "type": "number",
             "maximum": 1.6,
@@ -10952,11 +13274,6 @@
           "description": {
             "type": "string",
             "maxLength": 500
-          },
-          "priceTotalCents": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000000000
           },
           "driverPayoutCents": {
             "type": "number",
@@ -10994,16 +13311,6 @@
           "specialInstructions": {
             "type": "string",
             "maxLength": 1000
-          },
-          "pricePerSpaceCents": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000000000
-          },
-          "estimatedDistanceKm": {
-            "type": "number",
-            "maximum": 10000,
-            "minimum": 1
           }
         }
       },
@@ -11585,6 +13892,518 @@
           "url",
           "expiresInSeconds"
         ]
+      },
+      "RateCardVersionStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "ACTIVE",
+          "ARCHIVED"
+        ]
+      },
+      "SurchargeType": {
+        "type": "string",
+        "enum": [
+          "TAIL_LIFT",
+          "WAITING_TIME",
+          "AFTER_HOURS",
+          "HAND_UNLOAD",
+          "TOLLS"
+        ]
+      },
+      "SurchargeBasis": {
+        "type": "string",
+        "enum": [
+          "PER_PALLET_SPACE",
+          "PER_ORDER",
+          "PER_HOUR",
+          "FIXED",
+          "PERCENT",
+          "AT_COST"
+        ]
+      },
+      "SurchargeResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/SurchargeType"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/SurchargeBasis"
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "freeMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "incrementMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "businessHoursStart": {
+            "type": "string",
+            "nullable": true
+          },
+          "businessHoursEnd": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "type",
+          "basis",
+          "amount",
+          "id",
+          "freeMinutes",
+          "incrementMinutes",
+          "businessHoursStart",
+          "businessHoursEnd"
+        ]
+      },
+      "RateCardVersionResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RateCardVersionStatus"
+          },
+          "baseFee": {
+            "type": "number",
+            "nullable": true
+          },
+          "perKm": {
+            "type": "number",
+            "nullable": true
+          },
+          "perPalletSpace": {
+            "type": "number",
+            "nullable": true
+          },
+          "perChargeableKg": {
+            "type": "number",
+            "nullable": true
+          },
+          "perItem": {
+            "type": "number",
+            "nullable": true
+          },
+          "minimumCharge": {
+            "type": "number",
+            "nullable": true
+          },
+          "cubicFactorKgPerM3": {
+            "type": "number",
+            "nullable": true
+          },
+          "surcharges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurchargeResponseDto"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "rateCardId": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "effectiveTo": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "baseFee",
+          "perKm",
+          "perPalletSpace",
+          "perChargeableKg",
+          "perItem",
+          "minimumCharge",
+          "cubicFactorKgPerM3",
+          "surcharges",
+          "id",
+          "rateCardId",
+          "effectiveFrom",
+          "effectiveTo",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "RateCardResponseDto": {
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateCardVersionResponseDto"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "versions",
+          "id",
+          "clientId",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateRateCardDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "description": "Client the card belongs to; omit for the general card"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CreateRateCardVersionDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "description": "Start of validity (inclusive)",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "description": "End of validity (exclusive); omit for open-ended",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "baseFee": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Flat fee per order"
+          },
+          "perKm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Rate per kilometre"
+          },
+          "perPalletSpace": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Rate per pallet space"
+          },
+          "perChargeableKg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Rate per chargeable kilogram"
+          },
+          "perItem": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Handling rate per item"
+          },
+          "minimumCharge": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Minimum charge per order"
+          },
+          "cubicFactorKgPerM3": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Cubic weight factor in kg per m3 (default 250 on the general card)"
+          }
+        },
+        "required": [
+          "effectiveFrom"
+        ]
+      },
+      "UpdateRateCardVersionDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "description": "Start of validity (inclusive)",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "description": "End of validity (exclusive); omit for open-ended",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "baseFee": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Flat fee per order"
+          },
+          "perKm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Rate per kilometre"
+          },
+          "perPalletSpace": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Rate per pallet space"
+          },
+          "perChargeableKg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Rate per chargeable kilogram"
+          },
+          "perItem": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Handling rate per item"
+          },
+          "minimumCharge": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Minimum charge per order"
+          },
+          "cubicFactorKgPerM3": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "Cubic weight factor in kg per m3 (default 250 on the general card)"
+          }
+        }
+      },
+      "UpsertSurchargeDto": {
+        "type": "object",
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/SurchargeBasis"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999.9999,
+            "description": "AUD ex-GST, or percentage points for PERCENT. Omit for AT_COST (tolls)."
+          },
+          "freeMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "Waiting time: free minutes"
+          },
+          "incrementMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1440,
+            "description": "Waiting time: billing increment in minutes (default 15)"
+          },
+          "businessHoursStart": {
+            "type": "string",
+            "description": "After hours: normal hours start, HH:mm Melbourne time",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "businessHoursEnd": {
+            "type": "string",
+            "description": "After hours: normal hours end, HH:mm Melbourne time",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          }
+        }
+      },
+      "FuelLevyResponseDto": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "number",
+            "description": "Percentage points"
+          },
+          "id": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string",
+            "nullable": true
+          },
+          "effectiveFrom": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "percent",
+          "id",
+          "clientId",
+          "effectiveFrom",
+          "note",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateFuelLevyDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "description": "Client the levy belongs to; omit for the general levy"
+          },
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percentage points, e.g. 12.5"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "note": {
+            "type": "string",
+            "description": "e.g. the Fair Work order it follows"
+          }
+        },
+        "required": [
+          "percent",
+          "effectiveFrom"
+        ]
+      },
+      "UpdateFuelLevyDto": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percentage points, e.g. 12.5"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$"
+          },
+          "note": {
+            "type": "string",
+            "description": "e.g. the Fair Work order it follows"
+          }
+        }
+      },
+      "HolidayResponseDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Melbourne calendar day",
+            "example": "2026-11-03"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateHolidayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Melbourne calendar day, YYYY-MM-DD",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-11-03"
+          },
+          "name": {
+            "type": "string",
+            "example": "Melbourne Cup Day"
+          }
+        },
+        "required": [
+          "date",
+          "name"
+        ]
+      },
+      "UpdateHolidayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Melbourne calendar day, YYYY-MM-DD",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-11-03"
+          },
+          "name": {
+            "type": "string",
+            "example": "Melbourne Cup Day"
+          }
+        }
       },
       "PublicLocation": {
         "type": "object",
